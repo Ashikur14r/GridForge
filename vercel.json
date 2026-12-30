@@ -1,15 +1,19 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "",
+  "installCommand": "",
+  "outputDirectory": "reports",
   "cleanUrls": true,
   "rewrites": [
     {
       "source": "/",
-      "destination": "/reports/dashboard.html"
+      "destination": "/dashboard.html"
     }
   ],
   "headers": [
     {
-      "source": "/reports/dashboard.html",
+      "source": "/dashboard.html",
       "headers": [
         {
           "key": "Cache-Control",
