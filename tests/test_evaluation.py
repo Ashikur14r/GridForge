@@ -5,6 +5,7 @@ from __future__ import annotations
 import pandas as pd
 
 from gridforge.evaluation.metrics import (
+    block_aware_paired_bootstrap_diff,
     find_worst_p3_failure_scenario,
     paired_bootstrap_diff,
     summarize_policy_metrics,
@@ -59,3 +60,43 @@ def test_paired_bootstrap_and_failure_case_detection() -> None:
     assert set(summary["policy_name"]) == {"P4_oracle", "P1b_tuned_35", "P3_stoch_mpc"}
     p3_row = summary[summary["policy_name"] == "P3_stoch_mpc"].iloc[0]
     assert p3_row["min_regret_bdt"] >= 0.0
+
+
+def test_block_aware_paired_bootstrap_widens_for_shared_blocks() -> None:
+    """Block-cluster bootstrap accounts for shared 24h source blocks across scenarios."""
+    rows = []
+    scenario_blocks: dict[str, list[str]] = {}
+    # 20 scenarios built from only 2 strongly correlated block clusters (+100 vs -10)
+    for i in range(20):
+        sc_id = f"sc_{i:02d}"
+        is_cluster_a = i < 10
+        diff = 100.0 if is_cluster_a else -10.0
+        scenario_blocks[sc_id] = ["blk_A"] if is_cluster_a else ["blk_B"]
+        for pname, obj in (("P1b_tuned_30", 2000.0), ("P3_stoch_mpc", 2000.0 + diff)):
+            rows.append(
+                {
+                    "scenario_id": sc_id,
+                    "policy_name": pname,
+                    "total_objective_bdt": obj,
+                }
+            )
+    df = pd.DataFrame(rows)
+    res = block_aware_paired_bootstrap_diff(
+        df=df,
+        scenario_blocks=scenario_blocks,
+        policy_a="P3_stoch_mpc",
+        policy_b="P1b_tuned_30",
+        metric="total_objective_bdt",
+        n_resamples=2000,
+        seed=7,
+        practical_threshold=25.0,
+    )
+    assert res.n_scenarios == 20
+    assert res.n_distinct_blocks == 2
+    assert res.block_ci_low_95 <= res.mean_diff <= res.block_ci_high_95
+    assert res.exceeds_practical_threshold is True
+    # Shared-block CI must be substantially wider than naive i.i.d. scenario CI
+    block_width = res.block_ci_high_95 - res.block_ci_low_95
+    scen_width = res.scenario_ci_high_95 - res.scenario_ci_low_95
+    assert block_width > scen_width
+

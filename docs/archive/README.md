@@ -1,7 +1,8 @@
 # GridForge — Project Handover Pack
 
-**Project status:** Research design and implementation specification;
-dataset row-level audit not yet completed.  
+> **Historical Archive Notice (v0.1):** Pre-implementation specification preserved for provenance only. For current implemented status (v1.2), live results, and reproduction instructions, see the root [README.md](../../README.md) and [reports/FINAL_REPORT.md](../../reports/FINAL_REPORT.md).
+
+**Project status:** Research design and implementation specification (historical v0.1 snapshot — superseded by live v1.2 implementation).  
 **Version:** 0.1  
 **Date:** 30 December 2026  
 **Primary audience:** Student project team, technical mentors, judges,

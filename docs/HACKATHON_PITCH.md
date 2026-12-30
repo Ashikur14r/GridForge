@@ -1,33 +1,50 @@
-# GridForge — Hackathon Pitch & 2-Minute Live Demo Guide (v1.1)
+# GridForge — Hackathon Pitch & 3-Minute Live Demo Guide (v1.2)
 
-*All numbers below trace directly to frozen v1.1 held-out run `run_b160db1a` (git commit `f8ab08d`, 135 synthetic 72-hour scenarios, 200 distinct PGCB held-out 24h blocks, seed `202699`, SciPy HiGHS MILP) and comply with Section 30.2 honest-claim rules.*
+*All numbers trace strictly to frozen v1.1 held-out run `run_b160db1a` (git commit `f8ab08d`, 135 synthetic 72-hour scenarios, 200 distinct sampled days out of 338 eligible PGCB held-out 24h blocks, seed `202699`, HiGHS MILP) and additive `block_bootstrap_check.csv`.*
 
-**Live Production URLs:** https://gridforge-ashikur3.vercel.app (Vercel) · https://ashikur14r.github.io/GridForge/ (GitHub Pages mirror)
-
----
-
-## 1. One-Sentence Pitch
-Most hackathon projects tune benchmarks until their smartest algorithm wins; **GridForge** audited 92,650 hours of real PGCB national grid data, caught and fixed a phantom-idling diesel physics bug in our own v1.0 model, and showed honestly that under realistic Willans-line fuel burn (`0.35 L/h` idle + `0.28 L/kWh`), **uncertainty-aware stochastic MPC (`P3`) crushes deterministic MPC (`P2`) by 189.2 BDT** (95% CI `[149.7, 230.3]`) and wins **55.6%** of scenarios against a strong tuned rule (`P1b_tuned_30`) — while `P1b` still wins on **mean** cost by `32.7 BDT` due to rare heavy-tail outage bursts.
+**Live URLs:** https://gridforge-ashikur3.vercel.app (Vercel primary) · https://ashikur14r.github.io/GridForge/ (GitHub Pages mirror) · Offline backup: `reports/index.html`.
 
 ---
 
-## 2. Two-Minute Live Demo Script (Using https://gridforge-ashikur3.vercel.app)
-1. **0:00–0:25 — Problem, Real Data Audit & Honesty (Hero Banner):**
-   - Point to the Evidence Notice: *"Small shops in Bangladesh juggle unreliable grid supply, diesel fuel burn, and battery wear. We audited 92,650 hours of real PGCB data (2015–2025) — catching 10× entry typos and a ~5–10% T&D loss factor — and built a strictly leakage-tested, open-source synthetic outage benchmark."*
-2. **0:25–1:00 — Interactive Dual-Panel Dispatch Explorer (Section 1):**
-   - Switch between scenarios (all 9 families + high-stress + failure case) and hover/scrub any hour on desktop or phone to inspect Grid Import, Diesel Gen, and Battery SOC %.
-   - Click between `P1b_tuned_30`, `P2_det_mpc`, `P3_stoch_mpc`, and `P4_oracle (LB)` to show **zero phantom idling** (`1.65–3.27 h` realistic generator runs).
-3. **1:00–1:30 — The v1.1 Scientific Twist (Sections 2–4):**
-   - **H2 CONFIRMED:** `P3` crushes `P2` deterministic MPC by **-189.2 BDT** (95% CI `[-230.3, -149.7]`, `0.0080` vs `0.0312 kWh` critical ENS, `23.2` vs `8.2 kWh` battery usage).
-   - **H1 HONEST NEGATIVE ON MEAN:** `P3` wins **55.6%** of individual scenarios vs. `P1b_tuned_30` (and **63.0%** vs. `P1c_time_aware`), **but** trails on mean by **+32.7 BDT** (95% CI `[+15.9, +53.3]`) and has `12/135` small critical ENS events (`0.0080 kWh` mean) vs. `2/135` (`0.0006 kWh`) for `P1b` — proving why auditing fuel curves and strong baselines matters!
-   - **H3 Misspecification:** `P3_misspec_low` degrades `+30.2 BDT` vs. `P3` (`0` solver failures across all 135 scenarios!).
-4. **1:30–2:00 — Sensitivity Flip, Failure Case & Real-World Path (Sections 5–7):**
-   - Click the **Sensitivity Tornado**: at `24 kWh` battery, `P3` flips **positive (`+17.0 BDT`)** over `P1b` with `0.0000 kWh` critical ENS; at `6 kWh`, `P3` cuts `P1b`'s critical ENS by **97%** (`0.0980` → `0.0032 kWh`).
-   - Show the **Mandatory Failure Case** (`+775.0 BDT` worst outlier where `P3` started the generator 6× vs. 2×) and end with our next step: *"Plug in an anonymized 15-minute meter & outage log from a volunteer Dhaka shop as an out-of-sample validation case."*
+## 1. 60-Second Pitch
+> "When the grid drops at a small shop in Bangladesh, the owner has to choose every hour: drain the battery, burn noisy diesel fuel, or shed load. Most hackathon demos tune simulations until their smartest AI wins. **GridForge** did the opposite: we audited **92,650 hours** of real Bangladesh national grid data (PGCB, 2015–2025), caught and fixed a phantom-idling diesel bug in our own v1.0 simulator, and built a leakage-tested benchmark of 7 strategies across **135 unseen synthetic 3-day outage scenarios**.
+>
+> Our honest finding? Under realistic Willans-line fuel burn (`0.35 L/h` idle + `0.28 L/kWh`) and 2-hour minimum generator runtime, an **uncertainty-aware stochastic planner (`P3`) beats a single-forecast planner (`P2`) by 189.21 BDT** on average total objective (block-aware 95% CI `[-237.15, -130.96]`). Against a well-tuned threshold rule (`P1b`), `P3` wins **55.6%** of individual scenarios — yet still trails on average by **32.74 BDT** because of rare severe back-to-back outage bursts, which we expose with a full cost-component breakdown. Everything is MIT open-source, reproducible, and honest about what is synthetic."
 
 ---
 
-## 3. Quick Judges' Backup Checklist
-1. **Live URLs:** https://gridforge-ashikur3.vercel.app (Vercel) and https://ashikur14r.github.io/GridForge/ (GitHub Pages mirror — public, static, zero cold-start, mobile touch support).
-2. **Offline Wi-Fi Backup:** Keep `reports/index.html` open in a local browser tab — 100% self-contained.
-3. **Reproducibility Proof:** Show `pytest -v` (`20/20` passing), `.github/workflows/ci.yml`, `LICENSE` (MIT), `docs/PREREGISTRATION.md`, and `reports/experiment_results/run_b160db1a/metadata.json` (`git_commit: "f8ab08d"`, exact SHA-256 config hash).
+## 2. Three-Minute Live Dashboard Demo (Start Straight on an Outage Timeline!)
+1. **0:00–0:45 — Open with One Outage Timeline (Click *"Explore an Outage →"*):**
+   - Pick **"Best Case for Smart Planner: Long Outage"** or **"Failure Case: Back-to-Back Outages"**.
+   - Click **`⇄ Compare: Tuned Rule (P1b) vs. Smart Planner (P3)`** so judges see both synchronized timelines side-by-side!
+   - Point out the **Pre-Outage Battery SOC chips** (`D1 13:00 → XX%`), generator starts & runtime, red outage shading, blue grid line, amber diesel line, and green battery curve (20%–90%).
+   - State the scope clearly: *"PGCB national stress is real observed data; site-level outages are synthetic scenarios."*
+2. **0:45–1:25 — Show `P3` Beating `P2` by `189.21 BDT`:**
+   - Scroll to **Top 3 Findings** / **Full Results Table**: highlight that `P3` and `P2` share the **exact same causal `ForecastModel`**, differing only in planning for 6 possible outage futures vs. 1 best guess.
+   - `P3` saves **`-189.21 BDT`** average total objective (block-aware 95% CI `[-237.15, -130.96]`, **Confirmed** both statistically and ≥ 25 BDT practically), cuts runs with unmet critical load from `29/135` to `12/135`, and uses `23.2` vs. `8.2 kWh` battery throughput.
+3. **1:25–2:00 — Show `P1b` Beating `P3` by `32.74 BDT` on Average:**
+   - Show the **honest negative H1 result**: `P1b_tuned_30` finishes **`32.74 BDT` lower** than `P3` on average total objective (`25.20 BDT` lower on adjusted operating cost), with only **`2/135`** runs with unmet critical load (`0.0006 kWh` mean) vs. **`12/135`** (`0.0080 kWh`) for `P3`.
+   - Emphasize nuance: `P3` still wins **55.6%** of individual scenarios — so the mean deficit comes from heavy-tailed worst cases, not everyday failure.
+4. **2:00–2:35 — Walk Through the `+775.01 BDT` Failure-Case Cost Breakdown:**
+   - Scroll to **Where the Smart Planner Lost** (`test_medium_combined_high_stress_high_demand_0008_s1437816832`):
+     - `P3` drew less grid power (`-352 BDT`) and cycled the battery less (`59.6` vs. `107.9 kWh`), entering unexpected follow-on outages low on charge.
+     - That triggered **`6` generator starts (`20 h` runtime)** vs. **`2` starts (`9 h`)** for `P1b`: **`+966 BDT` diesel**, **`+200 BDT` start fees**, and **`+109 BDT` non-critical penalty** — totaling **`+775.01 BDT`**, while both kept critical unmet energy at **`0.000 kWh`**.
+5. **2:35–3:00 — `24 kWh` Sensitivity Caveat & Real-World Next Step:**
+   - Show the **What-If Sensitivity** section: at `24 kWh` battery, `P3` averaged **`+17.02 BDT`** lower total objective than `P1b` — **but** explicitly tell judges: *"That's across only `N = 18` runs, below our pre-registered `25 BDT` practical bar, with no saved CI — so it's a directional clue for a larger experiment, not a confirmed flip point."*
+   - Close with the next step: *"Plug in an anonymized 15-minute meter and outage log from a volunteer Bangladesh shop."*
+
+---
+
+## 3. Judge Q&A Prep (Concise Answers)
+- **Originality — Did you invent stochastic MPC?**  
+  No. Hybrid battery–diesel SMPC is established literature (Parisio et al. 2014; Sachs & Sawodny 2016). Our contribution is **benchmarking rigor**: auditing 92,650 hours of PGCB data, fixing our own v1.0 phantom-idling bug, enforcing zero future leakage, pre-registering practical thresholds (`25 BDT`), running block-aware cluster bootstrap CIs, and publishing negative and failure-case findings openly.
+- **Fairness — Did every strategy face identical conditions?**  
+  Yes. All 7 strategies step through the exact same `simulator.step()`, exact same 135 frozen scenarios, exact same fuel/wear/penalty parameters, and `P2` & `P3` share the exact same causal `ForecastModel`. Only `P4_oracle` sees the future — explicitly labeled as a theoretical lower bound only.
+- **Real-world savings — Are these savings verified for a real shop?**  
+  No — and we never claim they are. Site outages are synthetic, electricity/diesel prices (`13 BDT/kWh`, `105 BDT/L`) are illustrative placeholders, and resolution is hourly. Real-world validation requires dated BERC/BPC tariff verification plus anonymized real shop meter and outage records.
+- **Reliability — Did the optimizer fail or fall back?**  
+  No. Across all 945 policy-scenario runs, HiGHS MILP recorded **0 solver failures** and **0 rule fallbacks** (mean solve time: `24.35 ms` for `P3`, max `45.18 ms`, well under the `2,000 ms` limit).
+
+## 4. Backup Checklist
+- Keep `reports/index.html` open locally in case venue Wi-Fi drops.
+- Keep `pytest -v` (`21/21` passing) and `reports/experiment_results/run_b160db1a/metadata.json` (`git_commit: "f8ab08d"`, config SHA-256) ready if asked for reproducibility proof.

@@ -24,6 +24,25 @@ class PairedBootstrapResult:
     excludes_zero: bool
 
 
+@dataclass(frozen=True)
+class BlockAwareBootstrapResult:
+    """Paired difference with both scenario-level and block-cluster 95% bootstrap CIs."""
+
+    policy_a: str
+    policy_b: str
+    metric: str
+    n_scenarios: int
+    n_distinct_blocks: int
+    mean_diff: float
+    scenario_ci_low_95: float
+    scenario_ci_high_95: float
+    block_ci_low_95: float
+    block_ci_high_95: float
+    block_excludes_zero: bool
+    practical_threshold_bdt: float
+    exceeds_practical_threshold: bool
+
+
 def paired_bootstrap_diff(
     df: pd.DataFrame,
     policy_a: str,
@@ -67,6 +86,90 @@ def paired_bootstrap_diff(
         ci_high_95=ci_high,
         pct_a_better=float(100.0 * np.mean(diffs < -1e-6)),
         excludes_zero=excludes_zero,
+    )
+
+
+def block_aware_paired_bootstrap_diff(
+    df: pd.DataFrame,
+    scenario_blocks: dict[str, list[str]],
+    policy_a: str,
+    policy_b: str,
+    metric: str,
+    n_resamples: int = 2000,
+    seed: int = 202699,
+    practical_threshold: float = 25.0,
+) -> BlockAwareBootstrapResult:
+    """Compute scenario-level and block-incidence weighted cluster bootstrap 95% CIs.
+
+    Each scenario draws multiple 24-hour historical blocks (often reused across families).
+    In every resample, we draw `B` distinct source blocks with replacement and weight
+    each scenario by the average multiplicity of its constituent blocks (`W` rows sum to 1).
+    """
+    a_df = df[df["policy_name"] == policy_a][["scenario_id", metric]].rename(
+        columns={metric: "val_a"}
+    )
+    b_df = df[df["policy_name"] == policy_b][["scenario_id", metric]].rename(
+        columns={metric: "val_b"}
+    )
+    merged = a_df.merge(b_df, on="scenario_id", how="inner")
+    if merged.empty:
+        raise ValueError(f"No paired scenarios found for {policy_a} vs {policy_b}.")
+
+    scenario_ids = merged["scenario_id"].astype(str).tolist()
+    diffs = (merged["val_a"] - merged["val_b"]).to_numpy(dtype=np.float64)
+    n = len(diffs)
+
+    rng = np.random.default_rng(seed)
+    idx = rng.integers(0, n, size=(n_resamples, n))
+    scen_boot_means = diffs[idx].mean(axis=1)
+    scen_ci_low = float(np.quantile(scen_boot_means, 0.025))
+    scen_ci_high = float(np.quantile(scen_boot_means, 0.975))
+
+    unique_blocks = sorted({bid for sid in scenario_ids for bid in scenario_blocks[sid]})
+    b_count = len(unique_blocks)
+    if b_count == 0:
+        raise ValueError("No source block IDs provided for paired scenarios.")
+    block_to_col = {bid: j for j, bid in enumerate(unique_blocks)}
+
+    # Normalized incidence matrix W (n_scenarios x n_distinct_blocks); rows sum to 1.0
+    w_mat = np.zeros((n, b_count), dtype=np.float64)
+    for i, sid in enumerate(scenario_ids):
+        bids = scenario_blocks[sid]
+        if not bids:
+            raise ValueError(f"Scenario {sid} has no source block IDs.")
+        share = 1.0 / len(bids)
+        for bid in bids:
+            w_mat[i, block_to_col[bid]] += share
+
+    # Resample distinct blocks with replacement and compute block-weighted scenario means
+    rng_blk = np.random.default_rng(seed)
+    counts = rng_blk.multinomial(b_count, np.full(b_count, 1.0 / b_count), size=n_resamples)
+    sw = counts @ w_mat.T  # (n_resamples, n_scenarios)
+    denom = np.maximum(sw.sum(axis=1), 1e-12)
+    blk_boot_means = (sw @ diffs) / denom
+
+    blk_ci_low = float(np.quantile(blk_boot_means, 0.025))
+    blk_ci_high = float(np.quantile(blk_boot_means, 0.975))
+    blk_excludes_zero = bool((blk_ci_low > 0.0) or (blk_ci_high < 0.0))
+    mean_diff = float(np.mean(diffs))
+    exceeds_practical = bool(
+        practical_threshold > 0.0 and abs(mean_diff) >= practical_threshold
+    )
+
+    return BlockAwareBootstrapResult(
+        policy_a=policy_a,
+        policy_b=policy_b,
+        metric=metric,
+        n_scenarios=n,
+        n_distinct_blocks=b_count,
+        mean_diff=mean_diff,
+        scenario_ci_low_95=scen_ci_low,
+        scenario_ci_high_95=scen_ci_high,
+        block_ci_low_95=blk_ci_low,
+        block_ci_high_95=blk_ci_high,
+        block_excludes_zero=blk_excludes_zero,
+        practical_threshold_bdt=float(practical_threshold),
+        exceeds_practical_threshold=exceeds_practical,
     )
 
 

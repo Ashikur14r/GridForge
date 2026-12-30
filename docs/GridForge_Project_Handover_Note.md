@@ -1,5 +1,8 @@
 # GridForge Project Handover Note
 
+> **Current Project Status (v1.2 Live — Updated):** All Phases 0–8 are **complete**. The PGCB hourly dataset has been audited (`92,650` rows, `2015-04-19` to `2025-06-17`), the physical simulator and 7 dispatch policies are implemented and tested (`pytest`), the frozen v1.1 held-out benchmark (`run_b160db1a`, commit `f8ab08d`, 135 scenarios, 200 distinct sampled days out of 338 available held-out blocks, 0 solver failures) is saved under `reports/experiment_results/run_b160db1a/`, and the Light-Mode interactive dashboard is live at **https://gridforge-ashikur3.vercel.app** (GitHub Pages mirror: **https://ashikur14r.github.io/GridForge/**). See [README.md](../README.md) and [reports/FINAL_REPORT.md](../reports/FINAL_REPORT.md) for current results and reproduction commands.  
+> *Note on historical text:* Sections 1–30 and Appendices below preserve the original pre-implementation **v1.0 design specification** for auditability. Section 21 (strict do/do-not rules) and Section 30.2 (allowed vs. forbidden claims) remain permanently binding. Earlier v0.1 drafts under `docs/archive/` are historical provenance records only; **GridForge** is the sole official project name.
+
 Version 1.0 (consolidated), 30 December 2026. Audience: student team, mentors, judges, and any AI or human contributor taking over.
 
 ## At a glance (one page)
@@ -9,8 +12,8 @@ Version 1.0 (consolidated), 30 December 2026. Audience: student team, mentors, j
 - **Data:** PGCB hourly and BPDB daily national data give grid-stress context only. All site outages are synthetic.
 - **Policies:** P1 fixed threshold, P1b tuned threshold, P1c time-aware reserve, P2 deterministic forecast, P3 uncertainty-aware optimization, P4 perfect-information oracle (lower bound only).
 - **Method:** audit data, build synthetic scenarios, validate the simulator with invariant tests, then compare all policies on the same held-out scenarios with paired statistics, sensitivity and a failure case.
-- **Status:** design complete. Data audit not started, no code written.
-- **Next action:** set up the repository, then audit the PGCB dataset (section 18).
+- **Status:** v1.2 implemented, tested, and deployed live (frozen held-out run `run_b160db1a` complete). *(Historical v1.0 pre-implementation design specification preserved below.)*
+- **Next action:** Optional future validation — collect anonymized shop meter/outage logs, verify dated BERC/BPC tariffs, and run larger sensitivity sweeps (`N >= 100`) separately from the frozen test set.
 - **Hard rules:** never call synthetic outages real, never use the future (except P4), never tune on the test set, never hide unmet energy (section 21).
 - **How this note is organised:** sections 1 to 18 are the core design, 19 to 22 the production standard and rules, 23 to 30 the review findings (already merged into the core), and the appendices hold exact tables, equations, code and registers. This note is standalone.
 

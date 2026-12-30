@@ -1,7 +1,9 @@
-"""Phase 8 tests: offline HTML dashboard integrity and plain-English light-mode compliance."""
+"""Phase 8 tests: offline HTML dashboard integrity, P0/P1 terminology, and CSV parity."""
 
 from __future__ import annotations
 
+import json
+import re
 from pathlib import Path
 
 from build_dashboard import _latest_run_dir, build_dashboard
@@ -10,14 +12,15 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_offline_dashboard_builds_from_saved_outputs(tmp_path: Path) -> None:
-    """Dashboard must default to light mode, use plain-English names, and pass Appendix M/N checks."""
-    out_html = build_dashboard(_latest_run_dir(), tmp_path / "index.html")
+    """Dashboard must default to light mode, pass P0/P1 clarity checks, and match saved CSV."""
+    run_dir = _latest_run_dir()
+    out_html = build_dashboard(run_dir, tmp_path / "index.html")
     content = out_html.read_text(encoding="utf-8")
 
     # Light mode default
     assert 'data-theme="light"' in content
-    # Plain-English clarity checks (no cryptic bare codes without names)
-    assert "How It Works" in content or "Real National Grid Context" in content
+
+    # Plain-English strategy names
     for friendly_name in (
         "Basic Fixed Rule",
         "Tuned Threshold Rule",
@@ -28,22 +31,55 @@ def test_offline_dashboard_builds_from_saved_outputs(tmp_path: Path) -> None:
     ):
         assert friendly_name in content, f"Missing plain-English strategy name: {friendly_name}"
 
+    # P0/P1 terminology & qualification checks
+    for required in (
+        "Average Total Objective",
+        "Runs with Unmet Critical Load",
+        "95th Percentile (P95)",
+        "Battery Throughput",
+        "Explore an Outage",
+        "Compare: Tuned Rule (P1b) vs. Smart Planner (P3)",
+        "Reset",
+        "Block-Aware Statistical Check",
+        "Cost-Component Breakdown",
+        "SOC (State of Charge)",
+        "ENS (Energy Not Served)",
+        "MPC (Model Predictive Control)",
+        "P95 (95th Percentile)",
+        "below the pre-registered 25 BDT practical threshold",
+        "Solver Runtime",
+        "338",
+        "200",
+    ):
+        assert required in content, f"Missing required P0/P1 element: {required}"
+
+    # Must NOT retain overclaimed "Flip Point" badge/headline
+    assert "Flip Point" not in content
+
     # Mandatory Appendix M & N disclosures, branding, SEO & traceability checks
     assert "gridtwin" not in content.lower()
     assert "GridForge" in content
     assert "synthetic scenarios" in content.lower()
     assert "lower bound" in content.lower()
     assert "failure case" in content.lower()
-    assert "summary_metrics.csv" in content
     assert "data:image/png;base64," in content
     assert "What This Does NOT Claim" in content
-    # Responsive & interactive UI components
     assert 'preserveAspectRatio="xMidYMid meet"' in content
     assert "ontouchmove" in content
     assert 'rel="icon"' in content
     assert 'property="og:title"' in content
     assert "toggleTheme()" in content
+    assert "toggleCompare()" in content
+    assert "resetExplorer()" in content
     assert "chartTooltip" in content
     assert "renderFamilies()" in content
     assert "openLightbox" in content
     assert "filterAssumptions" in content
+    assert "github.com/Ashikur14r/GridForge" in content
+
+    # Embedded SUMMARY_CSV must match summary_metrics.csv byte-for-byte
+    match = re.search(r"const SUMMARY_CSV = (\".*?\");\n", content)
+    assert match is not None, "Could not locate embedded SUMMARY_CSV"
+    embedded_csv = json.loads(match.group(1))
+    disk_csv = (run_dir / "summary_metrics.csv").read_text(encoding="utf-8")
+    assert embedded_csv == disk_csv
