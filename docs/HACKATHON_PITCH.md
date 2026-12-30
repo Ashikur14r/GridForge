@@ -2,7 +2,7 @@
 
 *All numbers below trace directly to frozen v1.1 held-out run `run_b160db1a` (git commit `f8ab08d`, 135 synthetic 72-hour scenarios, 200 distinct PGCB held-out 24h blocks, seed `202699`, SciPy HiGHS MILP) and comply with Section 30.2 honest-claim rules.*
 
-**Live Production URL:** https://gridforge-flax.vercel.app
+**Live Production URL:** https://gridforge-ashikur3.vercel.app
 
 ---
 
@@ -11,7 +11,7 @@ Most hackathon projects tune benchmarks until their smartest algorithm wins; **G
 
 ---
 
-## 2. Two-Minute Live Demo Script (Using https://gridforge-flax.vercel.app)
+## 2. Two-Minute Live Demo Script (Using https://gridforge-ashikur3.vercel.app)
 1. **0:00–0:25 — Problem, Real Data Audit & Honesty (Hero Banner):**
    - Point to the Evidence Notice: *"Small shops in Bangladesh juggle unreliable grid supply, diesel fuel burn, and battery wear. We audited 92,650 hours of real PGCB data (2015–2025) — catching 10× entry typos and a ~5–10% T&D loss factor — and built a strictly leakage-tested, open-source synthetic outage benchmark."*
 2. **0:25–1:00 — Interactive Dual-Panel Dispatch Explorer (Section 1):**
@@ -28,6 +28,6 @@ Most hackathon projects tune benchmarks until their smartest algorithm wins; **G
 ---
 
 ## 3. Quick Judges' Backup Checklist
-1. **Live URL:** https://gridforge-flax.vercel.app (public, static, zero cold-start, mobile touch support).
+1. **Live URL:** https://gridforge-ashikur3.vercel.app (public, static, zero cold-start, mobile touch support).
 2. **Offline Wi-Fi Backup:** Keep `reports/index.html` open in a local browser tab — 100% self-contained.
 3. **Reproducibility Proof:** Show `pytest -v` (`20/20` passing), `.github/workflows/ci.yml`, `LICENSE` (MIT), `docs/PREREGISTRATION.md`, and `reports/experiment_results/run_b160db1a/metadata.json` (`git_commit: "f8ab08d"`, exact SHA-256 config hash).

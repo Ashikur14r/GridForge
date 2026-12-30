@@ -217,6 +217,11 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
         & (paired_df["policy_b"] == p1b_name)
         & (paired_df["metric"] == "total_objective_bdt")
     ].iloc[0]
+    p3_mis_vs_p3 = paired_df[
+        (paired_df["policy_a"] == "P3_misspec_low")
+        & (paired_df["policy_b"] == "P3_stoch_mpc")
+        & (paired_df["metric"] == "total_objective_bdt")
+    ].iloc[0]
 
     p3_sum = summary_df[summary_df["policy_name"] == "P3_stoch_mpc"].iloc[0]
     p1b_sum = summary_df[summary_df["policy_name"] == p1b_name].iloc[0]
@@ -227,10 +232,21 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
     p3_gen_hrs = float(p3_sum["mean_gen_runtime_hours"]) if "mean_gen_runtime_hours" in p3_sum else 0.0
     p3_fuel = float(p3_sum["mean_fuel_litres"]) if "mean_fuel_litres" in p3_sum else 0.0
 
-    h1_badge_cls = "badge-good" if (p3_vs_p1b["mean_diff"] <= -25.0 and bool(p3_vs_p1b["excludes_zero"])) else "badge-warn"
-    h1_badge_txt = "Confirmed" if h1_badge_cls == "badge-good" else "Partial"
-    h2_badge_txt = "Confirmed" if (p3_vs_p2["mean_diff"] <= -25.0 and bool(p3_vs_p2["excludes_zero"])) else "Modest"
-    h2_badge_cls = "badge-good" if h2_badge_txt == "Confirmed" else "badge-warn"
+    if p3_vs_p1b["mean_diff"] <= -25.0 and bool(p3_vs_p1b["excludes_zero"]):
+        h1_val_cls, h1_badge_cls, h1_badge_txt = "val-good", "badge-good", "Confirmed"
+    elif p3_vs_p1b["mean_diff"] < 0.0 and bool(p3_vs_p1b["excludes_zero"]):
+        h1_val_cls, h1_badge_cls, h1_badge_txt = "val-good", "badge-warn", "Modest"
+    else:
+        h1_val_cls, h1_badge_cls, h1_badge_txt = "val-warn", "badge-warn", "Not Confirmed"
+
+    if p3_vs_p2["mean_diff"] <= -25.0 and bool(p3_vs_p2["excludes_zero"]):
+        h2_val_cls, h2_badge_cls, h2_badge_txt = "val-good", "badge-good", "Confirmed"
+    elif p3_vs_p2["mean_diff"] < 0.0 and bool(p3_vs_p2["excludes_zero"]):
+        h2_val_cls, h2_badge_cls, h2_badge_txt = "val-good", "badge-warn", "Modest"
+    else:
+        h2_val_cls, h2_badge_cls, h2_badge_txt = "val-warn", "badge-warn", "Not Confirmed"
+
+    h3_val_cls = "val-warn" if p3_mis_vs_p3["mean_diff"] > 0.0 else "val-good"
     ens_badge_cls = "badge-good" if p3_ens_pos == 0 else "badge-warn"
     ens_badge_txt = f"{p3_ens_pos}/{n_sc} > 0" if p3_ens_pos > 0 else "Zero"
 
@@ -622,18 +638,18 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
   <section class="kpi-grid">
     <div class="kpi-card">
       <div class="kpi-top"><span class="kpi-label">H1: P3 vs. {html.escape(p1b_name)}</span><span class="badge {h1_badge_cls}">{h1_badge_txt}</span></div>
-      <div class="kpi-val val-good">{p3_vs_p1b['mean_diff']:+.1f} BDT</div>
+      <div class="kpi-val {h1_val_cls}">{p3_vs_p1b['mean_diff']:+.1f} BDT</div>
       <div class="kpi-sub">95% CI [{p3_vs_p1b['ci_low_95']:.1f}, {p3_vs_p1b['ci_high_95']:.1f}] · Wins on {p3_vs_p1b['pct_a_better']:.1f}%</div>
     </div>
     <div class="kpi-card">
       <div class="kpi-top"><span class="kpi-label">H2: P3 vs. P2 Det. MPC</span><span class="badge {h2_badge_cls}">{h2_badge_txt}</span></div>
-      <div class="kpi-val">{p3_vs_p2['mean_diff']:+.1f} BDT</div>
+      <div class="kpi-val {h2_val_cls}">{p3_vs_p2['mean_diff']:+.1f} BDT</div>
       <div class="kpi-sub">95% CI [{p3_vs_p2['ci_low_95']:.1f}, {p3_vs_p2['ci_high_95']:.1f}] · Wins on {p3_vs_p2['pct_a_better']:.1f}%</div>
     </div>
     <div class="kpi-card">
-      <div class="kpi-top"><span class="kpi-label">H3: Misspecified P3 vs. {html.escape(p1b_name)}</span><span class="badge badge-good">Robust</span></div>
-      <div class="kpi-val val-good">{p3_mis_vs_p1b['mean_diff']:+.1f} BDT</div>
-      <div class="kpi-sub">95% CI [{p3_mis_vs_p1b['ci_low_95']:.1f}, {p3_mis_vs_p1b['ci_high_95']:.1f}]</div>
+      <div class="kpi-top"><span class="kpi-label">H3: Misspecified P3 vs. P3</span><span class="badge badge-warn">Degradation</span></div>
+      <div class="kpi-val {h3_val_cls}">{p3_mis_vs_p3['mean_diff']:+.1f} BDT</div>
+      <div class="kpi-sub">95% CI [{p3_mis_vs_p3['ci_low_95']:.1f}, {p3_mis_vs_p3['ci_high_95']:.1f}] · vs. {html.escape(p1b_name)}: {p3_mis_vs_p1b['mean_diff']:+.1f} BDT</div>
     </div>
     <div class="kpi-card">
       <div class="kpi-top"><span class="kpi-label">P3 Critical ENS (4-dec)</span><span class="badge {ens_badge_cls}">{ens_badge_txt}</span></div>

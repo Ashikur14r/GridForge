@@ -36,7 +36,7 @@ python src/build_dashboard.py
 ```
 
 ## Key Outputs
-- **Live Public Dashboard (Vercel):** https://gridforge-flax.vercel.app
+- **Primary Live Dashboard (Vercel):** https://gridforge-ashikur3.vercel.app *(100% offline local backup: `reports/index.html`)*
 - **Final Held-Out Report (v1.1):** `reports/FINAL_REPORT.md` (run `run_b160db1a`, commit `f8ab08d`)
 - **Offline Interactive Demo Dashboard:** `reports/index.html` (self-contained, open directly in any browser; reads strictly from saved `reports/experiment_results/run_b160db1a/` outputs)
 - **Pre-Registration & Audit:** `docs/PREREGISTRATION.md`, `reports/pgcb_audit.md`, `reports/data_provenance.md`
