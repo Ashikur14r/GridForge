@@ -20,11 +20,22 @@ Under identical demand, equipment, tariff, fuel-cost, and grid-availability scen
 - `src/audit_pgcb.py` — Reproducible Phase 1 dataset audit script.
 - `tests/` — Unit, invariant, edge-case, and leakage tests.
 
-## Quickstart
+## Quickstart & Reproducibility
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 pip install -e . --no-deps
 pytest
+
+# Reproduce end-to-end from raw PGCB data:
+python src/download_pgcb.py
+python src/audit_pgcb.py
+python src/run_heldout_experiment.py
+python src/build_dashboard.py
 ```
+
+## Key Outputs
+- **Final Held-Out Report:** `reports/FINAL_REPORT.md`
+- **Offline Interactive Demo Dashboard:** `reports/dashboard.html` (open directly in any browser; reads strictly from saved `reports/experiment_results/run_ca654341/` outputs)
+- **Pre-Registration & Audit:** `docs/PREREGISTRATION.md`, `reports/pgcb_audit.md`, `reports/data_provenance.md`
