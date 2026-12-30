@@ -29,3 +29,8 @@ Every phase gate sign-off and assumption change is recorded here alongside confi
   - Implemented `P4` perfect-information MILP oracle using `scipy.optimize.milp` (HiGHS) executed through `simulator.step()` (`src/gridtwin/policies/oracle.py`), achieving 35 ms mean solve time on 72h episodes and exact objective agreement (`< 1e-4 BDT`) with zero negative regret across 90 validation scenarios.
   - Verified all 6 Appendix D edge cases, causality/zero-leakage, min-on-time enforcement, and non-negative regret (`tests/test_baselines_and_oracle.py`).
   - Recorded validation-tuned `p1b_gen_start_soc_fraction: 0.35` in `configs/base_case.yaml` via `src/tune_baselines.py`.
+- **Phase 5 & 6 (P2 Deterministic MPC & P3 Uncertainty-Aware Stochastic MPC — Gate Passed):**
+  - Implemented shared causal `ForecastModel` (`src/gridtwin/policies/forecast.py`) enforcing an identical information set for `P2` and `P3` and supporting misspecification testing.
+  - Implemented `P2` deterministic rolling-horizon MPC and `P3` 2-stage stochastic rolling-horizon MPC with optional Rockafellar-Uryasev CVaR tail-risk term (`src/gridtwin/policies/mpc.py`), solver logging, and feasible `P1b` fallback.
+  - Verified zero future leakage, determinism, CVaR feasibility, and non-negative regret (`tests/test_mpc_policies.py`, 17/17 tests passing).
+  - Benchmarked all policies on 27 validation 72h scenarios (`src/benchmark_validation_mpc.py`): 0 solver failures across 5,832 MILP solves; `P2` 8.6 ms/step (regret 38.2 BDT), `P3` 17.4 ms/step (regret 28.9 BDT) vs `P1b` (104.1 BDT) and `P1` (131.0 BDT).
