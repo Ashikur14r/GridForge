@@ -171,6 +171,17 @@ def test_p4_oracle_matches_simulator_and_beats_or_equals_all_baselines() -> None
         assert solve_res.success
         # MILP objective must match simulator total_objective_bdt within floating-point tolerance
         assert abs(solve_res.objective_bdt - ep_oracle.total_objective_bdt) < 1e-4
+        # With Willans-line idle fuel cost, oracle must never phantom-idle at 0 kW when free to stop
+        consec_on = 0
+        for rec in ep_oracle.records:
+            if rec.gen_on:
+                if rec.grid_available and rec.gen_power_kw < 1e-6 and consec_on >= params.gen_min_on_time_hours:
+                    raise AssertionError(
+                        f"Oracle phantom-idled at t={rec.t} on {sc.scenario_id} despite grid UP and min-on-time met!"
+                    )
+                consec_on += 1
+            else:
+                consec_on = 0
 
         for name, fn in (
             make_p1_default(0.25, 0.90),

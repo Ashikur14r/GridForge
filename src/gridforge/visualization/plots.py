@@ -116,6 +116,7 @@ def plot_cost_vs_ens_pareto(summary_df: pd.DataFrame, out_path: Path) -> None:
 def plot_metric_distributions(df: pd.DataFrame, out_path: Path) -> None:
     """Plot 7: Policy Total Objective & Adjusted Operating Cost distributions across test scenarios."""
     order = list(dict.fromkeys(df["policy_name"].tolist()))
+    n_sc = int(df["scenario_id"].nunique())
     fig, axes = plt.subplots(1, 2, figsize=(13, 5.2))
 
     data_obj = [df[df["policy_name"] == p]["total_objective_bdt"].to_numpy() for p in order]
@@ -134,7 +135,7 @@ def plot_metric_distributions(df: pd.DataFrame, out_path: Path) -> None:
     axes[1].grid(True, axis="y", alpha=0.3)
 
     fig.suptitle(
-        "Held-Out Test Metric Distributions Across 180 Synthetic Scenarios [Evidence: Simulation Result]",
+        f"Held-Out Test Metric Distributions Across {n_sc} Synthetic Scenarios [Evidence: Simulation Result]",
         fontsize=11,
     )
     fig.tight_layout()
@@ -170,8 +171,12 @@ def plot_regret_distributions(df: pd.DataFrame, out_path: Path) -> None:
     plt.close(fig)
 
 
-def plot_sensitivity_tornado(sens_df: pd.DataFrame, out_path: Path) -> None:
-    """Plot 9: Sensitivity comparison of P3_stoch_mpc savings vs P1b_tuned_35 across sweeps."""
+def plot_sensitivity_tornado(
+    sens_df: pd.DataFrame,
+    out_path: Path,
+    baseline_name: str = "P1b (Validation-Tuned)",
+) -> None:
+    """Plot 9: Sensitivity comparison of P3_stoch_mpc savings vs P1b across sweeps."""
     fig, ax = plt.subplots(figsize=(10.5, 5.2))
     labels = sens_df["case_label"].tolist()
     savings = sens_df["p1b_minus_p3_obj_bdt"].to_numpy()
@@ -182,9 +187,9 @@ def plot_sensitivity_tornado(sens_df: pd.DataFrame, out_path: Path) -> None:
     ax.axvline(0.0, color="black", lw=1.0)
     ax.set_yticks(y)
     ax.set_yticklabels(labels, fontsize=9)
-    ax.set_xlabel("Mean Objective Advantage of P3 over P1b (BDT / 72h; positive = P3 better)")
+    ax.set_xlabel(f"Mean Objective Advantage of P3 over {baseline_name} (BDT / 72h; positive = P3 better)")
     ax.set_title(
-        "Sensitivity Sweep: P3_stoch_mpc Advantage vs. P1b_tuned_35 [Evidence: Simulation Result]"
+        f"Sensitivity Sweep: P3_stoch_mpc Advantage vs. {baseline_name} [Evidence: Simulation Result]"
     )
     ax.grid(True, axis="x", alpha=0.3)
     min_val = float(np.min(savings))

@@ -1,8 +1,8 @@
 # GridForge — Base Case Configuration
 # All equipment, tariff, fuel, and load values below are PROVISIONAL assumptions
 # or configurable scenario inputs until verified. Never treat them as measured facts.
-config_version: "0.1.0"
-status: "provisional"
+config_version: "1.1.0"
+status: "v1_1_physics_upgraded"
 
 simulation:
   time_step_hours:
@@ -88,11 +88,11 @@ battery:
     source_or_rationale: "Provisional one-way discharge efficiency (~90.25% round-trip)."
     sensitivity_range: [0.90, 0.98]
   degradation_cost_bdt_per_kwh:
-    value: 10.0
+    value: 4.0
     unit: "BDT/kWh"
     category: "engineering_assumption"
-    source_or_rationale: "Provisional illustrative throughput degradation proxy (not warranty life)."
-    sensitivity_range: [0.0, 30.0]
+    source_or_rationale: "LFP throughput wear proxy (~120k BDT 12 kWh pack over ~3,000 cycles => ~8 BDT/kWh round-trip at 4 BDT/kWh on charge+discharge)."
+    sensitivity_range: [0.0, 15.0]
   throughput_definition:
     value: "charge_plus_discharge"
     unit: "enum"
@@ -108,17 +108,23 @@ generator:
     source_or_rationale: "Provisional small diesel generator rated electrical output."
     sensitivity_range: [3.0, 8.0]
   min_on_time_hours:
-    value: 1
+    value: 2
     unit: "hours"
     category: "engineering_assumption"
-    source_or_rationale: "Provisional simplification (Appendix A); note 1h on 1h step does not bind beyond current step."
+    source_or_rationale: "Minimum continuous generator run duration (2h so constraint actively binds on a 1h time step and prevents short-cycling)."
     sensitivity_range: [1, 3]
-  fuel_litres_per_kwh:
+  fuel_idle_litres_per_hour:
     value: 0.35
+    unit: "L/h"
+    category: "engineering_assumption"
+    source_or_rationale: "Willans-line no-load idling fuel burn when generator is ON (eliminates unrealistic 0-kW phantom idling; ~20% of full-load burn)."
+    sensitivity_range: [0.15, 0.55]
+  fuel_litres_per_kwh:
+    value: 0.28
     unit: "L/kWh"
     category: "engineering_assumption"
-    source_or_rationale: "Provisional linear fuel curve placeholder; replace or sweep in sensitivity."
-    sensitivity_range: [0.25, 0.55]
+    source_or_rationale: "Willans-line incremental fuel slope (at rated 5 kW: 0.35 + 0.28*5 = 1.75 L/h = 0.35 L/kWh; at 1 kW: 0.63 L/kWh)."
+    sensitivity_range: [0.22, 0.40]
   start_cost_bdt:
     value: 50.0
     unit: "BDT/start"
@@ -168,10 +174,10 @@ policies_provisional:
     source_or_rationale: "Untuned provisional P1 generator start threshold (Appendix D)."
     sensitivity_range: [0.25, 0.60]
   p1b_gen_start_soc_fraction:
-    value: 0.35
+    value: 0.30
     unit: "fraction"
     category: "derived_feature"
-    source_or_rationale: "Validation-tuned P1b threshold selected strictly on val split (src/tune_baselines.py); never tuned on test."
+    source_or_rationale: "Validation-tuned P1b threshold selected strictly on val split under v1.1 physics (src/tune_baselines.py); never tuned on test."
     sensitivity_range: [0.25, 0.55]
   p1_charge_target_soc_fraction:
     value: 0.90

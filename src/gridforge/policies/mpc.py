@@ -38,12 +38,13 @@ class MPCConfig:
 
     name: str
     horizon_hours: int = 12
-    n_scenarios: int = 8  # used by P3 only
-    cvar_weight: float = 0.0  # optional tail-risk weight beta >= 0 (P3 only)
+    n_scenarios: int = 6  # used by P3 only
+    cvar_weight: float = 0.0  # convex risk weight beta in [0, 1] (P3 only)
     cvar_alpha: float = 0.80  # CVaR confidence level (P3 only)
+    terminal_soc_value_bdt_per_kwh: float | None = 24.0  # shared backup value-to-go on truncated horizons
     relax_recourse_binaries: bool = True  # exact binaries at k=0, relaxed recourse k>=1
     time_limit_seconds: float = 2.0
-    fallback_p1b_threshold: float = 0.35
+    fallback_p1b_threshold: float = 0.30
     policy_seed: int = 1001
 
 
@@ -65,6 +66,7 @@ def solve_stochastic_milp_step(
     params: SimParams,
     cvar_weight: float = 0.0,
     cvar_alpha: float = 0.80,
+    terminal_soc_value_bdt_per_kwh: float | None = None,
     relax_recourse_binaries: bool = True,
     time_limit_seconds: float = 2.0,
 ) -> tuple[bool, ActionRequest | None, float]:
@@ -85,6 +87,9 @@ def solve_stochastic_milp_step(
     n_stage0 = n_per_step
     n_rec_per_scen = max(0, horizon - 1) * n_per_step + 2
     use_cvar = cvar_weight > 0.0 and n_scen > 1
+    if use_cvar and not (0.0 < cvar_weight <= 1.0):
+        raise ValueError(f"Convex cvar_weight must lie in (0, 1], got {cvar_weight}.")
+    exp_weight = (1.0 - cvar_weight) if use_cvar else 1.0
     n_cvar_vars = (1 + 2 * n_scen) if use_cvar else 0
     n_vars = n_stage0 + n_scen * n_rec_per_scen + n_cvar_vars
 
@@ -115,6 +120,9 @@ def solve_stochastic_milp_step(
     integrality = np.zeros(n_vars, dtype=np.int8)
 
     diesel_bdt_per_kwh = params.gen_fuel_litres_per_kwh * params.diesel_price_bdt_per_litre
+    diesel_idle_bdt_per_step = (
+        dt * params.gen_fuel_idle_litres_per_hour * params.diesel_price_bdt_per_litre
+    )
     deg_ch_coeff = (
         params.degradation_cost_bdt_per_kwh * dt
         if params.throughput_definition == "charge_plus_discharge"
@@ -151,6 +159,7 @@ def solve_stochastic_milp_step(
     c[v0(3)] = deg_dis_coeff
     c[v0(5)] = dt * params.crit_unserved_penalty_bdt_per_kwh
     c[v0(6)] = dt * params.noncrit_unserved_penalty_bdt_per_kwh
+    c[v0(8)] = diesel_idle_bdt_per_step
     c[v0(9)] = params.gen_start_cost_bdt
 
     rows_a: list[list[tuple[int, float]]] = []
@@ -229,11 +238,12 @@ def solve_stochastic_milp_step(
                 (vs(s, k, 3), deg_dis_coeff),
                 (vs(s, k, 5), dt * params.crit_unserved_penalty_bdt_per_kwh),
                 (vs(s, k, 6), dt * params.noncrit_unserved_penalty_bdt_per_kwh),
+                (vs(s, k, 8), diesel_idle_bdt_per_step),
                 (vs(s, k, 9), params.gen_start_cost_bdt),
             ]
             for idx_v, coeff in step_terms:
                 if coeff != 0.0:
-                    c[idx_v] += prob * coeff
+                    c[idx_v] += exp_weight * prob * coeff
                     if use_cvar:
                         scen_cost_terms.append((idx_v, coeff))
 
@@ -288,11 +298,18 @@ def solve_stochastic_milp_step(
 
         # Terminal SOC valuation at end of horizon for scenario s
         end_soc_idx = v0(4) if horizon == 1 else vs(s, horizon - 1, 4)
-        if params.terminal_soc_rule == "tariff_valuation":
+        if terminal_soc_value_bdt_per_kwh is not None:
+            vtg_coeff = -float(terminal_soc_value_bdt_per_kwh)
+            c[end_soc_idx] += exp_weight * prob * vtg_coeff
+            if use_cvar:
+                scen_cost_terms.append((end_soc_idx, vtg_coeff))
+            ub[v_short(s)] = 0.0
+            ub[v_surp(s)] = 0.0
+        elif params.terminal_soc_rule == "tariff_valuation":
             short_coeff = params.grid_tariff_bdt_per_kwh / params.eta_ch
             surp_coeff = -params.grid_tariff_bdt_per_kwh * params.eta_dis
-            c[v_short(s)] += prob * short_coeff
-            c[v_surp(s)] += prob * surp_coeff
+            c[v_short(s)] += exp_weight * prob * short_coeff
+            c[v_surp(s)] += exp_weight * prob * surp_coeff
             if use_cvar:
                 scen_cost_terms.append((v_short(s), short_coeff))
                 scen_cost_terms.append((v_surp(s), surp_coeff))
@@ -390,6 +407,7 @@ def run_p2_deterministic_mpc(
             current_stress_regime=exog.stress_regime,
             horizon=rem_h,
         )
+        term_val = cfg.terminal_soc_value_bdt_per_kwh if (t + rem_h < scenario.hours) else None
         sres = solve_deterministic_milp(
             init_state=state,
             critical_load_kw=crit_f,
@@ -397,6 +415,7 @@ def run_p2_deterministic_mpc(
             grid_available=grid_f,
             params=params,
             include_terminal_soc=True,
+            terminal_soc_value_bdt_per_kwh=term_val,
             time_limit_seconds=cfg.time_limit_seconds,
         )
         solve_times.append(sres.solve_time_seconds)
@@ -466,6 +485,7 @@ def run_p3_stochastic_mpc(
             n_scenarios=cfg.n_scenarios,
             rng=step_rng,
         )
+        term_val = cfg.terminal_soc_value_bdt_per_kwh if (t + rem_h < scenario.hours) else None
         ok, action, elapsed = solve_stochastic_milp_step(
             init_state=state,
             crit_scenarios=crit_s,
@@ -474,6 +494,7 @@ def run_p3_stochastic_mpc(
             params=params,
             cvar_weight=cfg.cvar_weight,
             cvar_alpha=cfg.cvar_alpha,
+            terminal_soc_value_bdt_per_kwh=term_val,
             relax_recourse_binaries=cfg.relax_recourse_binaries,
             time_limit_seconds=cfg.time_limit_seconds,
         )

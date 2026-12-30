@@ -63,14 +63,36 @@ def main() -> None:
     )
 
     p1b_thresh = float(base_cfg["policies_provisional"]["p1b_gen_start_soc_fraction"]["value"])
-    p2_cfg = MPCConfig(name="P2_det_mpc", horizon_hours=12)
-    p3_cfg = MPCConfig(name="P3_stoch_mpc", horizon_hours=12, n_scenarios=8, cvar_weight=0.0)
-    p3c_cfg = MPCConfig(name="P3_cvar_mpc", horizon_hours=12, n_scenarios=8, cvar_weight=0.25)
+    n1, f1 = make_p1_default(0.25, 0.90)
+    n1b, f1b = make_p1b_tuned(p1b_thresh, 0.90)
+    n1c, f1c = make_p1c_time_aware(0.30, 0.50)
+    p2_cfg = MPCConfig(
+        name="P2_det_mpc",
+        horizon_hours=12,
+        terminal_soc_value_bdt_per_kwh=24.0,
+        fallback_p1b_threshold=p1b_thresh,
+    )
+    p3_cfg = MPCConfig(
+        name="P3_stoch_mpc",
+        horizon_hours=12,
+        n_scenarios=6,
+        cvar_weight=0.0,
+        terminal_soc_value_bdt_per_kwh=24.0,
+        fallback_p1b_threshold=p1b_thresh,
+    )
+    p3c_cfg = MPCConfig(
+        name="P3_cvar_mpc",
+        horizon_hours=12,
+        n_scenarios=6,
+        cvar_weight=0.25,
+        terminal_soc_value_bdt_per_kwh=24.0,
+        fallback_p1b_threshold=p1b_thresh,
+    )
 
     results: dict[str, list] = {
-        "P1_fixed_25": [],
-        "P1b_tuned_35": [],
-        "P1c_time_aware": [],
+        n1: [],
+        n1b: [],
+        n1c: [],
         "P2_det_mpc": [],
         "P3_stoch_mpc": [],
         "P3_cvar_mpc": [],
@@ -79,14 +101,10 @@ def main() -> None:
     solve_ms: dict[str, list[float]] = {"P2_det_mpc": [], "P3_stoch_mpc": [], "P3_cvar_mpc": []}
     failures: dict[str, int] = {"P2_det_mpc": 0, "P3_stoch_mpc": 0, "P3_cvar_mpc": 0}
 
-    n1, f1 = make_p1_default(0.25, 0.90)
-    n1b, f1b = make_p1b_tuned(p1b_thresh, 0.90)
-    n1c, f1c = make_p1c_time_aware(0.30, 0.50)
-
     for sc in val_scenarios:
-        results["P1_fixed_25"].append(run_episode(sc, n1, f1, params))
-        results["P1b_tuned_35"].append(run_episode(sc, n1b, f1b, params))
-        results["P1c_time_aware"].append(run_episode(sc, n1c, f1c, params))
+        results[n1].append(run_episode(sc, n1, f1, params))
+        results[n1b].append(run_episode(sc, n1b, f1b, params))
+        results[n1c].append(run_episode(sc, n1c, f1c, params))
 
         ep2, d2 = run_p2_deterministic_mpc(sc, fmodel, params, p2_cfg)
         results["P2_det_mpc"].append(ep2)
@@ -108,16 +126,20 @@ def main() -> None:
 
     oracle_eps = results["P4_oracle"]
     print(f"\nValidation MPC Benchmark ({len(val_scenarios)} 72h scenarios) [Evidence: Simulation Result — Validation Only]:")
-    print(f"{'Policy':<16} {'Mean Obj':>10} {'Adj OpCost':>11} {'Crit ENS':>10} {'Mean Regret':>12} {'Min Regret':>11} {'Solve ms':>9} {'Fails':>6}")
+    print(f"{'Policy':<16} {'Mean Obj':>9} {'Adj Op':>8} {'Crit ENS':>9} {'Regret':>8} {'MinReg':>8} {'GenHr':>6} {'FuelL':>6} {'BattkWh':>8} {'ms':>7} {'Fail':>5}")
     for pname, eps in results.items():
         regrets = [e.total_objective_bdt - o.total_objective_bdt for e, o in zip(eps, oracle_eps, strict=True)]
-        ms_str = f"{np.mean(solve_ms[pname]):8.1f}" if pname in solve_ms else "     n/a"
-        fail_str = f"{failures[pname]:6d}" if pname in failures else "   n/a"
+        ms_str = f"{np.mean(solve_ms[pname]):6.1f}" if pname in solve_ms else "   n/a"
+        fail_str = f"{failures[pname]:5d}" if pname in failures else "  n/a"
         print(
-            f"{pname:<16} {np.mean([e.total_objective_bdt for e in eps]):10.2f} "
-            f"{np.mean([e.adjusted_operating_cost_bdt for e in eps]):11.2f} "
-            f"{np.mean([e.critical_ens_kwh for e in eps]):10.4f} "
-            f"{np.mean(regrets):12.2f} {np.min(regrets):11.4f} {ms_str:>9} {fail_str}"
+            f"{pname:<16} {np.mean([e.total_objective_bdt for e in eps]):9.2f} "
+            f"{np.mean([e.adjusted_operating_cost_bdt for e in eps]):8.2f} "
+            f"{np.mean([e.critical_ens_kwh for e in eps]):9.4f} "
+            f"{np.mean(regrets):8.2f} {np.min(regrets):8.4f} "
+            f"{np.mean([e.gen_runtime_hours for e in eps]):6.2f} "
+            f"{np.mean([e.fuel_litres for e in eps]):6.2f} "
+            f"{np.mean([e.batt_throughput_kwh for e in eps]):8.2f} "
+            f"{ms_str:>7} {fail_str}"
         )
 
 

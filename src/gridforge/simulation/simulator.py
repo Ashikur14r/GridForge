@@ -42,6 +42,7 @@ class SimParams:
     throughput_definition: str
     gen_rated_power_kw: float
     gen_min_on_time_hours: int
+    gen_fuel_idle_litres_per_hour: float
     gen_fuel_litres_per_kwh: float
     gen_start_cost_bdt: float
     allow_gen_battery_charging: bool
@@ -91,6 +92,7 @@ class SimParams:
             throughput_definition=str(batt["throughput_definition"]["value"]),
             gen_rated_power_kw=float(gen["rated_power_kw"]["value"]),
             gen_min_on_time_hours=int(gen["min_on_time_hours"]["value"]),
+            gen_fuel_idle_litres_per_hour=float(gen["fuel_idle_litres_per_hour"]["value"]),
             gen_fuel_litres_per_kwh=float(gen["fuel_litres_per_kwh"]["value"]),
             gen_start_cost_bdt=float(gen["start_cost_bdt"]["value"]),
             allow_gen_battery_charging=bool(gen["allow_gen_battery_charging"]["value"]),
@@ -124,6 +126,8 @@ class SimParams:
             raise ValueError("Power limits must be non-negative.")
         if self.gen_min_on_time_hours < 1:
             raise ValueError("gen_min_on_time_hours must be >= 1.")
+        if self.gen_fuel_idle_litres_per_hour < 0 or self.gen_fuel_litres_per_kwh < 0:
+            raise ValueError("Generator fuel parameters must be non-negative.")
         if self.throughput_definition not in ("charge_plus_discharge", "discharge_only"):
             raise ValueError(f"Invalid throughput_definition: {self.throughput_definition!r}")
         if self.terminal_soc_rule not in ("tariff_valuation", "none"):
@@ -379,9 +383,13 @@ def step(
             f"Energy balance invariant failed at t={state.t}: residual={balance_residual_kw:.9f} kW"
         )
 
-    # 8. Costs and fuel accounting
+    # 8. Costs and fuel accounting (Willans-line fuel curve: idle + incremental)
     gen_started = bool(action.gen_on and not state.gen_on)
-    fuel_litres = p_gen * dt * params.gen_fuel_litres_per_kwh if action.gen_on else 0.0
+    fuel_litres = (
+        (params.gen_fuel_idle_litres_per_hour + p_gen * params.gen_fuel_litres_per_kwh) * dt
+        if action.gen_on
+        else 0.0
+    )
 
     if params.throughput_definition == "charge_plus_discharge":
         batt_throughput_kwh = (p_ch + p_dis) * dt

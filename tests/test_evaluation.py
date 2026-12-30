@@ -28,6 +28,7 @@ def _sample_results_df() -> pd.DataFrame:
                     "adjusted_operating_cost_bdt": obj,
                     "critical_ens_kwh": 0.0,
                     "noncritical_ens_kwh": 0.0,
+                    "gen_runtime_hours": 2,
                     "fuel_litres": 5.0,
                     "gen_starts": 1,
                     "batt_throughput_kwh": 10.0,

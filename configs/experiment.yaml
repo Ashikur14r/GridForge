@@ -1,8 +1,8 @@
 # GridForge — Experiment Protocol Configuration
 # Chronological splits and final scenario counts are frozen ONLY after Phase 1 audit
 # and before final held-out testing (Level 4 gate).
-config_version: "1.0.0"
-status: "frozen_for_heldout_test"
+config_version: "1.1.0"
+status: "frozen_v1_1_heldout"
 
 seeds:
   development_seed:
@@ -40,10 +40,10 @@ splits:
 
 evaluation:
   scenarios_per_family:
-    value: 20
+    value: 15
     unit: "count"
     category: "scenario_parameter"
-    source_or_rationale: "Frozen test count: 20 per family x 9 families = 180 held-out 72h scenarios (keeps full multi-policy + sensitivity MILP benchmark reproducible in ~5 min)."
+    source_or_rationale: "Frozen v1.1 test count: 15 per family x 9 families = 135 held-out 72h scenarios (tight paired bootstrap CIs, ~12-15 min total runtime with sensitivity sweeps)."
     sensitivity_range: [10, 50]
   episode_length_hours:
     value: 72

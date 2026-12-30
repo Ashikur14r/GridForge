@@ -48,6 +48,7 @@ def solve_deterministic_milp(
     grid_available: np.ndarray,
     params: SimParams,
     include_terminal_soc: bool = True,
+    terminal_soc_value_bdt_per_kwh: float | None = None,
     time_limit_seconds: float = 10.0,
 ) -> MILPSolveResult:
     """Solve a deterministic finite-horizon MILP matching `simulator.step()` physics exactly.
@@ -89,6 +90,9 @@ def solve_deterministic_milp(
     integrality = np.zeros(n_vars, dtype=np.int8)
 
     diesel_bdt_per_kwh = params.gen_fuel_litres_per_kwh * params.diesel_price_bdt_per_litre
+    diesel_idle_bdt_per_step = (
+        dt * params.gen_fuel_idle_litres_per_hour * params.diesel_price_bdt_per_litre
+    )
     deg_ch_coeff = (
         params.degradation_cost_bdt_per_kwh * dt
         if params.throughput_definition == "charge_plus_discharge"
@@ -121,9 +125,15 @@ def solve_deterministic_milp(
         c[vid(t, 3)] = deg_dis_coeff
         c[vid(t, 5)] = dt * params.crit_unserved_penalty_bdt_per_kwh
         c[vid(t, 6)] = dt * params.noncrit_unserved_penalty_bdt_per_kwh
+        c[vid(t, 8)] = diesel_idle_bdt_per_step
         c[vid(t, 9)] = params.gen_start_cost_bdt
 
-    if include_terminal_soc and params.terminal_soc_rule == "tariff_valuation":
+    use_value_to_go = include_terminal_soc and (terminal_soc_value_bdt_per_kwh is not None)
+    if use_value_to_go:
+        c[vid(horizon - 1, 4)] += -float(terminal_soc_value_bdt_per_kwh)
+        ub[idx_short] = 0.0
+        ub[idx_surp] = 0.0
+    elif include_terminal_soc and params.terminal_soc_rule == "tariff_valuation":
         c[idx_short] = params.grid_tariff_bdt_per_kwh / params.eta_ch
         c[idx_surp] = -params.grid_tariff_bdt_per_kwh * params.eta_dis
     else:
@@ -218,7 +228,7 @@ def solve_deterministic_milp(
             add_row([(vid(t, 2), 1.0), (vid(t, 0), -1.0)], -np.inf, 0.0)
 
     # 9. Terminal SOC balance: soc[H-1] + shortfall - surplus == initial_soc_kwh
-    if include_terminal_soc and params.terminal_soc_rule == "tariff_valuation":
+    if not use_value_to_go and include_terminal_soc and params.terminal_soc_rule == "tariff_valuation":
         add_row(
             [(vid(horizon - 1, 4), 1.0), (idx_short, 1.0), (idx_surp, -1.0)],
             params.initial_soc_kwh,

@@ -154,6 +154,29 @@ def test_terminal_soc_valuation() -> None:
     ) == 0.0
 
 
+def test_willans_line_idle_fuel_and_zero_phantom_idling() -> None:
+    """Verify Willans-line fuel curve: idle intercept when ON, 0 when OFF, rated sum at 5 kW."""
+    params = _default_params()
+    st = initial_state(params)
+
+    # OFF -> 0 L fuel
+    _, rec_off = step(st, ActionRequest(3.0, False, 0.0, 0.0, 0.0), _exog(True, 1.2, 1.8), params)
+    assert rec_off.fuel_litres == 0.0
+
+    # ON at 0 kW -> burns idle intercept (0.35 L/h * dt)
+    _, rec_idle = step(st, ActionRequest(3.0, True, 0.0, 0.0, 0.0), _exog(True, 1.2, 1.8), params)
+    expected_idle = params.gen_fuel_idle_litres_per_hour * params.dt_hours
+    assert np.isclose(rec_idle.fuel_litres, expected_idle)
+    assert np.isclose(rec_idle.diesel_cost_bdt, expected_idle * params.diesel_price_bdt_per_litre)
+
+    # ON at rated 5 kW -> 0.35 + 0.28 * 5.0 = 1.75 L
+    _, rec_full = step(st, ActionRequest(0.0, True, 5.0, 0.0, 0.0), _exog(False, 1.2, 3.8), params)
+    expected_full = (
+        params.gen_fuel_idle_litres_per_hour + 5.0 * params.gen_fuel_litres_per_kwh
+    ) * params.dt_hours
+    assert np.isclose(rec_full.fuel_litres, expected_full)
+
+
 def test_property_energy_balance_and_bounds_across_random_trajectories() -> None:
     """Across 50 random feasible 72h episodes, all invariants hold at every step."""
     params = _default_params()
@@ -167,15 +190,16 @@ def test_property_energy_balance_and_bounds_across_random_trajectories() -> None
             nc = float(rng.uniform(0.2, 4.2))
             total = crit + nc
             exog = ExogenousStep(t, t % 24, crit, nc, grid_up, 0 if grid_up else 2, 0.0)
+            must_keep_gen_on = st.gen_on and st.gen_hours_on < params.gen_min_on_time_hours
 
             if grid_up:
                 p_ch_max = max_charge_power_kw(st.soc_kwh, params)
                 p_ch = float(rng.uniform(0.0, min(p_ch_max, max(0.0, params.grid_import_limit_kw - total))))
                 p_grid = min(params.grid_import_limit_kw, total + p_ch)
                 p_ch = min(p_ch, p_grid)
-                act = ActionRequest(p_grid, False, 0.0, p_ch, 0.0)
+                act = ActionRequest(p_grid, must_keep_gen_on, 0.0, p_ch, 0.0)
             else:
-                if rng.random() < 0.5:
+                if not must_keep_gen_on and rng.random() < 0.5:
                     p_dis = min(total, max_discharge_power_kw(st.soc_kwh, params))
                     act = ActionRequest(0.0, False, 0.0, 0.0, p_dis)
                 else:

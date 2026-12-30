@@ -100,7 +100,9 @@ def summarize_policy_metrics(df: pd.DataFrame) -> pd.DataFrame:
                 "mean_crit_ens_kwh": float(grp["critical_ens_kwh"].mean()),
                 "p95_crit_ens_kwh": float(grp["critical_ens_kwh"].quantile(0.95)),
                 "worst_crit_ens_kwh": float(grp["critical_ens_kwh"].max()),
+                "crit_ens_pos_scenarios": int((grp["critical_ens_kwh"] > 1e-6).sum()),
                 "mean_noncrit_ens_kwh": float(grp["noncritical_ens_kwh"].mean()),
+                "mean_gen_runtime_hours": float(grp["gen_runtime_hours"].mean()),
                 "mean_fuel_litres": float(grp["fuel_litres"].mean()),
                 "mean_gen_starts": float(grp["gen_starts"].mean()),
                 "mean_batt_throughput_kwh": float(grp["batt_throughput_kwh"].mean()),
@@ -117,7 +119,7 @@ def summarize_policy_metrics(df: pd.DataFrame) -> pd.DataFrame:
 def find_worst_p3_failure_scenario(
     df: pd.DataFrame,
     p3_name: str = "P3_stoch_mpc",
-    reference_name: str = "P1b_tuned_35",
+    reference_name: str = "P1b_tuned_30",
 ) -> tuple[str, float]:
     """Identify the scenario where `p3_name` performs worst relative to `reference_name`."""
     p3 = df[df["policy_name"] == p3_name][["scenario_id", "total_objective_bdt"]].rename(
