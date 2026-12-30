@@ -574,22 +574,23 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
     backdrop-filter: blur(12px);
     background: color-mix(in srgb, var(--bg-elev) 92%, transparent);
     border-bottom: 1px solid var(--border);
-    padding: 12px 24px;
-    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    padding: 10px 20px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
   }}
-  .brand {{ display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.12rem; letter-spacing: -0.02em; }}
+  .brand {{ display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 1.05rem; letter-spacing: -0.02em; white-space: nowrap; }}
   .brand-icon {{
-    width: 32px; height: 32px; border-radius: 9px;
+    width: 30px; height: 30px; border-radius: 8px;
     background: linear-gradient(135deg, #0284c7, #2563eb);
-    display: grid; place-items: center; color: #fff; font-size: 1rem;
+    display: grid; place-items: center; color: #fff; font-size: 0.95rem;
   }}
-  .nav-links {{ display: flex; gap: 4px; flex-wrap: wrap; }}
+  .nav-links {{ display: flex; gap: 2px; flex-wrap: wrap; align-items: center; }}
   .nav-links a {{
-    color: var(--muted); text-decoration: none; font-size: 0.86rem; font-weight: 500;
-    padding: 6px 11px; border-radius: 7px; transition: all 0.15s;
+    color: var(--muted); text-decoration: none; font-size: 0.8rem; font-weight: 500;
+    padding: 5px 8px; border-radius: 7px; transition: all 0.15s; white-space: nowrap;
   }}
   .nav-links a:hover {{ color: var(--accent); background: var(--accent-soft); }}
-  .top-actions {{ display: flex; gap: 8px; align-items: center; }}
+  .top-actions {{ display: flex; gap: 6px; align-items: center; white-space: nowrap; }}
+  .top-actions button {{ padding: 6px 10px; font-size: 0.8rem; }}
 
   /* Hero */
   .hero {{ max-width: 1240px; margin: 28px auto 0; padding: 0 24px; }}
