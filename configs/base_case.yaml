@@ -1,4 +1,4 @@
-# GridForge (GridTwin BD) — Base Case Configuration
+# GridForge — Base Case Configuration
 # All equipment, tariff, fuel, and load values below are PROVISIONAL assumptions
 # or configurable scenario inputs until verified. Never treat them as measured facts.
 config_version: "0.1.0"

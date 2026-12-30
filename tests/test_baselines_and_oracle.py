@@ -7,15 +7,15 @@ from pathlib import Path
 
 import numpy as np
 
-from gridtwin.config import load_yaml_config
-from gridtwin.policies.baselines import (
+from gridforge.config import load_yaml_config
+from gridforge.policies.baselines import (
     make_p1_default,
     make_p1b_tuned,
     make_p1c_time_aware,
 )
-from gridtwin.policies.oracle import run_p4_oracle
-from gridtwin.scenarios.generator import Scenario
-from gridtwin.simulation.simulator import (
+from gridforge.policies.oracle import run_p4_oracle
+from gridforge.scenarios.generator import Scenario
+from gridforge.simulation.simulator import (
     SimParams,
     run_episode,
 )

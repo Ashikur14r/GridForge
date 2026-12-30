@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from gridtwin.visualization.plots import (
+from gridforge.visualization.plots import (
     plot_cost_vs_ens_pareto,
     plot_dispatch_timeline,
     plot_metric_distributions,

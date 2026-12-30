@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from gridtwin.simulation.simulator import (
+from gridforge.simulation.simulator import (
     ActionRequest,
     ExogenousStep,
     PolicyFn,

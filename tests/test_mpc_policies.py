@@ -6,16 +6,16 @@ from pathlib import Path
 
 import numpy as np
 
-from gridtwin.config import load_yaml_config
-from gridtwin.policies.forecast import ForecastModel
-from gridtwin.policies.mpc import (
+from gridforge.config import load_yaml_config
+from gridforge.policies.forecast import ForecastModel
+from gridforge.policies.mpc import (
     MPCConfig,
     run_p2_deterministic_mpc,
     run_p3_stochastic_mpc,
 )
-from gridtwin.policies.oracle import run_p4_oracle
-from gridtwin.scenarios.generator import Scenario
-from gridtwin.simulation.simulator import SimParams
+from gridforge.policies.oracle import run_p4_oracle
+from gridforge.scenarios.generator import Scenario
+from gridforge.simulation.simulator import SimParams
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 

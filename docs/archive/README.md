@@ -1,4 +1,4 @@
-# GridTwin BD — Project Handover Pack
+# GridForge — Project Handover Pack
 
 **Project status:** Research design and implementation specification;
 dataset row-level audit not yet completed.  
@@ -9,7 +9,7 @@ and AI coding/research assistants.
 
 ## What this project is
 
-GridTwin BD is a reproducible simulation and evaluation project for
+GridForge is a reproducible simulation and evaluation project for
 backup-power scheduling at a hypothetical small business in Bangladesh.
 The simulated site has three energy sources or resources:
 
@@ -21,7 +21,7 @@ The project investigates whether dispatch decisions that account for
 forecast uncertainty can reduce operating cost while protecting critical
 loads, compared with a simple fixed-threshold controller.
 
-**GridTwin BD is not a national digital twin, a real-time grid control
+**GridForge is not a national digital twin, a real-time grid control
 system, or a feeder-level outage predictor.** National PGCB/BPDB data
 will provide historical context for grid stress. Site-level grid
 availability and outages will be generated as explicitly synthetic

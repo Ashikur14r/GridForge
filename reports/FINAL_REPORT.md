@@ -1,4 +1,4 @@
-# GridForge (GridTwin BD) — Held-Out Evaluation Report
+# GridForge — Held-Out Evaluation Report
 
 **Run ID:** `run_ca654341` | **Config SHA-256:** `ca6543412d3b5518f0a7398ff1065e2a22a7f654410a1286fd08530e67b1a5ff` | **Git Commit:** `cc58b07`  
 **Solver:** `scipy.optimize.milp (HiGHS)` (SciPy `1.18.1`, Python `3.14.10`)  

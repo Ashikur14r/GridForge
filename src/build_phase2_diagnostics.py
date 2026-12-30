@@ -14,9 +14,9 @@ import numpy as np
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-from gridtwin.config import load_yaml_config
-from gridtwin.features.stress import build_stress_dataset
-from gridtwin.scenarios.generator import (
+from gridforge.config import load_yaml_config
+from gridforge.features.stress import build_stress_dataset
+from gridforge.scenarios.generator import (
     extract_contiguous_blocks,
     generate_scenario,
 )

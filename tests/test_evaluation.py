@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from gridtwin.evaluation.metrics import (
+from gridforge.evaluation.metrics import (
     find_worst_p3_failure_scenario,
     paired_bootstrap_diff,
     summarize_policy_metrics,

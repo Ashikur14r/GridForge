@@ -3,7 +3,7 @@
 ## 1. Recommended repository layout
 
 ``` text
-gridtwin-bd/
+gridforge/
 ├── README.md
 ├── configs/
 │   ├── base_case.yaml
@@ -26,7 +26,7 @@ gridtwin-bd/
 │   ├── pgcb_audit.md
 │   └── experiment_results/
 ├── src/
-│   └── gridtwin/
+│   └── gridforge/
 │       ├── data/
 │       ├── features/
 │       ├── scenarios/
@@ -151,7 +151,7 @@ Any AI or human contributor must follow these rules:
     or sensitivity-tested.
 4.  Do not describe synthetic site outages as real Bangladesh shop
     outages.
-5.  Do not claim GridTwin controls the national grid or predicts local
+5.  Do not claim GridForge controls the national grid or predicts local
     feeder outages.
 6.  Do not write the optimizer before the data audit, simulator, and P1
     baseline pass their gates.

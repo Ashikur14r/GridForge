@@ -23,32 +23,32 @@ import numpy as np
 import pandas as pd
 import scipy
 
-from gridtwin.config import config_sha256, load_yaml_config
-from gridtwin.evaluation.metrics import (
+from gridforge.config import config_sha256, load_yaml_config
+from gridforge.evaluation.metrics import (
     find_worst_p3_failure_scenario,
     paired_bootstrap_diff,
     summarize_policy_metrics,
 )
-from gridtwin.features.stress import build_stress_dataset
-from gridtwin.policies.baselines import (
+from gridforge.features.stress import build_stress_dataset
+from gridforge.policies.baselines import (
     make_p1_default,
     make_p1b_tuned,
     make_p1c_time_aware,
 )
-from gridtwin.policies.forecast import ForecastModel
-from gridtwin.policies.mpc import (
+from gridforge.policies.forecast import ForecastModel
+from gridforge.policies.mpc import (
     MPCConfig,
     run_p2_deterministic_mpc,
     run_p3_stochastic_mpc,
 )
-from gridtwin.policies.oracle import run_p4_oracle
-from gridtwin.scenarios.generator import (
+from gridforge.policies.oracle import run_p4_oracle
+from gridforge.scenarios.generator import (
     Scenario,
     extract_contiguous_blocks,
     generate_scenario_suite,
 )
-from gridtwin.simulation.simulator import EpisodeResult, SimParams, run_episode
-from gridtwin.visualization.plots import (
+from gridforge.simulation.simulator import EpisodeResult, SimParams, run_episode
+from gridforge.visualization.plots import (
     plot_cost_vs_ens_pareto,
     plot_dispatch_timeline,
     plot_metric_distributions,
@@ -412,7 +412,7 @@ def main() -> None:
         "min_regret_bdt",
         "total_solver_failures",
     ]
-    report_md = f"""# GridForge (GridTwin BD) — Held-Out Evaluation Report
+    report_md = f"""# GridForge — Held-Out Evaluation Report
 
 **Run ID:** `run_{cfg_hash[:8]}` | **Config SHA-256:** `{cfg_hash}` | **Git Commit:** `{metadata['git_commit']}`  
 **Solver:** `{metadata['solver']}` (SciPy `{metadata['scipy_version']}`, Python `{metadata['python_version']}`)  

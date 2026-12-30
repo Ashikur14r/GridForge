@@ -1,4 +1,4 @@
-# GridForge (GridTwin BD) — Experiment Protocol Configuration
+# GridForge — Experiment Protocol Configuration
 # Chronological splits and final scenario counts are frozen ONLY after Phase 1 audit
 # and before final held-out testing (Level 4 gate).
 config_version: "1.0.0"

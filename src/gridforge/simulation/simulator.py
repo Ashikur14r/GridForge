@@ -17,7 +17,7 @@ from typing import Any
 
 import numpy as np
 
-from gridtwin.scenarios.generator import Scenario
+from gridforge.scenarios.generator import Scenario
 
 NUMERICAL_TOL = 1e-9
 

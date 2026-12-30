@@ -8,8 +8,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from gridtwin.config import load_yaml_config
-from gridtwin.simulation.simulator import (
+from gridforge.config import load_yaml_config
+from gridforge.simulation.simulator import (
     ActionRequest,
     ExogenousStep,
     InfeasibleActionError,

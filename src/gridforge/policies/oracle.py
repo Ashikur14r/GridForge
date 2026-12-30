@@ -16,8 +16,8 @@ import numpy as np
 from scipy.optimize import Bounds, LinearConstraint, milp
 from scipy.sparse import lil_matrix
 
-from gridtwin.scenarios.generator import Scenario
-from gridtwin.simulation.simulator import (
+from gridforge.scenarios.generator import Scenario
+from gridforge.simulation.simulator import (
     ActionRequest,
     EpisodeResult,
     ExogenousStep,

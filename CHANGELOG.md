@@ -1,12 +1,12 @@
 # Changelog
 
-All notable changes to GridForge (GridTwin BD) are documented in this file.
+All notable changes to GridForge are documented in this file.
 Every phase gate sign-off and assumption change is recorded here alongside config and doc updates.
 
 ## [0.1.0] - 2026-12-30
 
 ### Added
-- **Phase 0 (Level 0 Scaffold):** Initialized repository layout (`src/gridtwin/`, `configs/`, `data/`, `docs/`, `notebooks/`, `reports/`, `tests/`).
+- **Phase 0 (Level 0 Scaffold):** Initialized repository layout (`src/gridforge/`, `configs/`, `data/`, `docs/`, `notebooks/`, `reports/`, `tests/`).
 - Archived the consolidated handover note and specification documents under `docs/`.
 - Added structured YAML configuration templates (`configs/base_case.yaml`, `configs/stress_scenarios.yaml`, `configs/experiment.yaml`) with explicit units, evidence categories, rationales, and sensitivity ranges.
 - Added `pyproject.toml`, `.gitignore`, `requirements.txt`, and initial scaffold unit tests (`tests/test_scaffold.py`).
@@ -16,27 +16,27 @@ Every phase gate sign-off and assumption change is recorded here alongside confi
   - Resolved demand-semantics stop condition: `demand_mw` behaves as unconstrained generation-end demand (`load_shedding / (demand_mw - generation_mw)` median = `0.9545`), confirming a transparent national grid-stress feature is defensible once extreme entry-typo rows are flagged.
   - Set chronological split dates in `configs/experiment.yaml` (`train_start: 2022-01-01`, `val_start: 2023-07-01`, `test_start: 2024-07-01`).
 - **Phase 2 (Synthetic Site Inputs & Scenarios — Gate Passed):**
-  - Implemented causal national grid-stress feature & train-only regime classifier (`src/gridtwin/features/stress.py`).
-  - Implemented contiguous-block resampling, small-business diurnal+AR(1) demand profile, and configurable low/medium/high Markov outage generator across all 9 scenario families (`src/gridtwin/scenarios/generator.py`).
+  - Implemented causal national grid-stress feature & train-only regime classifier (`src/gridforge/features/stress.py`).
+  - Implemented contiguous-block resampling, small-business diurnal+AR(1) demand profile, and configurable low/medium/high Markov outage generator across all 9 scenario families (`src/gridforge/scenarios/generator.py`).
   - Verified zero future leakage, split purity, determinism, load invariants, and mapping monotonicity (`tests/test_scenarios.py`).
   - Generated diagnostic plots (`reports/figures/02_stress_feature_over_time.png`, `03_synthetic_availability_traces.png`, `04_synthetic_demand_profile.png`) via `src/build_phase2_diagnostics.py`.
 - **Phase 3 (Physical Simulator & Invariants — Gate Passed):**
   - Locked open physics rules in `configs/base_case.yaml` (`allow_gen_battery_charging: true`, `terminal_soc.rule: tariff_valuation`, `throughput_definition: charge_plus_discharge`).
-  - Implemented single-source-of-truth hourly simulator `step()` and `run_episode()` (`src/gridtwin/simulation/simulator.py`) with loud `InfeasibleActionError` checks, explicit battery losses, critical-first load priority, curtailment tracking, and exact energy balance.
+  - Implemented single-source-of-truth hourly simulator `step()` and `run_episode()` (`src/gridforge/simulation/simulator.py`) with loud `InfeasibleActionError` checks, explicit battery losses, critical-first load priority, curtailment tracking, and exact energy balance.
   - Verified all physical invariants, edge cases, and 50 random 72h property trajectories (`tests/test_simulator.py`).
 - **Phase 4 (Baselines P1/P1b/P1c & P4 MILP Oracle — Gate Passed):**
-  - Implemented deterministic, strictly causal `P1` (fixed 25%), `P1b` (validation-tuned 35%), and `P1c` (time-aware evening reserve) baselines (`src/gridtwin/policies/baselines.py`).
-  - Implemented `P4` perfect-information MILP oracle using `scipy.optimize.milp` (HiGHS) executed through `simulator.step()` (`src/gridtwin/policies/oracle.py`), achieving 35 ms mean solve time on 72h episodes and exact objective agreement (`< 1e-4 BDT`) with zero negative regret across 90 validation scenarios.
+  - Implemented deterministic, strictly causal `P1` (fixed 25%), `P1b` (validation-tuned 35%), and `P1c` (time-aware evening reserve) baselines (`src/gridforge/policies/baselines.py`).
+  - Implemented `P4` perfect-information MILP oracle using `scipy.optimize.milp` (HiGHS) executed through `simulator.step()` (`src/gridforge/policies/oracle.py`), achieving 35 ms mean solve time on 72h episodes and exact objective agreement (`< 1e-4 BDT`) with zero negative regret across 90 validation scenarios.
   - Verified all 6 Appendix D edge cases, causality/zero-leakage, min-on-time enforcement, and non-negative regret (`tests/test_baselines_and_oracle.py`).
   - Recorded validation-tuned `p1b_gen_start_soc_fraction: 0.35` in `configs/base_case.yaml` via `src/tune_baselines.py`.
 - **Phase 5 & 6 (P2 Deterministic MPC & P3 Uncertainty-Aware Stochastic MPC — Gate Passed):**
-  - Implemented shared causal `ForecastModel` (`src/gridtwin/policies/forecast.py`) enforcing an identical information set for `P2` and `P3` and supporting misspecification testing.
-  - Implemented `P2` deterministic rolling-horizon MPC and `P3` 2-stage stochastic rolling-horizon MPC with optional Rockafellar-Uryasev CVaR tail-risk term (`src/gridtwin/policies/mpc.py`), solver logging, and feasible `P1b` fallback.
+  - Implemented shared causal `ForecastModel` (`src/gridforge/policies/forecast.py`) enforcing an identical information set for `P2` and `P3` and supporting misspecification testing.
+  - Implemented `P2` deterministic rolling-horizon MPC and `P3` 2-stage stochastic rolling-horizon MPC with optional Rockafellar-Uryasev CVaR tail-risk term (`src/gridforge/policies/mpc.py`), solver logging, and feasible `P1b` fallback.
   - Verified zero future leakage, determinism, CVaR feasibility, and non-negative regret (`tests/test_mpc_policies.py`, 17/17 tests passing).
   - Benchmarked all policies on 27 validation 72h scenarios (`src/benchmark_validation_mpc.py`): 0 solver failures across 5,832 MILP solves; `P2` 8.6 ms/step (regret 38.2 BDT), `P3` 17.4 ms/step (regret 28.9 BDT) vs `P1b` (104.1 BDT) and `P1` (131.0 BDT).
 - **Phase 7 (Level 4 & 5 Frozen Held-Out Evaluation — Gate Passed):**
   - Pre-registered hypotheses and froze `configs/experiment.yaml` (`docs/PREREGISTRATION.md`, config SHA-256 `ca654341...`).
-  - Implemented paired bootstrap CIs, regret accounting, and failure-case detection (`src/gridtwin/evaluation/metrics.py`, `tests/test_evaluation.py`) plus publication plots 5–10 (`src/gridtwin/visualization/plots.py`).
+  - Implemented paired bootstrap CIs, regret accounting, and failure-case detection (`src/gridforge/evaluation/metrics.py`, `tests/test_evaluation.py`) plus publication plots 5–10 (`src/gridforge/visualization/plots.py`).
   - Executed frozen 180-scenario held-out evaluation (`2024-07-01` to `2025-06-17`, 243 distinct 24h source blocks, seed `202699`) + 8 sensitivity sweeps via `src/run_heldout_experiment.py`, saving all outputs under `reports/experiment_results/run_ca654341/` and `reports/FINAL_REPORT.md`.
   - Honest verdicts: H1 confirmed (`P3` beats `P1b` by `-75.10 BDT`, 95% CI `[-83.90, -66.68]`); H2 statistically significant (`-5.32 BDT` vs `P2`) but below the 25 BDT meaningfulness threshold; H3 confirmed (`P3_misspec_low` degrades only `+2.57 BDT`, still `-72.52 BDT` better than `P1b`); sensitivity revealed `140 BDT/L` diesel break-even flip (`-19.93 BDT`).
 - **Phase 8 (Offline Static HTML Demo Dashboard — v1.0 Release Complete):**

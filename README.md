@@ -1,4 +1,4 @@
-# GridForge (GridTwin BD)
+# GridForge
 
 Open-source Python simulation benchmark for backup-power scheduling (utility grid, battery energy storage, and diesel generator) at a **hypothetical** small business in Bangladesh.
 
@@ -14,9 +14,9 @@ Under identical demand, equipment, tariff, fuel-cost, and grid-availability scen
 ## Repository Layout
 - `configs/` — YAML configuration files (`base_case.yaml`, `stress_scenarios.yaml`, `experiment.yaml`) with units, categories, sources, and sensitivity ranges.
 - `data/` — `raw/` (read-only downloaded datasets, excluded from Git), `processed/`, `synthetic/`.
-- `docs/` — [Project Handover Note](docs/GridTwin_BD_Project_Handover_Note.md) and archived specification files.
+- `docs/` — [Project Handover Note](docs/GridForge_Project_Handover_Note.md) and archived specification files.
 - `reports/` — Data provenance, PGCB audit reports, column dictionary, quality summary, and experiment outputs.
-- `src/gridtwin/` — Modular package (`data`, `features`, `scenarios`, `simulation`, `policies`, `evaluation`, `visualization`).
+- `src/gridforge/` — Modular package (`data`, `features`, `scenarios`, `simulation`, `policies`, `evaluation`, `visualization`).
 - `src/audit_pgcb.py` — Reproducible Phase 1 dataset audit script.
 - `tests/` — Unit, invariant, edge-case, and leakage tests.
 

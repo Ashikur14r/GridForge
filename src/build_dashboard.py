@@ -21,7 +21,7 @@ from typing import Any
 
 import pandas as pd
 
-from gridtwin.config import load_yaml_config
+from gridforge.config import load_yaml_config
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -131,7 +131,7 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>GridForge (GridTwin BD) — Offline Benchmark Dashboard</title>
+<title>GridForge — Offline Benchmark Dashboard</title>
 <style>
   :root {{
     --bg: #0f172a; --card: #1e293b; --border: #334155;
@@ -174,7 +174,7 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
 </head>
 <body>
 <header>
-  <h1>GridForge (GridTwin BD) — Backup-Power Dispatch Benchmark</h1>
+  <h1>GridForge — Backup-Power Dispatch Benchmark</h1>
   <div class="sub">
     Saved Run: <code>run_{html.escape(meta['config_sha256'][:8])}</code> &nbsp;|&nbsp;
     Config SHA-256: <code>{html.escape(meta['config_sha256'][:16])}…</code> &nbsp;|&nbsp;

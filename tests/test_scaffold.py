@@ -3,8 +3,8 @@
 import importlib
 from pathlib import Path
 
-import gridtwin
-from gridtwin.config import config_sha256, load_yaml_config, validate_parameter_metadata
+import gridforge
+from gridforge.config import config_sha256, load_yaml_config, validate_parameter_metadata
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 CONFIG_FILES = [
@@ -16,7 +16,7 @@ CONFIG_FILES = [
 
 def test_package_importable() -> None:
     """Core package and all architectural layers must be importable."""
-    assert gridtwin.__version__ == "0.1.0"
+    assert gridforge.__version__ == "0.1.0"
     for layer in (
         "data",
         "features",
@@ -26,7 +26,7 @@ def test_package_importable() -> None:
         "evaluation",
         "visualization",
     ):
-        mod = importlib.import_module(f"gridtwin.{layer}")
+        mod = importlib.import_module(f"gridforge.{layer}")
         assert mod is not None
 
 

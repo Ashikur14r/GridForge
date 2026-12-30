@@ -7,14 +7,14 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from gridtwin.config import load_yaml_config
-from gridtwin.features.stress import (
+from gridforge.config import load_yaml_config
+from gridforge.features.stress import (
     apply_stress_model,
     assign_chronological_splits,
     compute_causal_stress_inputs,
     fit_stress_model_on_train,
 )
-from gridtwin.scenarios.generator import (
+from gridforge.scenarios.generator import (
     extract_contiguous_blocks,
     generate_scenario,
     generate_scenario_suite,

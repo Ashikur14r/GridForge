@@ -1,4 +1,4 @@
-# GridTwin BD Project Handover Note
+# GridForge Project Handover Note
 
 Version 1.0 (consolidated), 30 December 2026. Audience: student team, mentors, judges, and any AI or human contributor taking over.
 
@@ -60,7 +60,7 @@ The note is organised in seven parts. Read in this order the first time. Afterwa
 
 ## 1. What the project is
 
-GridTwin BD is a reproducible simulation and evaluation project for backup-power scheduling at a hypothetical small shop or office in Bangladesh. The site has three resources: the utility grid, a battery energy storage system (BESS), and a diesel generator.
+GridForge is a reproducible simulation and evaluation project for backup-power scheduling at a hypothetical small shop or office in Bangladesh. The site has three resources: the utility grid, a battery energy storage system (BESS), and a diesel generator.
 
 It is not a national digital twin, not a real-time controller, and not a feeder-level outage predictor. National PGCB and BPDB data give historical context on grid stress only. Every site-level outage is a synthetic scenario. No result may be described as a measured outage at a real shop.
 
@@ -168,7 +168,7 @@ SOC stays within bounds; battery power within inverter limits; no simultaneous c
 
 ## 12. Repository and configuration
 
-Repository gridtwin-bd contains README, configs (base\_case, stress\_scenarios, experiment), data (raw, processed, synthetic), docs holding the four specification files, notebooks, reports, a src/gridtwin package split into data, features, scenarios, simulation, policies, evaluation and visualization, tests, requirements and gitignore. Keep large or unclear-licence raw data out of Git.
+Repository gridforge contains README, configs (base\_case, stress\_scenarios, experiment), data (raw, processed, synthetic), docs holding the four specification files, notebooks, reports, a src/gridforge package split into data, features, scenarios, simulation, policies, evaluation and visualization, tests, requirements and gitignore. Keep large or unclear-licence raw data out of Git.
 
 All parameters live in YAML or JSON with name, value, unit, category (measured, derived, assumption, scenario), source or rationale, and sensitivity range. Each experiment saves a copy or hash of its config, seed, code version and scenario IDs.
 
@@ -230,7 +230,7 @@ Release checklist before calling anything final:
 
 Code is production level when a stranger can read it, run it, change it and trust it. The standard below is mandatory.
 
-**Structure.** Keep data loading, feature building, scenario generation, simulation, policies, evaluation and visualization in separate modules under src/gridtwin. A policy never reads files. The simulator never knows which policy calls it. Evaluation never changes physics.
+**Structure.** Keep data loading, feature building, scenario generation, simulation, policies, evaluation and visualization in separate modules under src/gridforge. A policy never reads files. The simulator never knows which policy calls it. Evaluation never changes physics.
 
 **Typing and style.** Type hints on every public function. Docstrings state units and meaning. Formatter and linter (for example black and ruff) run clean. Functions are short and do one thing. No wildcard imports. No magic numbers; values come from config.
 
@@ -257,7 +257,7 @@ This section is the working contract for any AI model or human. If a request con
 ### 21.1 Absolute prohibitions (never, no exceptions)
 
 1. Never call synthetic outages real Bangladesh shop outages, or present the national-to-site mapping as measured fact.
-2. Never claim GridTwin controls the grid, predicts feeder outages, or saves real money for a real business.
+2. Never claim GridForge controls the grid, predicts feeder outages, or saves real money for a real business.
 3. Never invent dataset columns, units, tariff rates, fuel curves, outage histories or file contents. If unknown, write it as an open question.
 4. Never modify raw data. Never overwrite processed data or past results.
 5. Never let P1, P2 or P3 see future realized demand or grid availability. Only P4 may.
@@ -573,7 +573,7 @@ Battery efficiency losses are tracked as an explicit loss term. Critical load is
 ## Appendix C. Repository layout
 
 ```text
-gridtwin-bd/
+gridforge/
   README.md
   CHANGELOG.md
   requirements.txt
@@ -584,7 +584,7 @@ gridtwin-bd/
   notebooks/      01_data_exploration.ipynb, 02_scenario_exploration.ipynb
   reports/        data_provenance.md, pgcb_audit.md, pgcb_column_dictionary.csv,
                   pgcb_quality_summary.csv, experiment_results/
-  src/gridtwin/   data, features, scenarios, simulation, policies,
+  src/gridforge/   data, features, scenarios, simulation, policies,
                   evaluation, visualization
   src/audit_pgcb.py
   tests/

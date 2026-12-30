@@ -20,9 +20,9 @@ data/synthetic/*
 !data/synthetic/.gitkeep
 
 # Local archive/handover staging files
-GridTwin_BD_Handover_Pack.zip
-GridTwin_BD_Handover_Pack/
-GridTwin BD Project Handover Note.md
+*_Handover_Pack.zip
+*_Handover_Pack/
+*Project Handover Note.md
 
 # OS / IDE
 .DS_Store

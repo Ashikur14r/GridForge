@@ -1,4 +1,4 @@
-# GridForge (GridTwin BD) — Synthetic Stress & Outage Scenario Configuration
+# GridForge — Synthetic Stress & Outage Scenario Configuration
 # Site outages are ALWAYS synthetic scenario parameters, never measured shop outages.
 config_version: "0.2.0"
 status: "phase2_active"

@@ -16,11 +16,11 @@ import numpy as np
 from scipy.optimize import Bounds, LinearConstraint, milp
 from scipy.sparse import lil_matrix
 
-from gridtwin.policies.baselines import make_p1b_tuned
-from gridtwin.policies.forecast import ForecastModel
-from gridtwin.policies.oracle import solve_deterministic_milp
-from gridtwin.scenarios.generator import Scenario
-from gridtwin.simulation.simulator import (
+from gridforge.policies.baselines import make_p1b_tuned
+from gridforge.policies.forecast import ForecastModel
+from gridforge.policies.oracle import solve_deterministic_milp
+from gridforge.scenarios.generator import Scenario
+from gridforge.simulation.simulator import (
     ActionRequest,
     EpisodeResult,
     ExogenousStep,

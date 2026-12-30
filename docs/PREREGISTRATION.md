@@ -1,4 +1,4 @@
-# GridForge (GridTwin BD) — Experiment Pre-Registration (Level 4 Gate)
+# GridForge — Experiment Pre-Registration (Level 4 Gate)
 
 **Date:** 2026-12-30  
 **Status:** Frozen BEFORE running any policy on the held-out test split (`2024-07-01` to `2025-06-17`).  
