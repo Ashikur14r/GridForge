@@ -815,12 +815,13 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
   }}
   .nav-links {{ display: flex; gap: 2px; flex-wrap: wrap; align-items: center; }}
   .nav-links a {{
-    color: var(--muted); text-decoration: none; font-size: 0.79rem; font-weight: 500;
-    padding: 5px 8px; border-radius: 7px; transition: all 0.15s; white-space: nowrap;
+    color: var(--muted); text-decoration: none; font-size: 0.77rem; font-weight: 500;
+    padding: 4px 6px; border-radius: 7px; transition: all 0.15s; white-space: nowrap;
   }}
   .nav-links a:hover {{ color: var(--accent); background: var(--accent-soft); }}
-  .top-actions {{ display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }}
-  .top-actions button, .top-actions .btn-link {{ padding: 6px 10px; font-size: 0.79rem; }}
+  .top-actions {{ display: flex; gap: 5px; align-items: center; flex-wrap: nowrap; }}
+  .top-actions button, .top-actions .btn-link {{ padding: 5px 8px; font-size: 0.77rem; white-space: nowrap; }}
+  #themeBtn {{ min-width: 72px; text-align: center; }}
 
   /* Hero */
   .hero {{ max-width: 1240px; margin: 20px auto 0; padding: 0 22px; }}
@@ -982,6 +983,7 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
   }}
   .compare-pane {{
     background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px;
+    min-width: 0; max-width: 100%; overflow: hidden;
   }}
   .compare-head {{
     display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px;
@@ -1099,7 +1101,8 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
   .badge-derived_feature {{ background: var(--badge-der-bg); color: var(--badge-der-fg); }}
 
   /* Figures & Lightbox */
-  .img-grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 16px; }}
+  .img-grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }}
+  .img-grid > *, .limits > *, .compare-grid > *, .kpi-grid > * {{ min-width: 0; max-width: 100%; }}
   figure {{
     margin: 0; background: #ffffff; border-radius: 12px; padding: 10px; color: #0f172a;
     border: 1px solid var(--border); cursor: zoom-in; transition: box-shadow 0.15s;
@@ -1132,7 +1135,7 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
     .compare-grid {{ grid-template-columns: 1fr; }}
   }}
   @media (max-width: 760px) {{
-    .limits, .img-grid {{ grid-template-columns: 1fr; }}
+    .limits, .img-grid {{ grid-template-columns: minmax(0, 1fr); }}
     .topbar {{ padding: 8px 12px; }}
     .nav-links {{ display: none; }}
     .hero, main {{ padding-left: 12px; padding-right: 12px; }}
@@ -1140,7 +1143,8 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
     .hero h1 {{ font-size: 1.38rem; }}
     .kpi-val {{ font-size: 1.48rem; }}
     .compare-pane .timeline-svg {{ min-width: 480px; }}
-    .top-actions button {{ padding: 5px 9px; font-size: 0.76rem; }}
+    .top-actions button, .top-actions .btn-link {{ padding: 5px 7px; font-size: 0.74rem; }}
+    #themeBtn {{ min-width: 62px; }}
   }}
 </style>
 </head>
