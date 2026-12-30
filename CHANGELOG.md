@@ -24,3 +24,8 @@ Every phase gate sign-off and assumption change is recorded here alongside confi
   - Locked open physics rules in `configs/base_case.yaml` (`allow_gen_battery_charging: true`, `terminal_soc.rule: tariff_valuation`, `throughput_definition: charge_plus_discharge`).
   - Implemented single-source-of-truth hourly simulator `step()` and `run_episode()` (`src/gridtwin/simulation/simulator.py`) with loud `InfeasibleActionError` checks, explicit battery losses, critical-first load priority, curtailment tracking, and exact energy balance.
   - Verified all physical invariants, edge cases, and 50 random 72h property trajectories (`tests/test_simulator.py`).
+- **Phase 4 (Baselines P1/P1b/P1c & P4 MILP Oracle — Gate Passed):**
+  - Implemented deterministic, strictly causal `P1` (fixed 25%), `P1b` (validation-tuned 35%), and `P1c` (time-aware evening reserve) baselines (`src/gridtwin/policies/baselines.py`).
+  - Implemented `P4` perfect-information MILP oracle using `scipy.optimize.milp` (HiGHS) executed through `simulator.step()` (`src/gridtwin/policies/oracle.py`), achieving 35 ms mean solve time on 72h episodes and exact objective agreement (`< 1e-4 BDT`) with zero negative regret across 90 validation scenarios.
+  - Verified all 6 Appendix D edge cases, causality/zero-leakage, min-on-time enforcement, and non-negative regret (`tests/test_baselines_and_oracle.py`).
+  - Recorded validation-tuned `p1b_gen_start_soc_fraction: 0.35` in `configs/base_case.yaml` via `src/tune_baselines.py`.

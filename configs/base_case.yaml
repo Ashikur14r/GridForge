@@ -167,6 +167,12 @@ policies_provisional:
     category: "engineering_assumption"
     source_or_rationale: "Untuned provisional P1 generator start threshold (Appendix D)."
     sensitivity_range: [0.25, 0.60]
+  p1b_gen_start_soc_fraction:
+    value: 0.35
+    unit: "fraction"
+    category: "derived_feature"
+    source_or_rationale: "Validation-tuned P1b threshold selected strictly on val split (src/tune_baselines.py); never tuned on test."
+    sensitivity_range: [0.25, 0.55]
   p1_charge_target_soc_fraction:
     value: 0.90
     unit: "fraction"
