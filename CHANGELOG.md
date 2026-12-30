@@ -15,3 +15,12 @@ Every phase gate sign-off and assumption change is recorded here alongside confi
   - Built reproducible offline audit script `src/audit_pgcb.py` and generated `reports/data_provenance.md`, `reports/pgcb_audit.md`, `reports/pgcb_column_dictionary.csv`, `reports/pgcb_quality_summary.csv`, `reports/figures/01_pgcb_audit_overview.png`, and `data/processed/pgcb_audited.csv`.
   - Resolved demand-semantics stop condition: `demand_mw` behaves as unconstrained generation-end demand (`load_shedding / (demand_mw - generation_mw)` median = `0.9545`), confirming a transparent national grid-stress feature is defensible once extreme entry-typo rows are flagged.
   - Set chronological split dates in `configs/experiment.yaml` (`train_start: 2022-01-01`, `val_start: 2023-07-01`, `test_start: 2024-07-01`).
+- **Phase 2 (Synthetic Site Inputs & Scenarios — Gate Passed):**
+  - Implemented causal national grid-stress feature & train-only regime classifier (`src/gridtwin/features/stress.py`).
+  - Implemented contiguous-block resampling, small-business diurnal+AR(1) demand profile, and configurable low/medium/high Markov outage generator across all 9 scenario families (`src/gridtwin/scenarios/generator.py`).
+  - Verified zero future leakage, split purity, determinism, load invariants, and mapping monotonicity (`tests/test_scenarios.py`).
+  - Generated diagnostic plots (`reports/figures/02_stress_feature_over_time.png`, `03_synthetic_availability_traces.png`, `04_synthetic_demand_profile.png`) via `src/build_phase2_diagnostics.py`.
+- **Phase 3 (Physical Simulator & Invariants — Gate Passed):**
+  - Locked open physics rules in `configs/base_case.yaml` (`allow_gen_battery_charging: true`, `terminal_soc.rule: tariff_valuation`, `throughput_definition: charge_plus_discharge`).
+  - Implemented single-source-of-truth hourly simulator `step()` and `run_episode()` (`src/gridtwin/simulation/simulator.py`) with loud `InfeasibleActionError` checks, explicit battery losses, critical-first load priority, curtailment tracking, and exact energy balance.
+  - Verified all physical invariants, edge cases, and 50 random 72h property trajectories (`tests/test_simulator.py`).

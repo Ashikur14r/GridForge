@@ -125,6 +125,20 @@ generator:
     category: "engineering_assumption"
     source_or_rationale: "Provisional illustrative generator startup wear/fuel cost."
     sensitivity_range: [0.0, 150.0]
+  allow_gen_battery_charging:
+    value: true
+    unit: "boolean"
+    category: "engineering_assumption"
+    source_or_rationale: "Locked surplus-generator rule (Appendix I): spare generator capacity may charge BESS within limits; any remaining surplus is explicitly recorded as curtailed_kw."
+    sensitivity_range: [false, true]
+
+terminal_soc:
+  rule:
+    value: "tariff_valuation"
+    unit: "enum"
+    category: "engineering_assumption"
+    source_or_rationale: "Locked terminal SOC rule (Appendix I): shortfall below initial SOC valued at grid_tariff/eta_ch, surplus credited at grid_tariff*eta_dis, reported separately."
+    sensitivity_range: ["tariff_valuation", "none"]
 
 grid_and_prices:
   grid_import_limit_kw:

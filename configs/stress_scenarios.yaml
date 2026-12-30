@@ -1,7 +1,7 @@
 # GridForge (GridTwin BD) — Synthetic Stress & Outage Scenario Configuration
 # Site outages are ALWAYS synthetic scenario parameters, never measured shop outages.
-config_version: "0.1.0"
-status: "provisional_pending_phase1_audit"
+config_version: "0.2.0"
+status: "phase2_active"
 
 data_sources:
   pgcb_uci_id:
@@ -17,18 +17,52 @@ data_sources:
     source_or_rationale: "BPDB Daily Electricity Dataset for daily/regional cross-checks only (never upsampled)."
     sensitivity_range: null
 
+stress_feature:
+  rolling_window_hours:
+    value: 24
+    unit: "hours"
+    category: "derived_feature"
+    source_or_rationale: "Causal trailing 24-hour window for national load-shedding persistence."
+    sensitivity_range: [12, 48]
+  high_regime_quantile:
+    value: 0.75
+    unit: "quantile"
+    category: "derived_feature"
+    source_or_rationale: "Training-split quantile among positive-stress hours separating moderate (1) from high (2) national stress."
+    sensitivity_range: [0.65, 0.85]
+
 scenario_generation:
   block_length_hours:
     value: 24
     unit: "hours"
     category: "scenario_parameter"
-    source_or_rationale: "Contiguous historical block length for persistence-preserving resampling; finalize after Phase 1 audit."
+    source_or_rationale: "Contiguous historical block length for persistence-preserving resampling."
     sensitivity_range: [12, 72]
   stress_mapping_levels:
     value: ["low", "medium", "high"]
     unit: "enum_list"
     category: "scenario_parameter"
     source_or_rationale: "Mandatory low/medium/high sensitivity mappings from national stress regimes to synthetic site outages."
+    sensitivity_range: ["low", "medium", "high"]
+  # Two-state Markov site outage mapping by (level -> regime 0/1/2 -> {p_fail, p_persist})
+  # p_fail = P(grid goes DOWN at t | UP at t-1); p_persist = P(grid stays DOWN at t | DOWN at t-1)
+  outage_markov_mappings:
+    value:
+      low:
+        0: {p_fail: 0.005, p_persist: 0.35}
+        1: {p_fail: 0.030, p_persist: 0.50}
+        2: {p_fail: 0.070, p_persist: 0.60}
+      medium:
+        0: {p_fail: 0.010, p_persist: 0.45}
+        1: {p_fail: 0.060, p_persist: 0.60}
+        2: {p_fail: 0.140, p_persist: 0.72}
+      high:
+        0: {p_fail: 0.020, p_persist: 0.55}
+        1: {p_fail: 0.100, p_persist: 0.70}
+        2: {p_fail: 0.220, p_persist: 0.80}
+    unit: "probability"
+    category: "scenario_parameter"
+    source_or_rationale: "Configurable synthetic national-regime-to-site-outage Markov mappings (assumption, NOT measured shop outage rates)."
     sensitivity_range: ["low", "medium", "high"]
   scenario_families:
     value:
