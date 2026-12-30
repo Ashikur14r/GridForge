@@ -36,6 +36,9 @@ python src/build_dashboard.py
 ```
 
 ## Key Outputs
-- **Final Held-Out Report:** `reports/FINAL_REPORT.md`
-- **Offline Interactive Demo Dashboard:** `reports/dashboard.html` (open directly in any browser; reads strictly from saved `reports/experiment_results/run_ca654341/` outputs)
+- **Live Public Dashboard (Vercel):** https://gridforge-flax.vercel.app
+- **Final Held-Out Report (v1.1):** `reports/FINAL_REPORT.md` (run `run_b160db1a`, commit `f8ab08d`)
+- **Offline Interactive Demo Dashboard:** `reports/index.html` (self-contained, open directly in any browser; reads strictly from saved `reports/experiment_results/run_b160db1a/` outputs)
 - **Pre-Registration & Audit:** `docs/PREREGISTRATION.md`, `reports/pgcb_audit.md`, `reports/data_provenance.md`
+- **Hackathon Pitch Guide:** `docs/HACKATHON_PITCH.md`
+- **License:** MIT (`LICENSE`)
