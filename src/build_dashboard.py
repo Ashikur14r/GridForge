@@ -1155,7 +1155,14 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
     display: none; place-items: center; padding: 20px; cursor: zoom-out;
   }}
   .lightbox.open {{ display: grid; }}
-  .lightbox img {{ max-width: 96vw; max-height: 90vh; border-radius: 10px; background: #fff; padding: 8px; }}
+  .lightbox img {{ max-width: 96vw; max-height: 90vh; border-radius: 10px; background: #fff; padding: 8px; cursor: default; }}
+  .lightbox-close {{
+    position: fixed; top: 16px; right: 20px; z-index: 101;
+    background: #ffffff; color: #0f172a; border: none; border-radius: 999px;
+    padding: 8px 14px; font-weight: 700; font-size: 0.85rem; cursor: pointer;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  }}
+  .lightbox-close:hover {{ background: #e2e8f0; }}
 
   .limits {{ display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; }}
   .limit-box {{ background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }}
@@ -1341,12 +1348,12 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
     </div>
 
     <div class="legend-bar" id="legendBar">
-      <span class="legend-item"><span class="swatch" style="background:rgba(220,38,38,0.28); height:10px; border:1px solid rgba(220,38,38,0.4);"></span>Red band = Grid Outage (synthetic)</span>
-      <span class="legend-item" role="button" tabindex="0" data-series="total" onclick="toggleSeries('total')" onkeydown="if(event.key==='Enter'||event.key===' '){{event.preventDefault();toggleSeries('total');}}"><span class="swatch" style="background:#64748b;"></span>Dashed Gray = Shop Demand (kW)</span>
-      <span class="legend-item" role="button" tabindex="0" data-series="grid" onclick="toggleSeries('grid')" onkeydown="if(event.key==='Enter'||event.key===' '){{event.preventDefault();toggleSeries('grid');}}"><span class="swatch" style="background:#0284c7;"></span>Blue = Utility Grid Import (kW)</span>
-      <span class="legend-item" role="button" tabindex="0" data-series="gen" onclick="toggleSeries('gen')" onkeydown="if(event.key==='Enter'||event.key===' '){{event.preventDefault();toggleSeries('gen');}}"><span class="swatch" style="background:#d97706;"></span>Amber = Diesel Output (kW)</span>
-      <span class="legend-item" role="button" tabindex="0" data-series="unmet" onclick="toggleSeries('unmet')" onkeydown="if(event.key==='Enter'||event.key===' '){{event.preventDefault();toggleSeries('unmet');}}"><span class="swatch" style="background:#dc2626; height:10px;"></span>Red Bar = Unmet Load (kWh)</span>
-      <span class="legend-item"><span class="swatch" style="background:#059669;"></span>Green = Battery SOC % (20% red floor / 90% green cap)</span>
+      <span class="legend-item" role="button" tabindex="0" title="Click to toggle series" data-series="outage" onclick="toggleSeries('outage')" onkeydown="if(event.key==='Enter'||event.key===' '){{event.preventDefault();toggleSeries('outage');}}"><span class="swatch" style="background:rgba(220,38,38,0.28); height:10px; border:1px solid rgba(220,38,38,0.4);"></span>Red band = Grid Outage (synthetic)</span>
+      <span class="legend-item" role="button" tabindex="0" title="Click to toggle series" data-series="total" onclick="toggleSeries('total')" onkeydown="if(event.key==='Enter'||event.key===' '){{event.preventDefault();toggleSeries('total');}}"><span class="swatch" style="background:#64748b;"></span>Dashed Gray = Shop Demand (kW)</span>
+      <span class="legend-item" role="button" tabindex="0" title="Click to toggle series" data-series="grid" onclick="toggleSeries('grid')" onkeydown="if(event.key==='Enter'||event.key===' '){{event.preventDefault();toggleSeries('grid');}}"><span class="swatch" style="background:#0284c7;"></span>Blue = Utility Grid Import (kW)</span>
+      <span class="legend-item" role="button" tabindex="0" title="Click to toggle series" data-series="gen" onclick="toggleSeries('gen')" onkeydown="if(event.key==='Enter'||event.key===' '){{event.preventDefault();toggleSeries('gen');}}"><span class="swatch" style="background:#d97706;"></span>Amber = Diesel Output (kW)</span>
+      <span class="legend-item" role="button" tabindex="0" title="Click to toggle series" data-series="unmet" onclick="toggleSeries('unmet')" onkeydown="if(event.key==='Enter'||event.key===' '){{event.preventDefault();toggleSeries('unmet');}}"><span class="swatch" style="background:#dc2626; height:10px;"></span>Red Bar = Unmet Load (kWh)</span>
+      <span class="legend-item" role="button" tabindex="0" title="Click to toggle series" data-series="soc" onclick="toggleSeries('soc')" onkeydown="if(event.key==='Enter'||event.key===' '){{event.preventDefault();toggleSeries('soc');}}"><span class="swatch" style="background:#059669;"></span>Green = Battery SOC % (20% red floor / 90% green cap)</span>
     </div>
 
     <div class="ctrl-label" style="margin-top:14px;">Select a strategy card to inspect it on this scenario (cards are clickable / keyboard-accessible):</div>
@@ -1513,7 +1520,8 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
 
 <div id="chartTooltip" class="tooltip" role="tooltip"></div>
 <div id="lightbox" class="lightbox" onclick="closeLightbox()" role="dialog" aria-modal="true" aria-label="Zoomed chart preview">
-  <img id="lightboxImg" src="" alt="Zoomed chart" />
+  <button type="button" class="lightbox-close" onclick="closeLightbox()" aria-label="Close zoomed chart">× Close</button>
+  <img id="lightboxImg" src="" alt="Zoomed chart" onclick="event.stopPropagation()" />
 </div>
 
 <script>
@@ -1525,7 +1533,7 @@ const BASELINE_NAME = {baseline_name_json};
 
 let activePolicy = 'P3_stoch_mpc';
 let compareMode = false;
-const visibleSeries = {{ total: true, grid: true, gen: true, unmet: true }};
+const visibleSeries = {{ outage: true, total: true, grid: true, gen: true, unmet: true, soc: true }};
 
 function stratName(id) {{
   return (STRATEGIES[id] && STRATEGIES[id].name) ? STRATEGIES[id].name : id;
@@ -1605,6 +1613,10 @@ function openFailureComparison() {{
   compareMode = true;
   updateCompareBtn();
   renderTimeline();
+  const target = document.getElementById('explorer');
+  if (target) {{
+    target.scrollIntoView({{ behavior: 'smooth', block: 'start' }});
+  }}
 }}
 
 function resetExplorer() {{
@@ -1659,11 +1671,13 @@ function drawSvgInto(svgEl, sc, policyName, p, maxPowOverride) {{
   parts.push(`<text x="${{padL}}" y="18" fill="${{titleText}}" font-size="12" font-weight="700">Power Supply &amp; Shop Demand (kW)</text>`);
   parts.push(`<text x="${{padL}}" y="242" fill="${{titleText}}" font-size="12" font-weight="700">Battery State of Charge (%)</text>`);
 
-  for (let i = 0; i < T; i++) {{
-    if (!sc.grid_available[i]) {{
-      const x = xOf(i), w = plotW / T;
-      parts.push(`<rect x="${{x}}" y="${{topY0}}" width="${{w}}" height="${{topH}}" fill="${{isLight ? 'rgba(220,38,38,0.12)' : 'rgba(248,113,113,0.22)'}}" />`);
-      parts.push(`<rect x="${{x}}" y="${{botY0}}" width="${{w}}" height="${{botH}}" fill="${{isLight ? 'rgba(220,38,38,0.12)' : 'rgba(248,113,113,0.22)'}}" />`);
+  if (visibleSeries.outage) {{
+    for (let i = 0; i < T; i++) {{
+      if (!sc.grid_available[i]) {{
+        const x = xOf(i), w = plotW / T;
+        parts.push(`<rect x="${{x}}" y="${{topY0}}" width="${{w}}" height="${{topH}}" fill="${{isLight ? 'rgba(220,38,38,0.12)' : 'rgba(248,113,113,0.22)'}}" />`);
+        parts.push(`<rect x="${{x}}" y="${{botY0}}" width="${{w}}" height="${{botH}}" fill="${{isLight ? 'rgba(220,38,38,0.12)' : 'rgba(248,113,113,0.22)'}}" />`);
+      }}
     }}
   }}
   for (let g = 0; g <= maxPow; g += 2) {{
@@ -1707,10 +1721,12 @@ function drawSvgInto(svgEl, sc, policyName, p, maxPowOverride) {{
     }}
   }}
 
-  const socPts = p.soc_end_pct.map((v, i) => `${{xOf(i + 0.5)}},${{ySoc(v)}}`).join(' ');
-  const areaPts = `${{xOf(0.5)}},${{ySoc(0)}} ${{socPts}} ${{xOf(T - 0.5)}},${{ySoc(0)}}`;
-  parts.push(`<polygon points="${{areaPts}}" fill="${{isLight ? 'rgba(5,150,105,0.12)' : 'rgba(52,211,153,0.18)'}}" />`);
-  parts.push(`<polyline points="${{socPts}}" fill="none" stroke="${{socCol}}" stroke-width="2.5" />`);
+  if (visibleSeries.soc) {{
+    const socPts = p.soc_end_pct.map((v, i) => `${{xOf(i + 0.5)}},${{ySoc(v)}}`).join(' ');
+    const areaPts = `${{xOf(0.5)}},${{ySoc(0)}} ${{socPts}} ${{xOf(T - 0.5)}},${{ySoc(0)}}`;
+    parts.push(`<polygon points="${{areaPts}}" fill="${{isLight ? 'rgba(5,150,105,0.12)' : 'rgba(52,211,153,0.18)'}}" />`);
+    parts.push(`<polyline points="${{socPts}}" fill="none" stroke="${{socCol}}" stroke-width="2.5" />`);
+  }}
 
   for (let i = 0; i <= T; i += 12) {{
     const dayLbl = i === 0 ? 'Start (0h)' : (i === 24 ? 'Day 2 (24h)' : (i === 48 ? 'Day 3 (48h)' : (i === 72 ? 'End (72h)' : `${{i}}h`)));
@@ -1841,7 +1857,7 @@ function renderTimeline() {{
     const info = STRATEGIES[name] || {{ name, code: name, color: '#64748b' }};
     const badgeCls = name === 'P4_oracle' ? 'badge-bound' : (name === 'P3_stoch_mpc' ? 'badge-accent' : 'badge-neutral');
     const stateTxt = compareMode
-      ? ((name === BASELINE_NAME || name === 'P3_stoch_mpc') ? '● In Side-by-Side View' : 'Click to inspect solo')
+      ? ((name === BASELINE_NAME || name === 'P3_stoch_mpc') ? '● In Compare View (click for solo)' : 'Click to inspect solo')
       : (name === activePolicy ? '● Currently Viewing' : 'Click to view');
     return `<div class="pol-card ${{isAct ? 'active' : ''}}" role="button" tabindex="0" aria-pressed="${{isAct}}" onclick="selectPolicy('${{name}}')" onkeydown="if(event.key==='Enter'||event.key===' '){{event.preventDefault();selectPolicy('${{name}}');}}">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
