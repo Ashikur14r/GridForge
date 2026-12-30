@@ -10,7 +10,7 @@
 Under these stated synthetic scenarios and fixed-equipment assumptions for a hypothetical Bangladesh small business (12 kWh BESS, 5 kW inverter, 5 kW diesel generator, 72-hour episodes), we compare causal backup dispatch policies on **135 held-out test scenarios** (`9 families × 15 scenarios`, seed `202699`).
 
 **Why 338 available blocks vs. 200 distinct sampled days?**  
-The chronological held-out split (`2024-07-01` to `2025-06-17`) contains **338 eligible midnight-aligned 24-hour PGCB blocks** (`199` normal-stress, `127` moderate-stress, `12` high-stress). Each 72-hour scenario draws 3 blocks (`135 × 3 = 405` total block draws with replacement stratified by family regime), touching **200 distinct 24-hour days**.
+The chronological held-out split (`2024-07-01` to `2025-06-17`) contains **338 eligible midnight-aligned 24-hour PGCB blocks** (`199` normal-stress, `127` moderate-stress, `12` high-stress) from the [PGCB Hourly Generation Dataset (UCI ID 1175)](https://archive.ics.uci.edu/dataset/1175/pgcb+hourly+generation+dataset+(bangladesh)). Each 72-hour scenario draws 3 blocks (`135 × 3 = 405` total block draws with replacement stratified by family regime), touching **200 distinct 24-hour days**. BPDB daily data (Mendeley `x7r7wdb39k/1`) was reserved as a supporting cross-check reference only and was **not** used in `run_b160db1a`.
 
 **How Cost vs. Total Objective are defined:**
 - **Raw Operating Cost (BDT):** Grid electricity + Diesel fuel + Battery wear (`4.0 BDT/kWh` on **total charge + discharge throughput**) + Generator start fees (`50 BDT/start`).
@@ -20,44 +20,44 @@ The chronological held-out split (`2024-07-01` to `2025-06-17`) contains **338 e
 **Not claimed:** These results do **not** represent measured shop outages, feeder-level outage forecasts, capital payback, or guaranteed real-world savings for any real business.
 
 ## 2. Main Held-Out Test Results (135 Synthetic Scenarios)
-| Backup Strategy | Avg Total Objective (BDT) | Median Total Objective | 95th Percentile (P95) | Adjusted Operating Cost | Unmet Critical (kWh) | Runs with Unmet Critical Load | Gen Starts | Gen Runtime (h) | Diesel (L) | Battery Throughput (Chg+Dis, kWh) | Gap vs. P4 (BDT) | Min Regret | Solver Fails |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| P1_fixed_25 | 2534.02 | 2271.21 | 3878.30 | 2445.50 | 0.0408 | 18 | 1.19 | 2.40 | 2.78 | 30.89 | 88.48 | 8.93 | 0 |
-| P1b_tuned_30 | 2520.53 | 2279.29 | 3878.30 | 2468.15 | 0.0006 | 2 | 1.30 | 2.60 | 2.98 | 30.64 | 74.99 | 13.31 | 0 |
-| P1c_time_aware | 2529.31 | 2279.29 | 3955.57 | 2505.27 | 0.0001 | 1 | 1.43 | 2.86 | 3.41 | 29.35 | 83.77 | 13.31 | 0 |
-| P2_det_mpc | 2742.47 | 2497.79 | 4527.34 | 2659.95 | 0.0312 | 29 | 2.62 | 5.32 | 6.49 | 8.21 | 296.93 | -0.00 | 0 |
-| P3_stoch_mpc | 2553.27 | 2298.47 | 3940.20 | 2493.35 | 0.0080 | 12 | 1.61 | 3.27 | 3.67 | 23.18 | 107.73 | -0.00 | 0 |
-| P3_misspec_low | 2583.50 | 2332.97 | 4172.26 | 2521.76 | 0.0079 | 8 | 1.85 | 3.75 | 4.11 | 20.63 | 137.96 | -0.00 | 0 |
-| P4_oracle | 2445.54 | 2200.81 | 3761.52 | 2379.20 | 0.0000 | 0 | 0.79 | 1.65 | 2.53 | 24.71 | 0.00 | 0.00 | 0 |
+| Backup Strategy | Avg Total Objective (BDT) | Median Total Objective | 95th Percentile (P95) | Adjusted Operating Cost | Unmet Critical (kWh) | Runs with Unmet Critical Load | All Critical Served (%) | Unmet Non-Critical (kWh) | Mean Gen Starts | Gen Runtime (h) | Diesel (L) | Battery Throughput (Chg+Dis, kWh) | Gap vs. P4 (BDT) | Min Regret | Solver Fails |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| P1_fixed_25 | 2534.02 | 2271.21 | 3878.30 | 2445.50 | 0.0408 | 18 | 86.7% | 1.36 | 0.69 | 2.40 | 2.78 | 30.89 | 88.48 | 8.93 | 0 |
+| P1b_tuned_30 | 2520.53 | 2279.29 | 3878.30 | 2468.15 | 0.0006 | 2 | 98.5% | 1.04 | 0.76 | 2.60 | 2.98 | 30.64 | 74.99 | 13.31 | 0 |
+| P1c_time_aware | 2529.31 | 2279.29 | 3955.57 | 2505.27 | 0.0001 | 1 | 99.3% | 0.48 | 0.90 | 2.86 | 3.41 | 29.35 | 83.77 | 13.31 | 0 |
+| P2_det_mpc | 2742.47 | 2497.79 | 4527.34 | 2659.95 | 0.0312 | 29 | 78.5% | 1.34 | 1.76 | 5.32 | 6.49 | 8.21 | 296.93 | -0.00 | 0 |
+| P3_stoch_mpc | 2553.27 | 2298.47 | 3940.20 | 2493.35 | 0.0080 | 12 | 91.1% | 1.12 | 0.96 | 3.27 | 3.67 | 23.18 | 107.73 | -0.00 | 0 |
+| P3_misspec_low | 2583.50 | 2332.97 | 4172.26 | 2521.76 | 0.0079 | 8 | 94.1% | 1.16 | 1.10 | 3.75 | 4.11 | 20.63 | 137.96 | -0.00 | 0 |
+| P4_oracle | 2445.54 | 2200.81 | 3761.52 | 2379.20 | 0.0000 | 0 | 100.0% | 1.33 | 0.41 | 1.65 | 2.53 | 24.71 | 0.00 | 0.00 | 0 |
 
 *Note: `P4_oracle` uses perfect future knowledge and is strictly a lower-bound reference, not a deployable competitor. Critical ENS is reported to **4 decimal places** alongside `Runs with Unmet Critical Load` (count out of 135 scenarios with `critical_ens_kwh > 1e-6`). Battery throughput is total energy charged plus discharged (wear is billed on both).*
 
 ## 3. Paired Bootstrap Comparisons: Statistical vs. Practical Significance (2,000 Resamples)
-Pre-registered practical significance threshold (`docs/PREREGISTRATION.md`): **≥ 25.00 BDT** per 3-day episode.
+Pre-registered practical significance threshold (`docs/PREREGISTRATION.md`): **≥ 25.00 BDT** per 3-day episode. Labels distinguish **`Full CI ≥ 25 BDT`** (entire 95% CI clears ±25 BDT), **`Mean ≥ 25 (CI straddles)`** (point estimate ≥ 25 BDT, but 95% CI includes values < 25 BDT), and **`Below 25 BDT`**.
 
-| Strategy A | Strategy B | Metric | Avg Diff (A − B) | Scenario 95% CI | A Won (%) | Excl. 0 (Statistical)? | ≥ 25 BDT (Practical)? |
+| Strategy A | Strategy B | Metric | Avg Diff (A − B) | Scenario 95% CI | A Won (%) | Excl. 0 (Statistical)? | Practical (≥ 25 BDT)? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| P3_stoch_mpc | P1_fixed_25 | total_objective_bdt | +19.24 | [+0.60, +40.75] | 57.8% | Yes | No (< 25) |
-| P3_stoch_mpc | P1b_tuned_30 | total_objective_bdt | +32.74 | [+15.89, +53.33] | 55.6% | Yes | Yes |
-| P3_stoch_mpc | P1c_time_aware | total_objective_bdt | +23.95 | [+6.62, +44.50] | 63.0% | Yes | No (< 25) |
-| P3_stoch_mpc | P2_det_mpc | total_objective_bdt | -189.21 | [-230.28, -149.67] | 60.0% | Yes | Yes |
-| P3_misspec_low | P1b_tuned_30 | total_objective_bdt | +62.98 | [+41.23, +89.55] | 57.0% | Yes | Yes |
-| P3_misspec_low | P3_stoch_mpc | total_objective_bdt | +30.24 | [+19.94, +41.78] | 24.4% | Yes | Yes |
-| P3_stoch_mpc | P1b_tuned_30 | adjusted_operating_cost_bdt | +25.20 | [+7.05, +48.42] | 63.7% | Yes | Yes |
+| P3_stoch_mpc | P1_fixed_25 | total_objective_bdt | +19.24 | [+0.60, +40.75] | 57.8% | Yes | Below 25 BDT |
+| P3_stoch_mpc | P1b_tuned_30 | total_objective_bdt | +32.74 | [+15.89, +53.33] | 55.6% | Yes | Mean ≥ 25 (CI straddles) |
+| P3_stoch_mpc | P1c_time_aware | total_objective_bdt | +23.95 | [+6.62, +44.50] | 63.0% | Yes | Below 25 BDT |
+| P3_stoch_mpc | P2_det_mpc | total_objective_bdt | -189.21 | [-230.28, -149.67] | 60.0% | Yes | Full CI ≥ 25 BDT |
+| P3_misspec_low | P1b_tuned_30 | total_objective_bdt | +62.98 | [+41.23, +89.55] | 57.0% | Yes | Full CI ≥ 25 BDT |
+| P3_misspec_low | P3_stoch_mpc | total_objective_bdt | +30.24 | [+19.94, +41.78] | 24.4% | Yes | Mean ≥ 25 (CI straddles) |
+| P3_stoch_mpc | P1b_tuned_30 | adjusted_operating_cost_bdt | +25.20 | [+7.05, +48.42] | 63.7% | Yes | Mean ≥ 25 (CI straddles) |
 | P3_stoch_mpc | P1_fixed_25 | critical_ens_kwh | -0.0328 | [-0.0569, -0.0122] | 12.6% | Yes | — (kWh) |
 | P3_stoch_mpc | P1b_tuned_30 | critical_ens_kwh | +0.0073 | [+0.0022, +0.0136] | 0.7% | Yes | — (kWh) |
 
 ### Block-Aware Cluster Bootstrap Check (Additive File: `block_bootstrap_check.csv`)
-Because 405 block draws came from 200 distinct 24-hour PGCB days (some days reused across families), we ran a block-incidence weighted cluster bootstrap (`src/block_bootstrap_check.py`, exact 135/135 scenario ID match, 2,000 resamples):
+**Method (block-incidence weighted cluster bootstrap):** Each 72h episode draws 3 contiguous 24h blocks from 338 eligible held-out days (`405` draws touching `200` distinct days). In each of `2,000` resamples, `200` distinct source days are drawn with replacement (multinomial count `c_d`). Every episode `i` spanning days `(d1, d2, d3)` receives normalized weight `w_i = (c_{d1} + c_{d2} + c_{d3}) / 3`, and the weighted mean difference is computed across paired scenarios — explicitly accounting for multi-day episodes and reused days (`src/block_bootstrap_check.py`, exact 135/135 scenario ID match):
 
-| Strategy A | Strategy B | Metric | Avg Diff (BDT) | Scenario 95% CI | Block-Aware 95% CI | Block Excl. 0? | ≥ 25 BDT Practical? |
+| Strategy A | Strategy B | Metric | Avg Diff (BDT) | Scenario 95% CI | Block-Aware 95% CI | Block Excl. 0? | Practical (≥ 25 BDT)? |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| P3_stoch_mpc | P2_det_mpc | total_objective_bdt | -189.21 | [-230.28, -149.67] | [-237.15, -130.96] | Yes | Yes |
-| P3_stoch_mpc | P1b_tuned_30 | total_objective_bdt | +32.74 | [+15.89, +53.33] | [+19.12, +45.79] | Yes | Yes |
-| P3_stoch_mpc | P1b_tuned_30 | adjusted_operating_cost_bdt | +25.20 | [+7.05, +48.42] | [+11.41, +37.58] | Yes | Yes |
-| P3_stoch_mpc | P1c_time_aware | total_objective_bdt | +23.95 | [+6.62, +44.50] | [+10.85, +36.10] | Yes | No (< 25) |
-| P3_stoch_mpc | P1_fixed_25 | total_objective_bdt | +19.24 | [+0.60, +40.75] | [+9.67, +29.23] | Yes | No (< 25) |
-| P3_misspec_low | P3_stoch_mpc | total_objective_bdt | +30.24 | [+19.94, +41.78] | [+20.55, +38.76] | Yes | Yes |
+| P3_stoch_mpc | P2_det_mpc | total_objective_bdt | -189.21 | [-230.28, -149.67] | [-237.15, -130.96] | Yes | Full CI ≥ 25 BDT |
+| P3_stoch_mpc | P1b_tuned_30 | total_objective_bdt | +32.74 | [+15.89, +53.33] | [+19.12, +45.79] | Yes | Mean ≥ 25 (CI straddles) |
+| P3_stoch_mpc | P1b_tuned_30 | adjusted_operating_cost_bdt | +25.20 | [+7.05, +48.42] | [+11.41, +37.58] | Yes | Mean ≥ 25 (CI straddles) |
+| P3_stoch_mpc | P1c_time_aware | total_objective_bdt | +23.95 | [+6.62, +44.50] | [+10.85, +36.10] | Yes | Below 25 BDT |
+| P3_stoch_mpc | P1_fixed_25 | total_objective_bdt | +19.24 | [+0.60, +40.75] | [+9.67, +29.23] | Yes | Below 25 BDT |
+| P3_misspec_low | P3_stoch_mpc | total_objective_bdt | +30.24 | [+19.94, +41.78] | [+20.55, +38.76] | Yes | Mean ≥ 25 (CI straddles) |
 
 *Conclusion:* **All headline statistical verdicts hold under block-aware resampling.** Additionally, distinguishing practical from statistical significance clarifies that `P3` vs. `P1c` (`+23.95 BDT`) and `P3` vs. `P1` (`+19.24 BDT`) exclude zero statistically yet sit **below** the 25 BDT practical threshold.
 
@@ -74,6 +74,8 @@ Because 405 block draws came from 200 distinct 24-hour PGCB days (some days reus
 | P3_stoch_mpc | 24.35 | 28.82 | 45.18 | 2,000 ms | 0 | 0 |
 | P3_misspec_low | 24.11 | 28.11 | 38.06 | 2,000 ms | 0 | 0 |
 | P4_oracle | 119.86 | 533.54 | 1131.28 | Full-episode MILP | 0 | 0 |
+
+*Hardware & timing methodology:* Measured with `time.perf_counter()` on Windows 11 (`AMD64`, 12 logical cores, `AuthenticAMD`), Python `3.14.10`, SciPy `1.18.1` (`scipy.optimize.milp` / HiGHS). `P2`/`P3` report per-scenario mean solve time across 72 hourly steps (`2,000 ms` limit per step); `P4_oracle` solves one full 72-hour MILP per scenario.
 
 ## 5. Sensitivity Analysis (`P3_stoch_mpc` vs. `P1b_tuned_30`, Small `N = 18` Sweeps)
 | case_label | n_scenarios | p1b_mean_obj_bdt | p3_mean_obj_bdt | p1b_minus_p3_obj_bdt | p1b_mean_crit_ens_kwh | p3_mean_crit_ens_kwh |

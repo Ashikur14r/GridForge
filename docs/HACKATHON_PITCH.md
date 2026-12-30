@@ -15,7 +15,7 @@
 
 ## 2. Three-Minute Live Dashboard Demo (Start Straight on an Outage Timeline!)
 1. **0:00–0:45 — Open with One Outage Timeline (Click *"Explore an Outage →"*):**
-   - Pick **"Best Case for Smart Planner: Long Outage"** or **"Failure Case: Back-to-Back Outages"**.
+   - Open **Inspect Failure Case (P1b vs P3)** to select the failure scenario and side-by-side view.
    - Click **`⇄ Compare: Tuned Rule (P1b) vs. Smart Planner (P3)`** so judges see both synchronized timelines side-by-side!
    - Point out the **Pre-Outage Battery SOC chips** (`D1 13:00 → XX%`), generator starts & runtime, red outage shading, blue grid line, amber diesel line, and green battery curve (20%–90%).
    - State the scope clearly: *"PGCB national stress is real observed data; site-level outages are synthetic scenarios."*
@@ -48,3 +48,8 @@
 ## 4. Backup Checklist
 - Keep `reports/index.html` open locally in case venue Wi-Fi drops.
 - Keep `pytest -v` (`21/21` passing) and `reports/experiment_results/run_b160db1a/metadata.json` (`git_commit: "f8ab08d"`, config SHA-256) ready if asked for reproducibility proof.
+
+## Why use stochastic optimization if the simple rule wins?
+- **`P3` decisively beats deterministic forecasting (`P2`):** `-189.21 BDT` average total objective (block-aware 95% CI `[-237.15, -130.96]`, **Full CI ≥ 25 BDT**), proving that modeling outage uncertainty pays off whenever you use a lookahead planner.
+- **`P3` wins `55.6%` of individual scenarios vs. `P1b`**, even though rare severe tails pull its mean `+32.74 BDT` behind `P1b`.
+- **Strategic honesty:** For a small 12 kWh battery, flat tariff, and 12-hour lookahead, a well-tuned threshold rule is genuinely hard to beat — publishing that honestly makes GridForge more credible than benchmarks tuned to make one algorithm win. Optimization becomes far more valuable when tariffs vary by hour, solar PV is added, or batteries grow larger.

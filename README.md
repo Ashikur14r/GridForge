@@ -26,7 +26,7 @@ flowchart LR
 Under identical demand, equipment, tariff, fuel-cost, and grid-availability scenarios, does an uncertainty-aware backup dispatch policy (`P3`) reduce total objective and critical energy not served compared with fixed-threshold (`P1`), validation-tuned (`P1b`), time-aware (`P1c`), and deterministic-forecast (`P2`) policies, benchmarked against a perfect-information lower-bound oracle (`P4`)?
 
 ## Scope and Honest Limits
-- **Synthetic site outages:** National PGCB hourly and BPDB daily datasets provide historical grid-stress context only. All site-level outages are synthetic scenarios. No result may be described as a measured outage or real-world savings at a real shop.
+- **Synthetic site outages:** [PGCB hourly data (UCI ID 1175)](https://archive.ics.uci.edu/dataset/1175/pgcb+hourly+generation+dataset+(bangladesh)) provides historical grid-stress context. BPDB daily data is a supporting cross-check reference and was not fed into `run_b160db1a`. All site-level outages are synthetic scenarios. No result may be described as a measured outage or real-world savings at a real shop.
 - **Not a controller or predictor:** GridForge is not a national digital twin, not a real-time controller, and not a feeder-level outage predictor. It must never be connected to real electrical equipment.
 - **Operating cost only:** Results compare operating costs and unserved-energy penalties for fixed equipment, not capital payback.
 - **Evidence labels:** Every number, table, and chart carries one explicit label: `observed source data`, `derived feature`, `engineering assumption`, `scenario parameter`, or `simulation result`.
@@ -46,7 +46,7 @@ ruff check src tests
 | --- | --- | --- |
 | Raw PGCB Excel Archive | `python src/download_pgcb.py` | `data/raw/pgcb_uci_1175/` *(gitignored)* |
 | Figure `01` & PGCB Audit | `python src/audit_pgcb.py` | `reports/pgcb_audit.md`, `reports/figures/01_pgcb_audit_overview.png` |
-| Figures `02`–`04` (Stress & Synthetic Traces) | Generated in Phases 2–3 scripts | `reports/figures/02_*.png` – `04_*.png` |
+| Figures `02`–`04` (Stress & Synthetic Traces) | `python src/build_phase2_diagnostics.py` | `reports/figures/02_*.png` – `04_*.png` |
 | Frozen Held-Out Run + Figures `05`–`10` | `python src/run_heldout_experiment.py` | `reports/experiment_results/run_b160db1a/`, `reports/figures/06`–`10` |
 | Re-render Figures `06`–`10` from Saved CSVs | `python src/replot_results.py` | `reports/figures/06_*.png` – `10_*.png` |
 | Block-Aware Bootstrap Check | `python src/block_bootstrap_check.py` | `reports/experiment_results/run_b160db1a/block_bootstrap_check.csv` |

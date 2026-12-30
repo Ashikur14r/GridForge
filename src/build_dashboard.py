@@ -40,6 +40,7 @@ from gridforge.config import load_yaml_config
 REPO_ROOT = Path(__file__).resolve().parents[1]
 GITHUB_URL = "https://github.com/Ashikur14r/GridForge"
 REPORT_URL = "https://github.com/Ashikur14r/GridForge/blob/main/reports/FINAL_REPORT.md"
+UCI_URL = "https://archive.ics.uci.edu/dataset/1175/pgcb+hourly+generation+dataset+(bangladesh)"
 PRACTICAL_THRESHOLD_BDT = 25.0
 SOLVER_TIME_LIMIT_MS = 2000
 
@@ -225,7 +226,7 @@ def _df_to_html_table(
             if isinstance(val, float):
                 if col_name in FOUR_DEC_COLS:
                     txt = f"{val:.4f}"
-                elif col_name == "pct_a_better":
+                elif col_name in {"pct_a_better", "pct_all_crit_served"}:
                     txt = f"{val:.1f}%"
                 else:
                     txt = f"{val:,.2f}" if abs(val) >= 1.0 or val == 0.0 else f"{val:.4f}"
@@ -247,6 +248,7 @@ def _df_to_html_table(
             cells.append(f"<td class='{cls}'>{html.escape(txt)}</td>")
         body_rows.append(f"<tr{row_cls}>" + "".join(cells) + "</tr>")
     return (
+        "<div class='scroll-hint'>← Swipe table horizontally to view all columns →</div>"
         "<div class='table-wrap'>"
         f"<table><thead><tr>{thead}</tr></thead><tbody>{''.join(body_rows)}</tbody></table>"
         "</div>"
@@ -254,14 +256,19 @@ def _df_to_html_table(
 
 
 def _build_paired_table_html(paired_df: pd.DataFrame) -> str:
-    """Paired comparisons table with Statistical vs. Practical (>= 25 BDT) columns."""
+    """Paired comparisons with point-estimate and interval threshold labels."""
     df = paired_df.copy()
     pract_vals: list[str] = []
     for _, row in df.iterrows():
         metric = str(row["metric"])
         if metric.endswith("_bdt"):
+            mean = float(row["mean_diff"])
+            lo = min(abs(float(row["ci_low_95"])), abs(float(row["ci_high_95"])))
+            same_sign = float(row["ci_low_95"]) * float(row["ci_high_95"]) > 0
             pract_vals.append(
-                "Yes" if abs(float(row["mean_diff"])) >= PRACTICAL_THRESHOLD_BDT else "No (< 25)"
+                "Full CI ≥ 25 BDT" if same_sign and lo >= PRACTICAL_THRESHOLD_BDT
+                else "Mean ≥ 25 (CI straddles)" if abs(mean) >= PRACTICAL_THRESHOLD_BDT
+                else "Below 25 BDT"
             )
         else:
             pract_vals.append("— (kWh)")
@@ -286,7 +293,7 @@ def _build_paired_table_html(paired_df: pd.DataFrame) -> str:
         "ci_high_95": "95% CI High",
         "pct_a_better": "A Won (%)",
         "excludes_zero": "Statistical (CI excl. 0)?",
-        "practical_sig": "Practical (≥ 25 BDT)?",
+        "practical_sig": "25 BDT threshold",
     }
     return _df_to_html_table(
         df,
@@ -313,7 +320,14 @@ def _build_block_bootstrap_html(run_dir: Path) -> str:
         sc_ci = f"[{float(r['scenario_ci_low_95']):+.2f}, {float(r['scenario_ci_high_95']):+.2f}]"
         bl_ci = f"[{float(r['block_ci_low_95']):+.2f}, {float(r['block_ci_high_95']):+.2f}]"
         sig_txt = "Yes" if bool(r["block_excludes_zero"]) else "No"
-        pr_txt = "Yes" if bool(r["exceeds_practical_threshold"]) else "No (< 25)"
+        threshold = float(r["practical_threshold_bdt"])
+        lo = min(abs(float(r["block_ci_low_95"])), abs(float(r["block_ci_high_95"])))
+        same_sign = float(r["block_ci_low_95"]) * float(r["block_ci_high_95"]) > 0
+        pr_txt = (
+            "Full CI ≥ 25 BDT" if same_sign and lo >= threshold
+            else "Mean ≥ 25 (CI straddles)" if abs(md) >= threshold
+            else "Below 25 BDT"
+        )
         rows.append(
             "<tr>"
             f"{pa_cell}{pb_cell}"
@@ -328,12 +342,19 @@ def _build_block_bootstrap_html(run_dir: Path) -> str:
     return (
         "<h3 style='margin:24px 0 6px; font-size:1.02rem;'>"
         "Block-Aware Statistical Check (Reused Source Days)</h3>"
-        "<p class='kpi-sub' style='margin:0 0 10px;'>"
+        "<p class='kpi-sub' style='margin:0 0 8px;'>"
         "Because 135 scenarios × 3 days = 405 block draws came from <strong>200 distinct 24-hour PGCB days</strong> "
-        "(out of 338 available held-out days), this cluster bootstrap resamples source days with replacement. "
-        "<strong>All core conclusions remain unchanged</strong>; note that P3 vs. P1c (+23.95 BDT) and P3 vs. P1 "
-        "(+19.24 BDT) exclude zero statistically but sit below the pre-registered 25 BDT practical threshold."
+        "(out of 338 available held-out days), this cluster bootstrap accounts for episodes spanning multiple days and reused days. "
+        "<strong>All core conclusions remain unchanged</strong>; note that P3 vs. P1b (+32.74 BDT) has a mean above 25 BDT while its "
+        "block-aware CI ([+19.12, +45.79]) straddles 25 BDT, whereas P3 vs. P2 (−189.21 BDT) clears 25 BDT across its full CI."
         "</p>"
+        "<p class='kpi-sub' style='margin:0 0 10px; font-size:0.79rem;'>"
+        "<strong>Method (block-incidence weighted cluster bootstrap):</strong> In each of 2,000 resamples we draw 200 distinct source days "
+        "with replacement (multinomial counts <code>c<sub>d</sub></code>). Every 72h episode <code>i</code> spanning 3 source days "
+        "(<code>d1, d2, d3</code>) receives weight <code>w<sub>i</sub> = (c<sub>d1</sub> + c<sub>d2</sub> + c<sub>d3</sub>) / 3</code>, "
+        "and the weighted mean difference is computed."
+        "</p>"
+        "<div class='scroll-hint'>← Swipe table horizontally to view all columns →</div>"
         "<div class='table-wrap'><table><thead><tr>"
         "<th>Strategy A</th><th>Strategy B</th><th>Metric</th><th>Avg Diff (BDT)</th>"
         "<th>Scenario 95% CI</th><th>Block-Aware 95% CI</th><th>Still Excl. 0?</th><th>Practical (≥ 25 BDT)?</th>"
@@ -370,12 +391,18 @@ def _build_solver_timing_html(results_df: pd.DataFrame) -> str:
         "Per-scenario average solve time per hourly decision (HiGHS MILP solver). "
         "Zero solver failures and zero rule-fallback steps occurred across all 945 policy-scenario runs."
         "</p>"
+        "<div class='scroll-hint'>← Swipe table horizontally to view all columns →</div>"
         "<div class='table-wrap'><table><thead><tr>"
         "<th>Backup Strategy</th><th>Mean Solve (ms)</th><th>95th Percentile (P95)</th>"
         "<th>Max (ms)</th><th>Time Limit / Type</th><th>Solver Failures</th><th>Fallback Steps</th>"
         "</tr></thead><tbody>"
         + "".join(rows)
         + "</tbody></table></div>"
+        "<p class='kpi-sub' style='margin:8px 0 0; font-size:0.78rem;'>"
+        "<strong>Hardware &amp; timing method:</strong> Measured with <code>time.perf_counter()</code> on Windows 11 "
+        "(AMD64, 12 logical cores), Python 3.14.10, SciPy 1.18.1 (HiGHS MILP). P2/P3 values are per-scenario means across "
+        "72 hourly solves (2,000 ms limit per step); P4 is one full 72h MILP solve per scenario."
+        "</p>"
     )
 
 
@@ -521,8 +548,8 @@ def _build_strategy_guide_cards(summary_df: pd.DataFrame, n_sc: int) -> str:
 
 def _build_scenario_options(timelines: dict[str, Any]) -> str:
     opts = [
-        '<option value="example_high_stress">Best Case for Smart Planner: Long Outage</option>',
-        '<option value="p3_failure_case">Failure Case: Back-to-Back Outages (Where Smart Planner Lost)</option>',
+        '<option value="example_high_stress">Favorable Case for Uncertainty-Aware Planner: Long Outage</option>',
+        '<option value="p3_failure_case">Failure Case: Back-to-Back Outages (Where Uncertainty-Aware Planner Lost)</option>',
     ]
     fam_keys = sorted(k for k in timelines if k.startswith("family_"))
     if fam_keys:
@@ -616,7 +643,7 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
     sens_24_n = int(sens_24kwh.iloc[0]["n_scenarios"]) if not sens_24kwh.empty else 18
 
     if p3_vs_p1b["mean_diff"] <= -PRACTICAL_THRESHOLD_BDT and bool(p3_vs_p1b["excludes_zero"]):
-        h1_title = "Smart Planner Beat Tuned Rule"
+        h1_title = "Uncertainty-Aware Planner Beat Tuned Rule"
         h1_val_cls, h1_badge_cls, h1_badge_txt = "val-good", "badge-good", "Confirmed"
     else:
         h1_title = "Tuned Simple Rule Led on Average Objective"
@@ -633,6 +660,11 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
     ens_badge_txt = f"{p3_ens_pos} / {n_sc} runs"
 
     summary_csv_text = (run_dir / "summary_metrics.csv").read_text(encoding="utf-8")
+    summary_df = summary_df.copy()
+    if "crit_ens_pos_scenarios" in summary_df.columns and "n_scenarios" in summary_df.columns:
+        summary_df["pct_all_crit_served"] = 100.0 * (
+            1.0 - summary_df["crit_ens_pos_scenarios"] / summary_df["n_scenarios"]
+        )
     summary_cols = [
         c
         for c in (
@@ -643,6 +675,8 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
             "mean_adj_op_cost_bdt",
             "mean_crit_ens_kwh",
             "crit_ens_pos_scenarios",
+            "pct_all_crit_served",
+            "mean_noncrit_ens_kwh",
             "mean_gen_starts",
             "mean_gen_runtime_hours",
             "mean_fuel_litres",
@@ -660,6 +694,8 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
         "mean_adj_op_cost_bdt": "Adjusted Operating Cost",
         "mean_crit_ens_kwh": "Unmet Critical (kWh)",
         "crit_ens_pos_scenarios": "Runs with Unmet Critical Load",
+        "pct_all_crit_served": "All Critical Served (%)",
+        "mean_noncrit_ens_kwh": "Unmet Non-Critical (kWh)",
         "mean_gen_starts": "Gen Starts",
         "mean_gen_runtime_hours": "Gen Runtime (h)",
         "mean_fuel_litres": "Diesel (L)",
@@ -1065,7 +1101,11 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
   .bar-track {{ background: color-mix(in srgb, var(--subtle) 22%, transparent); height: 8px; border-radius: 999px; overflow: hidden; }}
   .bar-fill {{ height: 100%; border-radius: 999px; }}
 
-  /* Tables */
+  /* Tables & Mobile Scroll Hint */
+  .scroll-hint {{
+    display: none; font-size: 0.74rem; color: var(--subtle); font-weight: 600;
+    margin: 0 0 5px 2px;
+  }}
   .table-wrap {{
     overflow-x: auto; -webkit-overflow-scrolling: touch;
     border-radius: 12px; border: 1px solid var(--border); max-width: 100%;
@@ -1134,7 +1174,31 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
     .kpi-grid {{ grid-template-columns: 1fr; }}
     .compare-grid {{ grid-template-columns: 1fr; }}
   }}
+  .winner-banner {{
+    background: var(--accent-soft); border: 1.5px solid var(--border-strong); color: var(--text);
+    border-radius: 10px; padding: 10px 14px; margin-bottom: 10px; font-size: 0.84rem;
+    display: none; flex-wrap: wrap; gap: 6px 16px; align-items: center; justify-content: space-between;
+  }}
+  .winner-banner.p1b {{ background: var(--warn-soft); border-color: var(--warn); }}
+  .winner-banner.p3 {{ background: var(--good-soft); border-color: var(--good); }}
+  .demo-tip {{
+    font-size: 0.83rem; color: var(--muted); background: var(--card-2);
+    border: 1px dashed var(--border-strong); border-radius: 9px; padding: 7px 12px;
+    margin-bottom: 10px;
+  }}
+  .prov-details {{
+    margin-top: 12px; background: var(--card-2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px 13px;
+  }}
+  .prov-details summary {{ font-size: 0.81rem; font-weight: 600; color: var(--muted); cursor: pointer; }}
+  .cta-secondary {{
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--warn-soft); color: var(--warn); border: 1px solid var(--warn);
+    padding: 9px 15px; border-radius: 10px; font-weight: 700; font-size: 0.88rem; cursor: pointer;
+  }}
+  .cta-secondary:hover {{ filter: brightness(0.97); }}
   @media (max-width: 760px) {{
+    .scroll-hint {{ display: block; }}
     .limits, .img-grid {{ grid-template-columns: minmax(0, 1fr); }}
     .topbar {{ padding: 8px 12px; }}
     .nav-links {{ display: none; }}
@@ -1156,14 +1220,11 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
     <span>GridForge</span>
   </a>
   <div class="nav-links">
-    <a href="#findings">Findings</a>
-    <a href="#explorer">Outage Explorer</a>
-    <a href="#strategies">7 Strategies</a>
-    <a href="#families">Outage Types</a>
+    <a href="#overview">Overview</a>
+    <a href="#explorer">Explorer</a>
     <a href="#benchmark">Results</a>
-    <a href="#sensitivity">What-Ifs</a>
+    <a href="#sensitivity">Sensitivity</a>
     <a href="#failure">Failure Case</a>
-    <a href="#assumptions">Assumptions</a>
   </div>
   <div class="top-actions">
     <a class="btn-link" href="{GITHUB_URL}" target="_blank" rel="noopener">GitHub</a>
@@ -1178,85 +1239,86 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
     <span class="eyebrow">Open-Source Backup-Power Benchmark · Bangladesh Small Business</span>
     <h1>How Should a Small Shop Manage Grid, Battery &amp; Diesel Backup?</h1>
     <p class="hero-lead">
-      GridForge tests 7 backup-power strategies across <strong>{n_sc} unseen 3-day synthetic outage scenarios</strong> built on real Bangladesh national grid-stress records — and publishes honestly where smart planners win and where simple rules still hold up.
+      GridForge compares 7 backup-power strategies across <strong>{n_sc} unseen 3-day synthetic outage scenarios</strong> built on <a href="{UCI_URL}" target="_blank" rel="noopener">92,650 hours of PGCB national grid records (UCI ID 1175)</a>.
     </p>
     <div class="hero-actions">
       <a href="#explorer" class="cta-primary">Explore an Outage →</a>
-      <a href="{GITHUB_URL}" target="_blank" rel="noopener" class="btn-link">GitHub Repository</a>
-      <a href="{REPORT_URL}" target="_blank" rel="noopener" class="btn-link">Full Final Report</a>
+      <button type="button" class="cta-secondary" onclick="openFailureComparison()">Inspect Failure Case (P1b vs P3) →</button>
     </div>
 
-    <div class="how-grid">
-      <div class="how-step">
-        <div class="how-num">1</div>
-        <div><h3>Real National Context</h3><p>92,650 hours of PGCB national grid records (2015–2025) anchor calm vs. high-stress periods.</p></div>
+    <section class="kpi-grid" id="findings" aria-label="Top three main findings" style="margin:6px 0 14px;">
+      <div class="kpi-card">
+        <div class="kpi-top"><span class="kpi-label">{h2_title}</span><span class="badge {h2_badge_cls}">{h2_badge_txt}</span></div>
+        <div class="kpi-val {h2_val_cls}">{p3_vs_p2['mean_diff']:+.2f} BDT</div>
+        <div class="kpi-sub">P3 beat P2 on average total objective (<strong>Full CI ≥ 25 BDT</strong>; won <strong>{p3_vs_p2['pct_a_better']:.1f}%</strong> of runs).</div>
       </div>
-      <div class="how-step">
-        <div class="how-num">2</div>
-        <div><h3>One Hypothetical Shop</h3><p>12 kWh battery, 5 kW inverter, 5 kW diesel generator, open 9 AM–10 PM.</p></div>
+      <div class="kpi-card">
+        <div class="kpi-top"><span class="kpi-label">{h1_title}</span><span class="badge {h1_badge_cls}">{h1_badge_txt}</span></div>
+        <div class="kpi-val {h1_val_cls}">{p3_vs_p1b['mean_diff']:+.2f} BDT</div>
+        <div class="kpi-sub">Average total objective: P3 minus {html.escape(p1b_info['code'])} (adj. op cost: <strong>{p3_vs_p1b_op['mean_diff']:+.2f} BDT</strong>; won <strong>{p3_vs_p1b['pct_a_better']:.1f}%</strong> of runs).</div>
       </div>
-      <div class="how-step">
-        <div class="how-num">3</div>
-        <div><h3>Fair Head-to-Head Test</h3><p>Identical {n_sc} scenarios, fuel curve ({gen_idle} L/h idle + {gen_slope} L/kWh), and prices.</p></div>
+      <div class="kpi-card">
+        <div class="kpi-top"><span class="kpi-label">Runs with Unmet Critical Load (P3)</span><span class="badge {ens_badge_cls}">{ens_badge_txt}</span></div>
+        <div class="kpi-val">{p3_ens_mean:.4f} kWh</div>
+        <div class="kpi-sub">Best simple rule ({html.escape(p1b_info['code'])}): <strong>{p1b_ens_pos} / {n_sc}</strong> ({p1b_ens_mean:.4f} kWh avg). {p3_fails} solver failures.</div>
       </div>
-    </div>
+    </section>
 
     <div class="banner">
-      <strong>Synthetic-Outage Notice:</strong> National PGCB data reflects country-wide grid stress only — all shop-level outages are <strong>synthetic scenarios</strong>, not measured blackouts at a real business. Results compare <strong>operating cost only</strong> (fixed equipment), not real-world savings or payback.
+      <strong>Scope &amp; Metric Notice:</strong> All shop-level outages are <strong>synthetic scenarios</strong> (national PGCB data gives stress context only). The headline <strong>Total Objective</strong> combines <strong>operating cost</strong> (grid, diesel, battery wear, generator starts) + <strong>terminal battery valuation</strong> + <strong>unserved-energy penalties</strong> — fixed equipment only, not verified real-world savings or payback.
     </div>
 
-    <div class="meta-pills">
-      <span class="meta-pill">Run: run_{html.escape(meta['config_sha256'][:8])}</span>
-      <span class="meta-pill">Commit: {html.escape(str(meta['git_commit']))}</span>
-      <span class="meta-pill">Physics: v{html.escape(physics_ver)}</span>
-      <span class="meta-pill">{n_sc} Scenarios (9 families × {n_per_fam})</span>
-      <span class="meta-pill">{distinct_blocks} / 338 Held-Out Days Sampled</span>
-      <span class="meta-pill">0 Solver Failures</span>
-    </div>
-    <p class="prov-note">
-      <strong>Provenance:</strong> <code>run_{html.escape(meta['config_sha256'][:8])}</code> is the first 8 hex characters of the SHA-256 hash of all frozen YAML configs (full hash: <code>{html.escape(meta['config_sha256'][:16])}…</code>); commit <code>{html.escape(str(meta['git_commit']))}</code> identifies the exact code snapshot. From <strong>338 available held-out 24h PGCB days</strong> (2024-07-01 to 2025-06-17: 199 normal, 127 moderate, 12 high-stress), 135 × 3 = 405 draws with replacement touched <strong>{distinct_blocks} distinct days</strong>.
-    </p>
+    <details class="prov-details">
+      <summary>Run Provenance &amp; Data Sampling Details (<code>run_{html.escape(meta['config_sha256'][:8])}</code> · {distinct_blocks} / 338 held-out days)</summary>
+      <div class="meta-pills" style="margin-top:8px;">
+        <span class="meta-pill">Run: run_{html.escape(meta['config_sha256'][:8])}</span>
+        <span class="meta-pill">Commit: {html.escape(str(meta['git_commit']))}</span>
+        <span class="meta-pill">Physics: v{html.escape(physics_ver)}</span>
+        <span class="meta-pill">{n_sc} Scenarios (9 families × {n_per_fam})</span>
+        <span class="meta-pill">{distinct_blocks} / 338 Held-Out Days Sampled</span>
+      </div>
+      <p class="prov-note">
+        <strong>Config Hash &amp; Sampling:</strong> <code>run_{html.escape(meta['config_sha256'][:8])}</code> is the prefix of SHA-256 <code>{html.escape(meta['config_sha256'][:16])}…</code>; commit <code>{html.escape(str(meta['git_commit']))}</code> identifies the exact code snapshot. From <strong>338 eligible held-out 24h PGCB days</strong> (2024-07-01 to 2025-06-17: 199 normal, 127 moderate, 12 high-stress), 135 × 3 = 405 draws with replacement touched <strong>{distinct_blocks} distinct days</strong>. Primary source: <a href="{UCI_URL}" target="_blank" rel="noopener">PGCB Hourly Generation Dataset (UCI ID 1175, DOI 10.24432/C59P6V)</a>. BPDB daily data was reserved as a supporting cross-check reference only and was <strong>not</strong> used in <code>run_{html.escape(meta['config_sha256'][:8])}</code>.
+      </p>
+      <div class="how-grid" style="margin:10px 0 2px;">
+        <div class="how-step">
+          <div class="how-num">1</div>
+          <div><h3>Real National Context</h3><p>92,650 hours of PGCB national grid records (2015–2025) anchor calm vs. high-stress periods.</p></div>
+        </div>
+        <div class="how-step">
+          <div class="how-num">2</div>
+          <div><h3>One Hypothetical Shop</h3><p>12 kWh battery, 5 kW inverter, 5 kW diesel generator, open 9 AM–10 PM.</p></div>
+        </div>
+        <div class="how-step">
+          <div class="how-num">3</div>
+          <div><h3>Fair Head-to-Head Test</h3><p>Identical {n_sc} scenarios, fuel curve ({gen_idle} L/h idle + {gen_slope} L/kWh), and prices.</p></div>
+        </div>
+      </div>
+    </details>
   </div>
 </div>
 
 <main>
-  <!-- Top 3 Main Findings -->
-  <section class="kpi-grid" id="findings" aria-label="Top three main findings">
-    <div class="kpi-card">
-      <div class="kpi-top"><span class="kpi-label">{h2_title}</span><span class="badge {h2_badge_cls}">{h2_badge_txt}</span></div>
-      <div class="kpi-val {h2_val_cls}">{p3_vs_p2['mean_diff']:+.2f} BDT</div>
-      <div class="kpi-sub">P3 beat P2 on <strong>average total objective</strong> (incl. penalties). Block-aware 95% CI confirms the gap exceeds the 25 BDT practical threshold; P3 won <strong>{p3_vs_p2['pct_a_better']:.1f}%</strong> of runs.</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-top"><span class="kpi-label">{h1_title}</span><span class="badge {h1_badge_cls}">{h1_badge_txt}</span></div>
-      <div class="kpi-val {h1_val_cls}">{p3_vs_p1b['mean_diff']:+.2f} BDT</div>
-      <div class="kpi-sub">Average total objective gap: P3 minus {html.escape(p1b_info['code'])} (adjusted operating cost diff: <strong>{p3_vs_p1b_op['mean_diff']:+.2f} BDT</strong>). P3 won <strong>{p3_vs_p1b['pct_a_better']:.1f}%</strong> of individual runs but trailed on mean due to rare extreme bursts.</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-top"><span class="kpi-label">Runs with Unmet Critical Load (P3)</span><span class="badge {ens_badge_cls}">{ens_badge_txt}</span></div>
-      <div class="kpi-val">{p3_ens_mean:.4f} kWh</div>
-      <div class="kpi-sub">Mean critical energy not served per 3-day run. Best simple rule ({html.escape(p1b_info['code'])}): <strong>{p1b_ens_pos} / {n_sc}</strong> runs ({p1b_ens_mean:.4f} kWh avg). Solver failures: <strong>{p3_fails}</strong>.</div>
-    </div>
-  </section>
-
   <!-- 1. Interactive Dual-Panel Dispatch Explorer -->
   <section class="card" id="explorer">
     <div class="sec-head">
       <div>
         <h2>Interactive 3-Day Outage Explorer</h2>
-        <p class="sec-desc">Pick a synthetic outage scenario, hover or touch any hour, and toggle side-by-side comparison to watch the best simple rule (P1b) and the smart planner (P3) react to identical outages.</p>
+        <p class="sec-desc">Hover or touch any hour to compare grid import, diesel output, and battery state of charge on identical synthetic outages.</p>
       </div>
-      <span class="ev-tag">Interactive Simulation</span>
+      <span class="ev-tag">Main Demo</span>
     </div>
+    <div class="demo-tip"><strong>Start here:</strong> Choose <em>"Failure Case: Back-to-Back Outages"</em>, then click <strong>Compare: P1b vs P3</strong> — or use the preset button at the top.</div>
     <div class="controls">
       <label class="ctrl-label" for="scenarioSelect">Scenario:</label>
       <select id="scenarioSelect" onchange="renderTimeline()">
         {scenario_options_html}
       </select>
-      <button type="button" id="compareToggleBtn" onclick="toggleCompare()">⇄ Compare: Tuned Rule (P1b) vs. Smart Planner (P3)</button>
+      <button type="button" id="compareToggleBtn" onclick="toggleCompare()">⇄ Compare: Tuned Rule (P1b) vs. Uncertainty-Aware Planner (P3)</button>
       <button type="button" id="resetExplorerBtn" onclick="resetExplorer()">↺ Reset</button>
     </div>
 
+    <div id="compareWinnerBanner" class="winner-banner" role="status" aria-live="polite"></div>
     <div id="outageMetricsStrip" class="metrics-strip"></div>
 
     <div id="singleChartWrap" class="chart-shell">
@@ -1318,7 +1380,7 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
     <div class="sec-head">
       <div>
         <h2>Average Total Objective Across All 9 Outage Types ({n_per_fam} Runs Each)</h2>
-        <p class="sec-desc">Shorter bars are lower average total objective (BDT, incl. penalties). Compare Tuned Rule (P1b), Single-Forecast (P2), Smart Planner (P3), and Hindsight Lower Bound (P4).</p>
+        <p class="sec-desc">Shorter bars are lower average total objective (BDT, incl. penalties). Compare Tuned Rule (P1b), Single-Forecast (P2), Uncertainty-Aware Planner (P3), and Hindsight Lower Bound (P4).</p>
       </div>
       <span class="ev-tag">Held-Out Test Data</span>
     </div>
@@ -1392,12 +1454,12 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
   <section class="card" id="failure">
     <div class="sec-head">
       <div>
-        <h2>Where the Smart Planner Lost (Full Transparency)</h2>
+        <h2>Where the Uncertainty-Aware Planner Lost (Full Transparency)</h2>
         <p class="sec-desc">Worst single scenario for P3 (<code>{html.escape(str(fail_meta['scenario_id']))}</code>): P3 finished <strong class="val-bad">{fail_meta['p3_minus_ref_bdt']:+.2f} BDT higher</strong> in total objective than <strong>{html.escape(fail_ref_friendly)}</strong>.</p>
       </div>
       <span class="ev-tag">Mandatory Failure Case</span>
     </div>
-    <figure role="button" tabindex="0" onclick="openLightbox(this)" onkeydown="if(event.key==='Enter'||event.key===' '){{event.preventDefault();openLightbox(this);}}"><img src="{figs['failure']}" alt="Smart Planner Failure Case Timeline" /><figcaption>Side-by-side timeline of the worst single scenario for the Uncertainty-Aware Planner (click to zoom).</figcaption></figure>
+    <figure role="button" tabindex="0" onclick="openLightbox(this)" onkeydown="if(event.key==='Enter'||event.key===' '){{event.preventDefault();openLightbox(this);}}"><img src="{figs['failure']}" alt="Uncertainty-Aware Planner Failure Case Timeline" /><figcaption>Side-by-side timeline of the worst single scenario for the Uncertainty-Aware Planner (click to zoom).</figcaption></figure>
     {fail_breakdown_html}
   </section>
 
@@ -1529,11 +1591,18 @@ function updateCompareBtn() {{
   btn.classList.toggle('compare-active', compareMode);
   btn.textContent = compareMode
     ? '✓ Comparing Side-by-Side (P1b vs. P3) — Click for Single View'
-    : '⇄ Compare: Tuned Rule (P1b) vs. Smart Planner (P3)';
+    : '⇄ Compare: Tuned Rule (P1b) vs. Uncertainty-Aware Planner (P3)';
 }}
 
 function toggleCompare() {{
   compareMode = !compareMode;
+  updateCompareBtn();
+  renderTimeline();
+}}
+
+function openFailureComparison() {{
+  document.getElementById('scenarioSelect').value = 'p3_failure_case';
+  compareMode = true;
   updateCompareBtn();
   renderTimeline();
 }}
@@ -1713,6 +1782,7 @@ function renderTimeline() {{
 
   const singleWrap = document.getElementById('singleChartWrap');
   const compareWrap = document.getElementById('compareChartWrap');
+  const winnerBanner = document.getElementById('compareWinnerBanner');
   const strip = document.getElementById('outageMetricsStrip');
 
   if (compareMode && sc.policies[BASELINE_NAME] && sc.policies['P3_stoch_mpc']) {{
@@ -1724,19 +1794,36 @@ function renderTimeline() {{
     drawSvgInto(document.getElementById('compareSvgLeft'), sc, BASELINE_NAME, pL, sharedMax);
     drawSvgInto(document.getElementById('compareSvgRight'), sc, 'P3_stoch_mpc', pR, sharedMax);
 
+    const diff = pR.total_objective_bdt - pL.total_objective_bdt;
+    const critDiff = pR.critical_ens_kwh - pL.critical_ens_kwh;
+    const startsDiff = pR.gen_starts - pL.gen_starts;
+    const hrsDiff = pR.gen_runtime_hours - pL.gen_runtime_hours;
+    const p3Won = diff < -1e-6;
+    const p1bWon = diff > 1e-6;
+    const winLabel = p3Won
+      ? `Winner on this scenario: Uncertainty-Aware Planner (P3) saves ${{(-diff).toFixed(1)}} BDT`
+      : (p1bWon ? `Winner on this scenario: Tuned Threshold Rule (P1b) saves ${{diff.toFixed(1)}} BDT` : 'Tie on total objective');
+    winnerBanner.className = 'winner-banner ' + (p3Won ? 'p3' : (p1bWon ? 'p1b' : ''));
+    winnerBanner.style.display = 'flex';
+    winnerBanner.innerHTML =
+      `<strong>${{winLabel}}</strong>` +
+      `<span>Objective Δ (P3 − P1b): <strong>${{diff >= 0 ? '+' : ''}}${{diff.toFixed(1)}} BDT</strong> · ` +
+      `Critical ENS Δ: <strong>${{critDiff >= 0 ? '+' : ''}}${{critDiff.toFixed(3)}} kWh</strong> · ` +
+      `Gen Δ: <strong>${{startsDiff >= 0 ? '+' : ''}}${{startsDiff}} starts, ${{hrsDiff >= 0 ? '+' : ''}}${{hrsDiff}}h</strong></span>`;
+
     const socL = computePreOutageSocs(sc, pL).slice(0, 6).map(s => `<span class="soc-chip">${{s}}</span>`).join('');
     const socR = computePreOutageSocs(sc, pR).slice(0, 6).map(s => `<span class="soc-chip">${{s}}</span>`).join('');
     document.getElementById('compareHeadLeft').innerHTML =
       `<strong>${{stratName(BASELINE_NAME)}}</strong><span><strong>${{pL.total_objective_bdt.toFixed(0)}} BDT</strong> · ${{pL.gen_starts}} starts · ${{pL.gen_runtime_hours}}h · ${{pL.critical_ens_kwh.toFixed(3)}} kWh crit</span>`;
     document.getElementById('compareHeadRight').innerHTML =
       `<strong>${{stratName('P3_stoch_mpc')}}</strong><span><strong>${{pR.total_objective_bdt.toFixed(0)}} BDT</strong> · ${{pR.gen_starts}} starts · ${{pR.gen_runtime_hours}}h · ${{pR.critical_ens_kwh.toFixed(3)}} kWh crit</span>`;
-    const diff = pR.total_objective_bdt - pL.total_objective_bdt;
     strip.innerHTML =
-      `<span><strong>${{outageHrs}}h outages / 72h</strong> · Total Obj. Δ (P3 − P1b): <strong class="${{diff <= 0 ? 'val-good' : 'val-bad'}}">${{diff >= 0 ? '+' : ''}}${{diff.toFixed(1)}} BDT</strong></span>` +
+      `<span><strong>${{outageHrs}}h outages / 72h</strong></span>` +
       `<span><strong>P1b SOC before outages:</strong> ${{socL || 'None'}}</span>` +
       `<span><strong>P3 SOC before outages:</strong> ${{socR || 'None'}}</span>`;
   }} else {{
     compareWrap.style.display = 'none';
+    winnerBanner.style.display = 'none';
     singleWrap.style.display = 'block';
     const p = sc.policies[activePolicy];
     drawSvgInto(document.getElementById('timelineSvg'), sc, activePolicy, p, null);
@@ -1774,7 +1861,7 @@ function renderFamilies() {{
   const polOrder = [
     [BASELINE_NAME, 'Tuned Rule (P1b)', '#d97706'],
     ['P2_det_mpc', '1-Forecast (P2)', '#0284c7'],
-    ['P3_stoch_mpc', 'Smart Plan (P3)', '#059669'],
+    ['P3_stoch_mpc', 'Uncertainty-Aware (P3)', '#059669'],
     ['P4_oracle', 'P4 Floor (LB)', '#4f46e5'],
   ];
   grid.innerHTML = FAMILIES.map(f => {{

@@ -1,4 +1,4 @@
-"""Phase 8 tests: offline HTML dashboard integrity, P0/P1 terminology, and CSV parity."""
+"""Phase 8 tests: offline HTML dashboard integrity, Group 1 polish, and CSV parity."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_offline_dashboard_builds_from_saved_outputs(tmp_path: Path) -> None:
-    """Dashboard must default to light mode, pass P0/P1 clarity checks, and match saved CSV."""
+    """Dashboard must default to light mode, pass Group 1 checks, and match saved CSV."""
     run_dir = _latest_run_dir()
     out_html = build_dashboard(run_dir, tmp_path / "index.html")
     content = out_html.read_text(encoding="utf-8")
@@ -31,16 +31,24 @@ def test_offline_dashboard_builds_from_saved_outputs(tmp_path: Path) -> None:
     ):
         assert friendly_name in content, f"Missing plain-English strategy name: {friendly_name}"
 
-    # P0/P1 terminology & qualification checks
+    # P0/P1 + Group 1 terminology, UX & qualification checks
     for required in (
         "Average Total Objective",
         "Runs with Unmet Critical Load",
         "95th Percentile (P95)",
+        "All Critical Served (%)",
+        "Unmet Non-Critical (kWh)",
         "Battery Throughput",
         "Explore an Outage",
-        "Compare: Tuned Rule (P1b) vs. Smart Planner (P3)",
+        "Inspect Failure Case (P1b vs P3)",
+        "openFailureComparison",
+        "compareWinnerBanner",
+        "Full CI ≥ 25 BDT",
+        "Mean ≥ 25 (CI straddles)",
+        "Below 25 BDT",
         "Reset",
         "Block-Aware Statistical Check",
+        "block-incidence weighted cluster bootstrap",
         "Cost-Component Breakdown",
         "SOC (State of Charge)",
         "ENS (Energy Not Served)",
@@ -48,10 +56,14 @@ def test_offline_dashboard_builds_from_saved_outputs(tmp_path: Path) -> None:
         "P95 (95th Percentile)",
         "below the pre-registered 25 BDT practical threshold",
         "Solver Runtime",
+        "time.perf_counter()",
+        "archive.ics.uci.edu/dataset/1175",
+        "BPDB",
+        "Swipe table horizontally",
         "338",
         "200",
     ):
-        assert required in content, f"Missing required P0/P1 element: {required}"
+        assert required in content, f"Missing required element: {required}"
 
     # Must NOT retain overclaimed "Flip Point" badge/headline
     assert "Flip Point" not in content
