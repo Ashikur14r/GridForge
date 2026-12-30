@@ -4,16 +4,9 @@
   "buildCommand": "",
   "installCommand": "",
   "outputDirectory": "reports",
-  "cleanUrls": true,
-  "rewrites": [
-    {
-      "source": "/",
-      "destination": "/dashboard.html"
-    }
-  ],
   "headers": [
     {
-      "source": "/dashboard.html",
+      "source": "/(.*)\\.html",
       "headers": [
         {
           "key": "Cache-Control",

@@ -955,7 +955,9 @@ def main() -> None:
             raise FileNotFoundError("No saved run_* directories found under reports/experiment_results/")
         run_dir = runs[-1]
     out_path = build_dashboard(run_dir, REPO_ROOT / "reports" / "dashboard.html")
-    print(f"Built offline dashboard from {run_dir} -> {out_path} ({out_path.stat().st_size:,} bytes)")
+    index_path = REPO_ROOT / "reports" / "index.html"
+    index_path.write_text(out_path.read_text(encoding="utf-8"), encoding="utf-8")
+    print(f"Built offline dashboard from {run_dir} -> {out_path} & {index_path} ({out_path.stat().st_size:,} bytes)")
 
 
 if __name__ == "__main__":
