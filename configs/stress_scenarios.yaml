@@ -1,0 +1,47 @@
+# GridForge (GridTwin BD) — Synthetic Stress & Outage Scenario Configuration
+# Site outages are ALWAYS synthetic scenario parameters, never measured shop outages.
+config_version: "0.1.0"
+status: "provisional_pending_phase1_audit"
+
+data_sources:
+  pgcb_uci_id:
+    value: 1175
+    unit: "id"
+    category: "observed_source_data"
+    source_or_rationale: "PGCB Hourly Generation Dataset on UCI ML Repository."
+    sensitivity_range: null
+  bpdb_mendeley_url:
+    value: "https://data.mendeley.com/datasets/x7r7wdb39k/1"
+    unit: "url"
+    category: "observed_source_data"
+    source_or_rationale: "BPDB Daily Electricity Dataset for daily/regional cross-checks only (never upsampled)."
+    sensitivity_range: null
+
+scenario_generation:
+  block_length_hours:
+    value: 24
+    unit: "hours"
+    category: "scenario_parameter"
+    source_or_rationale: "Contiguous historical block length for persistence-preserving resampling; finalize after Phase 1 audit."
+    sensitivity_range: [12, 72]
+  stress_mapping_levels:
+    value: ["low", "medium", "high"]
+    unit: "enum_list"
+    category: "scenario_parameter"
+    source_or_rationale: "Mandatory low/medium/high sensitivity mappings from national stress regimes to synthetic site outages."
+    sensitivity_range: ["low", "medium", "high"]
+  scenario_families:
+    value:
+      - "normal_grid"
+      - "moderate_stress"
+      - "high_stress"
+      - "short_outages"
+      - "long_persistent_outages"
+      - "repeated_outages_short_recovery"
+      - "high_demand"
+      - "forecast_error_demand_spikes"
+      - "combined_high_stress_high_demand"
+    unit: "list"
+    category: "scenario_parameter"
+    source_or_rationale: "Nine scenario families defined in Handover Note Section 10 and Appendix H."
+    sensitivity_range: null

@@ -1,0 +1,71 @@
+# GridForge (GridTwin BD) — Experiment Protocol Configuration
+# Chronological splits and final scenario counts are frozen ONLY after Phase 1 audit
+# and before final held-out testing (Level 4 gate).
+config_version: "0.1.0"
+status: "draft_not_frozen"
+
+seeds:
+  development_seed:
+    value: 202601
+    unit: "integer"
+    category: "scenario_parameter"
+    source_or_rationale: "Seed for development/validation scenario generation (distinct from test seed)."
+    sensitivity_range: null
+  test_seed:
+    value: 202699
+    unit: "integer"
+    category: "scenario_parameter"
+    source_or_rationale: "Reserved seed for held-out final test scenarios only."
+    sensitivity_range: null
+
+splits:
+  train_start:
+    value: "2022-01-01"
+    unit: "iso_date"
+    category: "scenario_parameter"
+    source_or_rationale: "Chronological train start in active load-shedding era (>99.7% completeness, Phase 1 audit)."
+    sensitivity_range: null
+  val_start:
+    value: "2023-07-01"
+    unit: "iso_date"
+    category: "scenario_parameter"
+    source_or_rationale: "Chronological validation start (12-month full seasonal cycle 2023-07 to 2024-06)."
+    sensitivity_range: null
+  test_start:
+    value: "2024-07-01"
+    unit: "iso_date"
+    category: "scenario_parameter"
+    source_or_rationale: "Chronological held-out test start (~11.5-month seasonal cycle 2024-07 to 2025-06-17)."
+    sensitivity_range: null
+
+evaluation:
+  scenarios_per_family:
+    value: 100
+    unit: "count"
+    category: "scenario_parameter"
+    source_or_rationale: "Initial target per family (Appendix H); fix before freezing experiment."
+    sensitivity_range: [50, 200]
+  episode_length_hours:
+    value: 72
+    unit: "hours"
+    category: "scenario_parameter"
+    source_or_rationale: "Provisional 3-day episode length to capture multi-day outage persistence while keeping MILP runtime tractable."
+    sensitivity_range: [24, 168]
+  critical_unserved_penalty_bdt_per_kwh:
+    value: 500.0
+    unit: "BDT/kWh"
+    category: "engineering_assumption"
+    source_or_rationale: "Normative penalty weight for policy objective; always report Pareto curve and sweep."
+    sensitivity_range: [100.0, 2000.0]
+  noncritical_unserved_penalty_bdt_per_kwh:
+    value: 50.0
+    unit: "BDT/kWh"
+    category: "engineering_assumption"
+    source_or_rationale: "Normative penalty weight for non-critical unserved energy."
+    sensitivity_range: [0.0, 200.0]
+  bootstrap_resamples:
+    value: 2000
+    unit: "count"
+    category: "scenario_parameter"
+    source_or_rationale: "Paired bootstrap resamples for 95% confidence intervals."
+    sensitivity_range: [1000, 5000]

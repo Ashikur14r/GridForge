@@ -1,0 +1,31 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+dist/
+build/
+
+# Large or restricted raw/processed datasets (keep .gitkeep)
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+data/synthetic/*
+!data/synthetic/.gitkeep
+
+# Local archive/handover staging files
+GridTwin_BD_Handover_Pack.zip
+GridTwin_BD_Handover_Pack/
+GridTwin BD Project Handover Note.md
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,16 @@
+column_name,dtype_observed,unit,kind,meaning_from_source,use_decision,caveats
+datetime,datetime64[us],"timestamp (naive; Bangladesh local time inferred from PGCB, timezone not embedded)",identifier,Observation date and clock time reported by PGCB (includes hourly records plus non-hourly peak snapshots such as HH:30).,keep_primary_time_index,Raw file is ordered forward by date but backward by hour within day; contains non-hourly (:30) peak rows and timestamp gaps.
+generation_mw,float64,MW (inferred from column name and PGCB context),observed,Reported national grid generation.,keep_context_and_balance_check,Check against sum of fuel+import columns; early rows sometimes have zeroed fuel breakdowns.
+demand_mw,int64,MW (inferred from column name and PGCB context),observed,Reported national grid demand.,keep_with_semantic_audit,Must verify whether demand_mw ~= generation_mw + load_shedding across all years before computing any stress ratio.
+load_shedding,int64,MW (inferred from balance with demand_mw and generation_mw),observed,Reported national grid load-shedding.,keep_primary_stress_candidate,National aggregate only; never represents feeder-level or shop-level outage probability.
+gas,int64,MW (inferred),observed,Generation from natural gas power plants.,keep_balance_check_only,Zeroed in some early rows where generation_mw > 0.
+liquid_fuel,int64,MW (inferred),observed,Generation from liquid fuel (HFO/HSD) power plants.,keep_balance_check_only,Zeroed in some early rows where generation_mw > 0.
+coal,int64,MW (inferred),observed,Generation from coal power plants.,keep_balance_check_only,Zeroed in some early rows where generation_mw > 0.
+hydro,int64,MW (inferred),observed,Generation from hydro power plants.,keep_balance_check_only,Zeroed in some early rows where generation_mw > 0.
+solar,float64,MW (inferred),observed,Generation from grid-connected solar plants.,keep_balance_check_only,Missing (NaN) in earlier years prior to reporting start.
+wind,float64,MW (inferred),observed,Generation from grid-connected wind plants.,keep_balance_check_only,Missing (NaN) in earlier years prior to reporting start.
+india_bheramara_hvdc,int64,MW (inferred),observed,Power import via India Bheramara HVDC interconnector.,keep_balance_check_only,Zeroed in some early rows where generation_mw > 0.
+india_tripura,int64,MW (inferred),observed,Power import via India Tripura interconnector.,keep_balance_check_only,Zero before interconnector commissioning / reporting.
+india_adani,float64,MW (inferred),observed,Power import from Adani (Godda) plant in India.,keep_balance_check_only,Missing (NaN) prior to 2023 commissioning/reporting.
+nepal,float64,MW (inferred),observed,Power import from Nepal.,keep_balance_check_only,Missing (NaN) prior to commissioning/reporting.
+remarks,str,text,observed,Operational tag such as Evening_Peak / Day_Peak.,keep_audit_flag,Mostly NaN; useful for identifying non-hourly peak rows.

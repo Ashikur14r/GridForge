@@ -1,2 +1,30 @@
-# GridForge
-Open-source Python simulator &amp; dashboard for backup-power scheduling in Bangladeshi small businesses. Benchmarks fixed-threshold, forecast-based, and stochastic MPC policies (diesel vs. battery) on PGCB/BPDB-informed load-shedding scenarios across cost, reliability, fuel, and battery wear, with sensitivity analysis and failure cases.
+# GridForge (GridTwin BD)
+
+Open-source Python simulation benchmark for backup-power scheduling (utility grid, battery energy storage, and diesel generator) at a **hypothetical** small business in Bangladesh.
+
+## Research Question
+Under identical demand, equipment, tariff, fuel-cost, and grid-availability scenarios, does an uncertainty-aware backup dispatch policy (`P3`) reduce total operating cost and critical energy not served compared with fixed-threshold (`P1`), validation-tuned (`P1b`), time-aware (`P1c`), and deterministic-forecast (`P2`) policies, benchmarked against a perfect-information lower-bound oracle (`P4`)?
+
+## Scope and Honest Limits
+- **Synthetic site outages:** National PGCB hourly and BPDB daily datasets provide historical grid-stress context only. All site-level outages are synthetic scenarios. No result may be described as a measured outage or real-world savings at a real shop.
+- **Not a controller or predictor:** GridForge is not a national digital twin, not a real-time controller, and not a feeder-level outage predictor. It must never be connected to real electrical equipment.
+- **Operating cost only:** Results compare operating costs for fixed equipment, not capital payback.
+- **Evidence labels:** Every number, table, and chart carries one explicit label: `observed source data`, `derived feature`, `engineering assumption`, `scenario parameter`, or `simulation result`.
+
+## Repository Layout
+- `configs/` — YAML configuration files (`base_case.yaml`, `stress_scenarios.yaml`, `experiment.yaml`) with units, categories, sources, and sensitivity ranges.
+- `data/` — `raw/` (read-only downloaded datasets, excluded from Git), `processed/`, `synthetic/`.
+- `docs/` — [Project Handover Note](docs/GridTwin_BD_Project_Handover_Note.md) and archived specification files.
+- `reports/` — Data provenance, PGCB audit reports, column dictionary, quality summary, and experiment outputs.
+- `src/gridtwin/` — Modular package (`data`, `features`, `scenarios`, `simulation`, `policies`, `evaluation`, `visualization`).
+- `src/audit_pgcb.py` — Reproducible Phase 1 dataset audit script.
+- `tests/` — Unit, invariant, edge-case, and leakage tests.
+
+## Quickstart
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+pip install -e . --no-deps
+pytest
+```
