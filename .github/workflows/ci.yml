@@ -66,19 +66,19 @@ jobs:
       - name: Verify committed generated artifacts are fresh (tracked and untracked)
         run: |
           git diff --exit-code -- \
-            reports/index.html \
-            reports/gridforge_offline.html \
-            reports/apple-touch-icon.png \
-            reports/favicon.svg \
-            reports/robots.txt \
-            reports/sitemap.xml \
-            reports/assets/dashboard.*.css \
-            reports/assets/app.*.js \
-            reports/assets/theme-init.*.js \
-            reports/assets/timelines.*.json \
-            reports/assets/fonts/ \
+            site/index.html \
+            site/gridforge_offline.html \
+            site/apple-touch-icon.png \
+            site/favicon.svg \
+            site/robots.txt \
+            site/sitemap.xml \
+            site/assets/dashboard.*.css \
+            site/assets/app.*.js \
+            site/assets/theme-init.*.js \
+            site/assets/timelines.*.json \
+            site/assets/fonts/ \
             docs/styleguide.html
-          test -z "$(git ls-files --others --exclude-standard -- reports/assets/ reports/index.html reports/gridforge_offline.html reports/apple-touch-icon.png docs/styleguide.html)"
+          test -z "$(git ls-files --others --exclude-standard -- site/ docs/styleguide.html)"
 
   browser-audit:
     runs-on: ubuntu-latest

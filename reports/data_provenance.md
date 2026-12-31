@@ -28,3 +28,15 @@
 ## Supporting Dataset: BPDB Daily Electricity Dataset (Mendeley Data)
 - **URL:** https://data.mendeley.com/datasets/x7r7wdb39k/1
 - **Status:** Not yet downloaded; reserved for optional daily/regional cross-check only (never upsampled to hourly).
+
+## Frozen Experiment Artifact Provenance (`reports/experiment_results/`)
+Because experiment outputs are computed first on a clean code snapshot and archived afterward, two distinct commits are tracked for reproducibility:
+- **`run_b160db1a` (Frozen Primary Benchmark, `v1.1.0` physics):**
+  - `code_commit`: `f8ab08d` (code snapshot that executed the 135 held-out scenarios, recorded in `metadata.json`).
+  - `artifact_commit`: `6a565d8` (commit that finalized/archived the frozen directory on `main`, including the additive `block_bootstrap_check.csv`).
+  - Integrity manifest: `reports/experiment_results/run_b160db1a/SHA256SUMS` (verified automatically in `pytest`).
+- **`v1_3_exploratory` (Pre-Registered Fresh-Seed Addendum):**
+  - `prereg_git_commit`: `c52e236` (`docs/PREREGISTRATION_V1_3_ADDENDUM.md` committed prior to running).
+  - Integrity manifest: `reports/experiment_results/v1_3_exploratory/SHA256SUMS` (verified automatically in `pytest`).
+- **`run_ca654341` (Superseded `v1.0` Historical Baseline):**
+  - Retained read-only for provenance; superseded by `run_b160db1a` after the Willans-line idling physics fix. Not deployed on Vercel.

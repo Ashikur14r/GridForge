@@ -357,7 +357,7 @@
       );
     }
     parts.push(
-      `<line class="hover-line" x1="-10" y1="${topY0}" x2="-10" y2="${botY0 + botH}" stroke="${pal.gridCol}" stroke-width="1.6" stroke-dasharray="3,2" style="display:none;" />`
+      `<line class="hover-line" x1="-10" y1="${topY0}" x2="-10" y2="${botY0 + botH}" stroke="${pal.gridCol}" stroke-width="1.6" stroke-dasharray="3,2" />`
     );
     svgEl.innerHTML = parts.join("");
 
@@ -374,7 +374,7 @@
         if (ln) {
           ln.setAttribute("x1", cx);
           ln.setAttribute("x2", cx);
-          ln.style.display = "block";
+          ln.classList.add("is-visible");
         }
       });
     };
@@ -427,24 +427,24 @@
     const dayNum = Math.floor(idx / 24) + 1;
     const hod = String(sc.hour_of_day[idx]).padStart(2, "0") + ":00";
     const status = sc.grid_available[idx]
-      ? '<span style="color:#6ee7b7">GRID ON</span>'
-      : '<span style="color:#fca5a5">GRID OUTAGE</span>';
+      ? '<span class="tip-on">GRID ON</span>'
+      : '<span class="tip-off">GRID OUTAGE</span>';
     let body = `<div class="tooltip-title">Day ${dayNum}, ${hod} · ${status} · Load ${sc.total_load_kw[idx].toFixed(2)} kW</div>`;
     policyNames.forEach((pn) => {
       const pd = sc.policies[pn];
       if (!pd) return;
       const unmet = pd.unserved_crit_kwh[idx] + pd.unserved_nc_kwh[idx];
       if (policyNames.length > 1) {
-        body += `<div style="font-weight:700; color:#bae6fd; margin-top:4px; font-size:0.75rem;">${stratCode(pn)}</div>`;
+        body += `<div class="tip-code">${stratCode(pn)}</div>`;
       }
       body += `
-        <div class="tooltip-row"><span>Grid / Diesel:</span><strong><span style="color:#38bdf8">${pd.grid_import_kw[idx].toFixed(2)}</span> / <span style="color:#fbbf24">${pd.gen_power_kw[idx].toFixed(2)} kW</span></strong></div>
-        <div class="tooltip-row"><span>Battery SOC:</span><strong style="color:#6ee7b7">${pd.soc_end_pct[idx].toFixed(1)}%</strong></div>
-        <div class="tooltip-row"><span>Unmet Load:</span><strong style="color:${unmet > 0 ? "#fca5a5" : "#cbd5e1"}">${unmet.toFixed(3)} kWh</strong></div>
+        <div class="tooltip-row"><span>Grid / Diesel:</span><strong><span class="tip-grid">${pd.grid_import_kw[idx].toFixed(2)}</span> / <span class="tip-gen">${pd.gen_power_kw[idx].toFixed(2)} kW</span></strong></div>
+        <div class="tooltip-row"><span>Battery SOC:</span><strong class="tip-soc">${pd.soc_end_pct[idx].toFixed(1)}%</strong></div>
+        <div class="tooltip-row"><span>Unmet Load:</span><strong class="${unmet > 0 ? "tip-unmet-hi" : "tip-unmet-ok"}">${unmet.toFixed(3)} kWh</strong></div>
       `;
     });
     tip.innerHTML = body;
-    tip.style.display = "block";
+    tip.classList.add("is-visible");
     const leftPx = Math.min(window.innerWidth - 260, Math.max(10, clientX + 14));
     const topPx = Math.min(window.innerHeight - 210, Math.max(12, clientY - 12));
     tip.style.left = leftPx + "px";
@@ -453,9 +453,9 @@
 
   function hideTip() {
     const tip = document.getElementById("chartTooltip");
-    if (tip) tip.style.display = "none";
+    if (tip) tip.classList.remove("is-visible");
     document.querySelectorAll(".hover-line").forEach((ln) => {
-      ln.style.display = "none";
+      ln.classList.remove("is-visible");
     });
   }
 
@@ -497,8 +497,7 @@
         : p1bWon
           ? `Winner on this scenario: Tuned Threshold Rule (P1b) saves ${diff.toFixed(1)} BDT`
           : "Tie on total objective";
-      winnerBanner.className = "winner-banner " + (p3Won ? "p3" : p1bWon ? "p1b" : "");
-      winnerBanner.style.display = "flex";
+      winnerBanner.className = "winner-banner is-visible " + (p3Won ? "p3" : p1bWon ? "p1b" : "");
       winnerBanner.innerHTML =
         `<strong>${winLabel}</strong>` +
         `<span>Objective Δ (P3 − P1b): <strong>${diff >= 0 ? "+" : ""}${diff.toFixed(1)} BDT</strong> · ` +
@@ -526,7 +525,7 @@
       }
     } else {
       compareWrap.classList.add("hidden");
-      winnerBanner.style.display = "none";
+      winnerBanner.classList.remove("is-visible");
       singleWrap.classList.remove("hidden");
       const p = sc.policies[activePolicy];
       drawSvgInto(document.getElementById("timelineSvg"), sc, activePolicy, p, null);
@@ -562,8 +561,8 @@
             ? "● Currently Viewing"
             : "Click to view";
         return `<button type="button" class="pol-card ${isAct ? "active" : ""}" data-policy="${name}" aria-pressed="${isAct}">
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-            <strong style="font-size:0.84rem;">${info.name}</strong>
+          <div class="pol-head">
+            <strong class="pol-name">${info.name}</strong>
             <span class="badge ${badgeCls}">${info.code}</span>
           </div>
           <div class="big">${d.total_objective_bdt.toFixed(0)} BDT</div>
@@ -578,13 +577,11 @@
   function renderFamilies() {
     const grid = document.getElementById("familyGrid");
     if (!grid) return;
-    const pal = themePalette();
-    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
     const polOrder = [
-      [BASELINE_NAME, "Tuned Rule (P1b)", pal.genCol],
-      ["P2_det_mpc", "1-Forecast (P2)", pal.gridCol],
-      ["P3_stoch_mpc", "Uncertainty-Aware (P3)", isDark ? "#34d399" : "#047857"],
-      ["P4_oracle", "P4 Floor (LB)", isDark ? "#a5b4fc" : "#4338ca"],
+      [BASELINE_NAME, "Tuned Rule (P1b)", "bar-fill-p1b"],
+      ["P2_det_mpc", "1-Forecast (P2)", "bar-fill-p2"],
+      ["P3_stoch_mpc", "Uncertainty-Aware (P3)", "bar-fill-p3"],
+      ["P4_oracle", "P4 Floor (LB)", "bar-fill-p4"],
     ];
     grid.innerHTML = FAMILIES.map((f) => {
       const vals = polOrder.filter(([k]) => f.policies[k]).map(([k]) => f.policies[k].mean_obj);
@@ -594,13 +591,13 @@
       const span = Math.max(1, maxV - baseline);
       const bars = polOrder
         .filter(([pk]) => f.policies[pk])
-        .map(([pk, lbl, col]) => {
+        .map(([pk, lbl, cls]) => {
           const v = f.policies[pk].mean_obj;
           const pct = Math.max(14, Math.min(100, ((v - baseline) / span) * 100));
           return `<div class="bar-row">
-            <span style="color:var(--muted); font-weight:600;">${lbl}</span>
-            <div class="bar-track" aria-hidden="true"><div class="bar-fill" style="width:${pct}%; background:${col};"></div></div>
-            <span class="num" style="text-align:right; font-weight:700;">${v.toFixed(0)}</span>
+            <span class="bar-lbl">${lbl}</span>
+            <div class="bar-track" aria-hidden="true"><div class="bar-fill ${cls}" data-width="${pct.toFixed(2)}"></div></div>
+            <span class="num bar-val">${v.toFixed(0)}</span>
           </div>`;
         })
         .join("");
@@ -622,6 +619,9 @@
         ${bars}
       </div>`;
     }).join("");
+    grid.querySelectorAll(".bar-fill[data-width]").forEach((el) => {
+      el.style.width = `${el.dataset.width}%`;
+    });
   }
 
   function updateScrollHints() {

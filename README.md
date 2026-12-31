@@ -7,7 +7,7 @@
 
 Open-source Python simulation benchmark for backup-power scheduling (utility grid, battery energy storage, and diesel generator) at a **hypothetical** small business in Bangladesh.
 
-![GridForge Benchmark Overview](reports/og_card.png)
+![GridForge Benchmark Overview](site/og_card.png)
 
 ## 10-Second Summary (`run_b160db1a`, frozen `v1.1` physics · `v1.4.2` release)
 - **`−189.21 BDT`** vs. Single-Forecast Planner (`P2`) — **Confirmed** (block-aware 95% CI `[-237.15, -130.96]`, Full CI ≥ 25 BDT).
@@ -31,7 +31,7 @@ flowchart LR
     D --> E["Hourly Physics Simulator\nGrid + BESS + Diesel"]
     F["7 Dispatch Policies\nP1/P1b/P1c, P2, P3, P3-Mis, P4(LB)"] --> E
     E --> G["Evaluation & Block-Aware CIs\nrun_b160db1a CSVs + Check"]
-    G --> H["Interactive Dashboard\nreports/index.html (Light default + Dark toggle)"]
+    G --> H["Interactive Dashboard\nsite/index.html (Light default + Dark toggle)"]
 ```
 
 ## Research Question
@@ -74,19 +74,19 @@ ruff check src tests
 | Frozen Held-Out Run + Figures `05`–`10` | `python src/run_heldout_experiment.py` | `reports/experiment_results/run_b160db1a/`, `reports/figures/06`–`10` |
 | Re-render Figures `06`–`10` from Saved CSVs | `python src/replot_results.py` | `reports/figures/06_*.png` – `10_*.png` |
 | Block-Aware Bootstrap Check | `python src/block_bootstrap_check.py` | `reports/experiment_results/run_b160db1a/block_bootstrap_check.csv` |
-| Offline & Production Dashboard + Social Preview Card | `python src/build_dashboard.py` | `reports/index.html`, `reports/assets/`, `reports/gridforge_offline.html`, `reports/og_card.png` |
+| Offline & Production Dashboard + Social Preview Card | `python src/build_dashboard.py` | `site/index.html`, `site/assets/`, `site/gridforge_offline.html`, `site/og_card.png` |
 | Visual Design System Gallery | `python src/build_styleguide.py` | `docs/styleguide.html` (standalone; reuses the dashboard stylesheet) |
 
 ## Repository Layout
 - `configs/` — YAML configuration files (`base_case.yaml`, `stress_scenarios.yaml`, `experiment.yaml`) with units, categories, sources, and sensitivity ranges.
 - `data/` — `raw/` (read-only downloaded datasets, excluded from Git), `processed/`, `synthetic/`.
 - `docs/` — [Design System Guide](docs/DESIGN_SYSTEM.md) + [Visual Styleguide](docs/styleguide.html), [Project Handover Note](docs/GridForge_Project_Handover_Note.md), [Pre-Registration](docs/PREREGISTRATION.md), [Hackathon Pitch](docs/HACKATHON_PITCH.md), and historical `archive/`.
-- `reports/` — Data provenance, PGCB audit reports, `FINAL_REPORT.md`, `V1_3_ADDENDUM_REPORT.md`, `index.html`, hashed `assets/`, standalone `gridforge_offline.html`, `og_card.png`, figures, and frozen experiment outputs.
+- `site/` — Whitelisted public Vercel deployment directory (`index.html`, hashed `assets/`, standalone `gridforge_offline.html`, `og_card.png`, SEO files). Raw experiment data in `reports/experiment_results/` is tracked in Git for reproducibility and not served by Vercel.
 - `src/gridforge/` — Modular package (`data`, `features`, `scenarios`, `simulation`, `policies`, `evaluation`, `visualization`).
 - `tests/` — Unit, invariant, edge-case, leakage, statistical, and dashboard integrity tests.
 
 ## Key Links & Citation
-- **Primary Live Dashboard (Vercel):** https://gridforge-flax.vercel.app *(100% offline single-file backup: `reports/gridforge_offline.html`)*
+- **Primary Live Dashboard (Vercel):** https://gridforge-flax.vercel.app *(100% offline single-file backup: `site/gridforge_offline.html`)*
 - **Final Held-Out Report (`run_b160db1a`):** [reports/FINAL_REPORT.md](reports/FINAL_REPORT.md)
 - **v1.3 Exploratory Addendum Report:** [reports/V1_3_ADDENDUM_REPORT.md](reports/V1_3_ADDENDUM_REPORT.md)
 - **Pre-Registration:** [docs/PREREGISTRATION.md](docs/PREREGISTRATION.md) · [v1.3 Addendum Pre-Registration](docs/PREREGISTRATION_V1_3_ADDENDUM.md)

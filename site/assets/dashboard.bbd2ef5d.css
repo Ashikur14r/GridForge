@@ -2502,3 +2502,37 @@ footer a:hover {
     box-shadow: none !important;
   }
 }
+
+/* CSP-safe classes replacing inline style= attributes across HTML and dynamic JS */
+.strat-dot-p1 { background: #64748b; }
+.strat-dot-p1b { background: #b45309; }
+.strat-dot-p1c { background: #c2410c; }
+.strat-dot-p2 { background: #0369a1; }
+.strat-dot-p3 { background: #047857; }
+.strat-dot-p3m { background: #0f766e; }
+.strat-dot-p4 { background: #4338ca; }
+.strat-dot-default { background: #334155; }
+
+.hover-line { display: none; }
+.hover-line.is-visible { display: block; }
+.tooltip.is-visible { display: block; }
+.winner-banner.is-visible { display: flex; }
+
+.tip-on { color: #6ee7b7; }
+.tip-off { color: #fca5a5; }
+.tip-code { font-weight: 700; color: #bae6fd; margin-top: 4px; font-size: 0.75rem; }
+.tip-grid { color: #38bdf8; }
+.tip-gen { color: #fbbf24; }
+.tip-soc { color: #6ee7b7; }
+.tip-unmet-hi { color: #fca5a5; }
+.tip-unmet-ok { color: #cbd5e1; }
+
+.pol-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.pol-name { font-size: 0.84rem; }
+
+.bar-lbl { color: var(--muted); font-weight: 600; }
+.bar-val { text-align: right; font-weight: 700; }
+.bar-fill-p1b { background: var(--c-gen); }
+.bar-fill-p2 { background: var(--c-grid); }
+.bar-fill-p3 { background: var(--good); }
+.bar-fill-p4 { background: var(--accent-2); }

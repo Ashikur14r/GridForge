@@ -22,6 +22,7 @@ class _AuditParser(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.tags: list[tuple[str, dict[str, str]]] = []
         self.inline_handlers: list[tuple[str, str]] = []
+        self.inline_styles: list[tuple[str, str]] = []
         self.ids: list[str] = []
         self.hrefs: list[str] = []
         self.headings: list[int] = []
@@ -40,6 +41,8 @@ class _AuditParser(HTMLParser):
         for k in ad:
             if k.startswith("on"):
                 self.inline_handlers.append((tag, k))
+            if k == "style":
+                self.inline_styles.append((tag, ad[k]))
         if "id" in ad and ad["id"]:
             self.ids.append(ad["id"])
         if "href" in ad:
@@ -84,8 +87,9 @@ def test_production_dashboard_dom_a11y_seo_and_csp(tmp_path: Path) -> None:
     content = out_html.read_text(encoding="utf-8")
     p = _parse_html(content)
 
-    # Strict CSP: zero inline JS handlers or inline executable <script> blocks
+    # Strict CSP: zero inline JS handlers, inline style= attributes, or inline <script> blocks
     assert p.inline_handlers == [], f"Inline handlers found: {p.inline_handlers}"
+    assert p.inline_styles == [], f"Inline style= attributes found: {p.inline_styles}"
     assert p.scripts_inline_js == 0, "Inline executable <script> found in production HTML"
     assert len(p.scripts_src) == 2 and all(s.startswith("./assets/") for s in p.scripts_src)
     assert len(p.stylesheets) == 1 and p.stylesheets[0].startswith("./assets/")
@@ -341,6 +345,49 @@ def test_latest_run_dir_handles_missing_naive_and_aware_timestamps(
 
     monkeypatch.setattr(db_build, "REPO_ROOT", tmp_path)  # type: ignore[attr-defined]
     assert _latest_run_dir().name == "run_aware_newer"
+
+
+def test_vercel_security_headers_and_site_dir() -> None:
+    """vercel.json must serve only whitelisted site/ with strict CSP (no unsafe-inline) & HSTS."""
+    cfg = json.loads((REPO_ROOT / "vercel.json").read_text(encoding="utf-8"))
+    assert cfg["outputDirectory"] == "site"
+    global_hdrs = {
+        kv["key"]: kv["value"]
+        for kv in next(h for h in cfg["headers"] if h["source"] == "/(.*)")["headers"]
+    }
+    csp = global_hdrs["Content-Security-Policy"]
+    assert "script-src 'self'" in csp
+    assert "style-src 'self'" in csp
+    assert "unsafe-inline" not in csp
+    assert "Strict-Transport-Security" in global_hdrs
+    assert global_hdrs["X-Content-Type-Options"] == "nosniff"
+    assert global_hdrs["X-Frame-Options"] == "DENY"
+    assert "Referrer-Policy" in global_hdrs
+    assert "Permissions-Policy" in global_hdrs
+
+
+def test_frozen_run_sha256_manifests() -> None:
+    """Verify SHA256SUMS manifests protect all frozen experiment outputs."""
+    import hashlib
+
+    for sub in ("run_b160db1a", "v1_3_exploratory"):
+        run_dir = REPO_ROOT / "reports" / "experiment_results" / sub
+        manifest = run_dir / "SHA256SUMS"
+        assert manifest.exists(), f"Missing SHA256SUMS in {sub}"
+        recorded: dict[str, str] = {}
+        for line in manifest.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            digest, fname = line.split("  ", 1)
+            recorded[fname] = digest
+            target = run_dir / fname
+            assert target.exists(), f"Missing file listed in {sub}/SHA256SUMS: {fname}"
+            actual = hashlib.sha256(target.read_bytes()).hexdigest()
+            assert actual == digest, f"SHA-256 mismatch for {sub}/{fname}"
+        actual_files = {p.name for p in run_dir.iterdir() if p.is_file() and p.name != "SHA256SUMS"}
+        assert set(recorded) == actual_files, (
+            f"Unlisted files in {sub}: {actual_files ^ set(recorded)}"
+        )
 
 
 def test_default_run_pinned_and_styleguide_data_parity(tmp_path: Path) -> None:

@@ -6,11 +6,7 @@ src/dashboard/assets/** text eol=lf
 docs/styleguide.html -text linguist-generated=true
 tests/audit/package-lock.json linguist-generated=true
 
-# Generated web artifacts are byte-reproducible (LF written by build_dashboard).
-reports/assets/** -text linguist-generated=true
-reports/*.html -text linguist-generated=true
+# Generated public site artifacts are byte-reproducible (LF written by build_dashboard).
+site/** -text linguist-generated=true
 reports/figures/** linguist-generated=true
 reports/experiment_results/** linguist-generated=true
-reports/favicon.svg -text linguist-generated=true
-reports/robots.txt -text linguist-generated=true
-reports/sitemap.xml -text linguist-generated=true

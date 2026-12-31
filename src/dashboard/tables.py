@@ -99,6 +99,7 @@ def strategy_meta(policy_id: str) -> dict[str, str]:
             "code": "P1",
             "desc": "Untuned baseline: starts the diesel generator only when the battery drops to 25%.",
             "color": "#64748b",
+            "dot_cls": "strat-dot-p1",
             "tag": "Baseline",
         }
     if policy_id.startswith("P1b_"):
@@ -109,6 +110,7 @@ def strategy_meta(policy_id: str) -> dict[str, str]:
             "code": "P1b",
             "desc": f"Best simple rule: starts diesel at {pct}% battery and recharges to 90% whenever the grid is back.",
             "color": "#b45309",
+            "dot_cls": "strat-dot-p1b",
             "tag": "Best Simple Rule",
         }
     if policy_id == "P1c_time_aware":
@@ -117,6 +119,7 @@ def strategy_meta(policy_id: str) -> dict[str, str]:
             "code": "P1c",
             "desc": "Keeps extra battery reserve (starts diesel at 50%) during 1 PM–10 PM peak business hours.",
             "color": "#c2410c",
+            "dot_cls": "strat-dot-p1c",
             "tag": "Time-Aware Rule",
         }
     if policy_id == "P2_det_mpc":
@@ -125,6 +128,7 @@ def strategy_meta(policy_id: str) -> dict[str, str]:
             "code": "P2",
             "desc": "Plans 12 hours ahead using one best-guess forecast of shop demand and grid uptime.",
             "color": "#0369a1",
+            "dot_cls": "strat-dot-p2",
             "tag": "Deterministic MPC",
         }
     if policy_id == "P3_stoch_mpc":
@@ -133,6 +137,7 @@ def strategy_meta(policy_id: str) -> dict[str, str]:
             "code": "P3",
             "desc": "Plans 12 hours ahead across 6 possible outage futures to hedge against sudden outages.",
             "color": "#047857",
+            "dot_cls": "strat-dot-p3",
             "tag": "Main Smart Strategy",
         }
     if policy_id == "P3_misspec_low":
@@ -141,6 +146,7 @@ def strategy_meta(policy_id: str) -> dict[str, str]:
             "code": "P3-Mis",
             "desc": "Tests how the Uncertainty-Aware Planner holds up when its outage-risk model underestimates cuts.",
             "color": "#0f766e",
+            "dot_cls": "strat-dot-p3m",
             "tag": "Robustness Test",
         }
     if policy_id == "P4_oracle":
@@ -149,6 +155,7 @@ def strategy_meta(policy_id: str) -> dict[str, str]:
             "code": "P4 · Lower Bound",
             "desc": "Knows the exact future in advance — impossible in real life, shown only as the theoretical floor.",
             "color": "#4338ca",
+            "dot_cls": "strat-dot-p4",
             "tag": "Lower Bound Only",
         }
     return {
@@ -156,6 +163,7 @@ def strategy_meta(policy_id: str) -> dict[str, str]:
         "code": policy_id,
         "desc": "Simulated backup-power dispatch strategy.",
         "color": "#334155",
+        "dot_cls": "strat-dot-default",
         "tag": "Strategy",
     }
 
@@ -570,7 +578,7 @@ def build_strategy_guide_cards(summary_df: pd.DataFrame, n_sc: int) -> str:
         cards.append(
             f"<div class='strat-card{extra_cls}'>"
             f"<div class='strat-top'>"
-            f"<span class='strat-dot' style='background:{info['color']};'></span>"
+            f"<span class='strat-dot {info['dot_cls']}'></span>"
             f"<span class='badge badge-neutral'>{html.escape(info['code'])}</span>"
             f"<span class='strat-tag'>{html.escape(info['tag'])}</span>"
             f"</div>"

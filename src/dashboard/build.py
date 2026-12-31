@@ -321,8 +321,7 @@ def _write_seo_artifacts(out_dir: Path) -> None:
     (out_dir / "favicon.svg").write_text(FAVICON_SVG, encoding="utf-8", newline="\n")
     _build_apple_touch_icon(out_dir / "apple-touch-icon.png")
     (out_dir / "robots.txt").write_text(
-        "User-agent: *\nAllow: /\nDisallow: /experiment_results/\n"
-        f"Sitemap: {SITE_URL}/sitemap.xml\n",
+        f"User-agent: *\nAllow: /\nSitemap: {SITE_URL}/sitemap.xml\n",
         encoding="utf-8",
         newline="\n",
     )

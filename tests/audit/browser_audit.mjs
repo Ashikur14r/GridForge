@@ -8,7 +8,7 @@ import AxeBuilder from "@axe-core/playwright";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..", "..");
-const REPORTS_DIR = path.join(REPO_ROOT, "reports");
+const SITE_DIR = path.join(REPO_ROOT, "site");
 
 const vercelCfg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "vercel.json"), "utf8"));
 const globalHeaders = Object.fromEntries(
@@ -33,9 +33,9 @@ function startServer() {
     const server = http.createServer((req, res) => {
       const urlPath = (req.url || "/").split("?")[0];
       const rel = urlPath === "/" ? "index.html" : urlPath.replace(/^\/+/, "");
-      const filePath = path.resolve(REPORTS_DIR, rel);
+      const filePath = path.resolve(SITE_DIR, rel);
       if (
-        !filePath.startsWith(REPORTS_DIR) ||
+        !filePath.startsWith(SITE_DIR) ||
         !fs.existsSync(filePath) ||
         fs.statSync(filePath).isDirectory()
       ) {
@@ -101,8 +101,18 @@ async function main() {
       if (res.status() >= 400) failedReqs.push(`${res.status()} ${res.url()}`);
     });
 
-    // 1. Desktop 1440x900 Light Mode + axe
-    await page.goto(baseUrl + "/", { waitUntil: "networkidle" });
+    // 1. Desktop 1440x900 Light Mode + strict CSP/HSTS headers + axe
+    const mainRes = await page.goto(baseUrl + "/", { waitUntil: "networkidle" });
+    const respHeaders = mainRes.headers();
+    assert.ok(
+      respHeaders["content-security-policy"]?.includes("style-src 'self'") &&
+        !respHeaders["content-security-policy"]?.includes("unsafe-inline"),
+      `CSP must omit unsafe-inline: ${respHeaders["content-security-policy"]}`
+    );
+    assert.ok(
+      respHeaders["strict-transport-security"]?.includes("max-age="),
+      `Missing Strict-Transport-Security header: ${respHeaders["strict-transport-security"]}`
+    );
     await settleFrames(page);
     assert.equal(await page.getAttribute("html", "data-theme"), "light", "Default theme must be light");
     const deskOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -182,7 +192,7 @@ async function main() {
         extReqs.push(url);
       }
     });
-    const offUrl = pathToFileURL(path.join(REPORTS_DIR, "gridforge_offline.html")).href;
+    const offUrl = pathToFileURL(path.join(SITE_DIR, "gridforge_offline.html")).href;
     await offPage.goto(offUrl, { waitUntil: "load" });
     const offSvgLen = await offPage.locator("#timelineSvg").evaluate((el) => el.innerHTML.length);
     assert.ok(offSvgLen > 1000, "Offline backup #timelineSvg failed to render");

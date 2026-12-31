@@ -28,7 +28,7 @@ __all__ = [
 
 def main() -> None:
     run_dir = Path(sys.argv[1]) if len(sys.argv) > 1 else default_run_dir()
-    out_path = build_dashboard(run_dir, REPO_ROOT / "reports" / "index.html")
+    out_path = build_dashboard(run_dir, REPO_ROOT / "site" / "index.html")
     offline_path = out_path.with_name("gridforge_offline.html")
     print(
         f"Built dashboard from {run_dir} -> {out_path} ({out_path.stat().st_size:,} bytes) "

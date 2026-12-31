@@ -1,7 +1,7 @@
 # GridForge Design System — "Quiet Precision"
 
 This is the canonical style guide for the GridForge dashboard
-(`reports/index.html` and the single-file offline backup). It documents the
+(`site/index.html` and the single-file offline backup `site/gridforge_offline.html`). It documents the
 visual language, the tokens that implement it, the anatomy of every component,
 and the rules for extending the page without breaking its calm, data-first tone.
 

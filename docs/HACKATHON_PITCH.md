@@ -2,7 +2,7 @@
 
 *All numbers trace strictly to frozen v1.1 held-out run `run_b160db1a` (git commit `f8ab08d`, 135 synthetic 72-hour scenarios, 200 distinct sampled days out of 338 eligible PGCB held-out 24h blocks, seed `202699`, HiGHS MILP) and additive `block_bootstrap_check.csv`.*
 
-**Live URL:** https://gridforge-flax.vercel.app (Vercel primary) · Offline backup: `reports/gridforge_offline.html`.
+**Live URL:** https://gridforge-flax.vercel.app (Vercel primary) · Offline backup: `site/gridforge_offline.html`.
 
 ---
 
@@ -41,7 +41,7 @@
   No. Across all 945 policy-scenario runs, HiGHS MILP recorded **0 solver failures** and **0 rule fallbacks** (mean solve time: `24.35 ms` for `P3`, max `45.18 ms`, well under the `2,000 ms` limit).
 
 ## 4. Backup Checklist
-- Keep `reports/gridforge_offline.html` open locally in case venue Wi-Fi drops.
+- Keep `site/gridforge_offline.html` open locally in case venue Wi-Fi drops.
 - Keep `pytest -v` (full test suite passing) and `reports/experiment_results/run_b160db1a/metadata.json` (`git_commit: "f8ab08d"`, config SHA-256) ready if asked for reproducibility proof.
 
 ## Why use stochastic optimization if the simple rule wins?
