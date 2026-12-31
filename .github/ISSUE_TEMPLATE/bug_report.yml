@@ -1,0 +1,23 @@
+name: Bug report
+description: Report a defect in the simulator, policies, dashboard, or CI
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Clear description of the bug and expected behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: Commands, scenario ID, browser/viewport, or Python version.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Commit / Version
+      placeholder: e.g. v1.4.2 / a4b464e

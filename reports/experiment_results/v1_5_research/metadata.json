@@ -1,0 +1,29 @@
+{
+  "version": "1.5.0",
+  "run_utc": "2026-12-31T16:05:47.080963+00:00",
+  "git_commit": "a4b464e",
+  "separate_from_frozen_runs": [
+    "run_b160db1a",
+    "v1_3_exploratory"
+  ],
+  "seeds": {
+    "val_seed": 202801,
+    "diag_seed": 202802,
+    "hybrid_test_seed": 202805,
+    "sweep_n54_seed": 202806,
+    "arch_test_seed": 202807,
+    "p1b_val_seeds": [
+      202811,
+      202812,
+      202813,
+      202814,
+      202815
+    ]
+  },
+  "selected_hybrid_soc_guard": 0.3,
+  "core_solver_failures": 0,
+  "exact_recourse_solver_failures": 0,
+  "elapsed_seconds": 528.9,
+  "python": "3.14.10",
+  "scipy": "1.18.1"
+}

@@ -1,0 +1,16 @@
+name: Feature or research proposal
+description: Suggest a new experiment, policy variant, or dashboard improvement
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal & rationale
+      description: What problem does this solve or what hypothesis does it test?
+    validations:
+      required: true
+  - type: textarea
+    id: design
+    attributes:
+      label: Proposed approach
+      description: Remember frozen runs under reports/experiment_results/ must remain untouched.

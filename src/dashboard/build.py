@@ -27,6 +27,7 @@ from dashboard.tables import (
     build_solver_timing_html,
     build_strategy_guide_cards,
     build_v1_3_addendum_html,
+    build_v1_5_research_html,
     df_to_html_table,
     strategy_meta,
 )
@@ -39,8 +40,10 @@ PKG_ASSETS = Path(__file__).resolve().parent / "assets"
 GITHUB_URL = "https://github.com/Ashikur14r/GridForge"
 REPORT_URL = f"{GITHUB_URL}/blob/main/reports/FINAL_REPORT.md"
 ADDENDUM_REPORT_URL = f"{GITHUB_URL}/blob/main/reports/V1_3_ADDENDUM_REPORT.md"
+V15_REPORT_URL = f"{GITHUB_URL}/blob/main/reports/V1_5_RESEARCH_REPORT.md"
 PREREG_URL = f"{GITHUB_URL}/blob/main/docs/PREREGISTRATION.md"
 PREREG_V13_URL = f"{GITHUB_URL}/blob/main/docs/PREREGISTRATION_V1_3_ADDENDUM.md"
+PREREG_V15_URL = f"{GITHUB_URL}/blob/main/docs/PREREGISTRATION_V1_5_RESEARCH.md"
 SOURCES_URL = f"{GITHUB_URL}/blob/main/docs/PRICE_AND_EQUIPMENT_SOURCES.md"
 SITE_URL = "https://gridforge-flax.vercel.app"
 UCI_URL = "https://archive.ics.uci.edu/dataset/1175/pgcb+hourly+generation+dataset+(bangladesh)"
@@ -280,6 +283,167 @@ def _compute_family_breakdown(results_df: pd.DataFrame) -> list[dict[str, Any]]:
     return out
 
 
+def _compute_cvar95(values: pd.Series) -> float:
+    """Mean of the worst ceil(0.05 * N) values (upper-tail cost CVaR at 95%)."""
+    arr = sorted((float(v) for v in values), reverse=True)
+    if not arr:
+        return 0.0
+    import math
+
+    k = max(1, math.ceil(0.05 * len(arr)))
+    return float(sum(arr[:k]) / k)
+
+
+def _fmt_signed_unicode(val: float, decimals: int = 2) -> str:
+    """Format signed number with typographic minus sign for readability."""
+    if abs(val) < 0.5 * (10 ** (-decimals)):
+        val = 0.0
+    return f"−{abs(val):.{decimals}f}" if val < 0 else f"+{val:.{decimals}f}"
+
+
+def _build_claims_dict(
+    *,
+    run_id: str,
+    n_sc: int,
+    p1b_name: str,
+    summary_df: pd.DataFrame,
+    results_df: pd.DataFrame,
+    paired_df: pd.DataFrame,
+    sens_df: pd.DataFrame,
+    fail_meta: dict[str, Any],
+    base_cfg: dict[str, Any],
+    exp_cfg: dict[str, Any],
+) -> dict[str, Any]:
+    """Derive every published headline & prose claim strictly from saved CSVs and configs."""
+    p3_vs_p1b = paired_df[
+        (paired_df["policy_a"] == "P3_stoch_mpc")
+        & (paired_df["policy_b"] == p1b_name)
+        & (paired_df["metric"] == "total_objective_bdt")
+    ].iloc[0]
+    p3_vs_p1b_op = paired_df[
+        (paired_df["policy_a"] == "P3_stoch_mpc")
+        & (paired_df["policy_b"] == p1b_name)
+        & (paired_df["metric"] == "adjusted_operating_cost_bdt")
+    ].iloc[0]
+    p3_vs_p2 = paired_df[
+        (paired_df["policy_a"] == "P3_stoch_mpc")
+        & (paired_df["policy_b"] == "P2_det_mpc")
+        & (paired_df["metric"] == "total_objective_bdt")
+    ].iloc[0]
+
+    def _sum_row(pid: str) -> pd.Series:
+        return summary_df[summary_df["policy_name"] == pid].iloc[0]
+
+    p1_sum = _sum_row("P1_fixed_25")
+    p1b_sum = _sum_row(p1b_name)
+    p2_sum = _sum_row("P2_det_mpc")
+    p3_sum = _sum_row("P3_stoch_mpc")
+
+    def _fam_pair(family: str, pol_a: str, pol_b: str) -> tuple[float, float, float]:
+        sub = results_df[results_df["family"] == family]
+        piv = sub.pivot(index="scenario_id", columns="policy_name", values="total_objective_bdt")
+        diff = piv[pol_a] - piv[pol_b]
+        p3_ens = float(sub[sub["policy_name"] == "P3_stoch_mpc"]["critical_ens_kwh"].mean())
+        return float(diff.mean()), float(100.0 * (diff < -1e-6).mean()), p3_ens
+
+    hs_lead, _, hs_ens = _fam_pair("high_stress", "P3_stoch_mpc", p1b_name)
+    lp_lead, _, lp_ens = _fam_pair("long_persistent_outages", "P3_stoch_mpc", p1b_name)
+    cw_lead, _, cw_ens = _fam_pair("combined_high_stress_high_demand", "P3_stoch_mpc", p1b_name)
+    sh_diff, sh_win, _ = _fam_pair("short_outages", "P3_stoch_mpc", p1b_name)
+    ms_diff, ms_win, _ = _fam_pair("moderate_stress", "P3_stoch_mpc", p1b_name)
+
+    hs_p2, _, _ = _fam_pair("high_stress", "P3_stoch_mpc", "P2_det_mpc")
+    lp_p2, _, _ = _fam_pair("long_persistent_outages", "P3_stoch_mpc", "P2_det_mpc")
+    cw_p2, _, _ = _fam_pair("combined_high_stress_high_demand", "P3_stoch_mpc", "P2_det_mpc")
+    sev_p2_vals = [hs_p2, lp_p2, cw_p2]
+    sev_ens_vals = [hs_ens, lp_ens, cw_ens]
+
+    sens_6 = sens_df[sens_df["case_label"].str.contains("6 kWh", na=False)].iloc[0]
+    s6_p1b_ens = float(sens_6["p1b_mean_crit_ens_kwh"])
+    s6_p3_ens = float(sens_6["p3_mean_crit_ens_kwh"])
+    s6_cut_pct = 100.0 * (1.0 - s6_p3_ens / s6_p1b_ens) if s6_p1b_ens > 0 else 0.0
+    s6_obj_diff = float(sens_6["p1b_minus_p3_obj_bdt"])
+
+    sens_24 = sens_df[sens_df["case_label"].str.contains("24 kWh", na=False)].iloc[0]
+    s24_val = float(sens_24["p1b_minus_p3_obj_bdt"])
+    s24_n = int(sens_24["n_scenarios"])
+
+    v13_c_path = (
+        REPO_ROOT
+        / "reports"
+        / "experiment_results"
+        / "v1_3_exploratory"
+        / "exp_c_24kwh_54_paired_cis.csv"
+    )
+    v13_c_df = pd.read_csv(v13_c_path)
+    v13_c_row = v13_c_df[
+        (v13_c_df["policy_a"] == "P3_base")
+        & (v13_c_df["policy_b"] == p1b_name)
+        & (v13_c_df["metric"] == "total_objective_bdt")
+    ].iloc[0]
+
+    fail_diff = float(fail_meta["p3_minus_ref_bdt"])
+
+    return {
+        "run_id": run_id,
+        "n_sc": n_sc,
+        "p3_vs_p2_diff": round(float(p3_vs_p2["mean_diff"]), 2),
+        "p3_vs_p2_win": round(float(p3_vs_p2["pct_a_better"]), 1),
+        "p3_vs_p1b_diff": round(float(p3_vs_p1b["mean_diff"]), 2),
+        "p3_vs_p1b_op_diff": round(float(p3_vs_p1b_op["mean_diff"]), 2),
+        "p3_vs_p1b_win": round(float(p3_vs_p1b["pct_a_better"]), 1),
+        "p3_ens_mean": round(float(p3_sum["mean_crit_ens_kwh"]), 4),
+        "p1b_ens_mean": round(float(p1b_sum["mean_crit_ens_kwh"]), 4),
+        "p1_ens_pos": int(p1_sum["crit_ens_pos_scenarios"]),
+        "p1b_ens_pos": int(p1b_sum["crit_ens_pos_scenarios"]),
+        "p2_ens_pos": int(p2_sum["crit_ens_pos_scenarios"]),
+        "p3_ens_pos": int(p3_sum["crit_ens_pos_scenarios"]),
+        "p3_fails": int(p3_sum["total_solver_failures"]),
+        "fam_high_stress_p1b_lead": f"{hs_lead:+.1f}",
+        "fam_long_persistent_p1b_lead": f"{lp_lead:+.1f}",
+        "fam_combined_worst_p1b_lead": f"{cw_lead:+.1f}",
+        "fam_severe_p1b_min": f"{min(hs_lead, lp_lead, cw_lead):+.1f}",
+        "fam_severe_p1b_max": f"{max(hs_lead, lp_lead, cw_lead):+.1f}",
+        "fam_severe_p3_ens_min": f"{min(sev_ens_vals):.3f}",
+        "fam_severe_p3_ens_max": f"{max(sev_ens_vals):.3f}",
+        "fam_short_outages_p3_diff": _fmt_signed_unicode(sh_diff, 2),
+        "fam_short_outages_p3_win": f"{sh_win:.1f}",
+        "fam_moderate_stress_p3_diff": _fmt_signed_unicode(ms_diff, 2),
+        "fam_moderate_stress_p3_win": f"{ms_win:.1f}",
+        "fam_p3_vs_p2_severe_min": f"−{abs(max(sev_p2_vals)):.0f}",
+        "fam_p3_vs_p2_severe_max": f"−{abs(min(sev_p2_vals)):.0f}",
+        "sens_6kwh_p1b_ens": f"{s6_p1b_ens:.4f}",
+        "sens_6kwh_p3_ens": f"{s6_p3_ens:.4f}",
+        "sens_6kwh_ens_cut_pct": f"{s6_cut_pct:.0f}",
+        "sens_6kwh_obj_diff": f"{s6_obj_diff:+.2f}",
+        "sens_24_val": f"{s24_val:+.2f}",
+        "sens_24_n": s24_n,
+        "v13_exp_c_diff": f"{float(v13_c_row['mean_diff']):+.2f}",
+        "v13_exp_c_ci_low": f"{float(v13_c_row['ci_low_95']):+.2f}",
+        "v13_exp_c_ci_high": f"{float(v13_c_row['ci_high_95']):+.2f}",
+        "v13_exp_c_n": int(v13_c_row["n_scenarios"]),
+        "fail_scenario_id": str(fail_meta["scenario_id"]),
+        "fail_diff": f"{fail_diff:+.2f}",
+        "fail_banner_delta": f"{fail_diff:+.1f} BDT",
+        "grid_tariff_bdt": str(
+            int(round(float(base_cfg["grid_and_prices"]["grid_tariff_bdt_per_kwh"]["value"])))
+        ),
+        "diesel_price_bdt": str(
+            int(round(float(base_cfg["grid_and_prices"]["diesel_price_bdt_per_litre"]["value"])))
+        ),
+        "batt_cap_kwh": str(int(round(float(base_cfg["battery"]["capacity_kwh"]["value"])))),
+        "inv_kw": str(int(round(float(base_cfg["battery"]["inverter_power_kw"]["value"])))),
+        "gen_kw": str(int(round(float(base_cfg["generator"]["rated_power_kw"]["value"])))),
+        "crit_pen_bdt": str(
+            int(
+                round(
+                    float(exp_cfg["evaluation"]["critical_unserved_penalty_bdt_per_kwh"]["value"])
+                )
+            )
+        ),
+    }
+
+
 def _fmt_tldr_bdt(val: float) -> str:
     """Format rounded BDT delta with typographic minus sign for TL;DR chips."""
     rounded = round(val)
@@ -415,6 +579,7 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
         "tornado": fig_src_dir / "09_sensitivity_tornado.png",
         "failure": fig_src_dir / "10_p3_failure_case_timeline.png",
         "v13": fig_src_dir / "11_v1_3_exploratory_summary.png",
+        "v15": fig_src_dir / "12_v1_5_research_summary.png",
     }
     web_fig_src: dict[str, str] = {}
     offline_fig_src: dict[str, str] = {}
@@ -422,7 +587,8 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
     for key, png_path in fig_files.items():
         if not png_path.exists():
             continue
-        webp_bytes, w, h = _png_to_webp_bytes(png_path, quality=82)
+        q = 60 if key == "v15" else 72
+        webp_bytes, w, h = _png_to_webp_bytes(png_path, quality=q)
         fname = f"{png_path.stem}.{_sha8(webp_bytes)}.webp"
         (fig_out_dir / fname).write_bytes(webp_bytes)
         web_fig_src[key] = f"./assets/figures/{fname}"
@@ -458,8 +624,7 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
     p3_fails = int(p3_sum["total_solver_failures"])
 
     sens_24kwh = sens_df[sens_df["case_label"].str.contains("24 kWh", na=False)]
-    sens_24_val = float(sens_24kwh.iloc[0]["p1b_minus_p3_obj_bdt"]) if not sens_24kwh.empty else 0.0
-    sens_24_n = int(sens_24kwh.iloc[0]["n_scenarios"]) if not sens_24kwh.empty else 18
+    _ = sens_24kwh
 
     if p3_vs_p1b["mean_diff"] <= -PRACTICAL_THRESHOLD_BDT and bool(p3_vs_p1b["excludes_zero"]):
         h1_title = "Uncertainty-Aware Planner Beat Tuned Rule"
@@ -480,6 +645,12 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
 
     summary_csv_text = (run_dir / "summary_metrics.csv").read_text(encoding="utf-8")
     summary_df = summary_df.copy()
+    cvar_map = (
+        results_df.groupby("policy_name", sort=False)["total_objective_bdt"]
+        .apply(_compute_cvar95)
+        .to_dict()
+    )
+    summary_df["cvar95_total_obj_bdt"] = summary_df["policy_name"].map(cvar_map)
     if "crit_ens_pos_scenarios" in summary_df.columns and "n_scenarios" in summary_df.columns:
         summary_df["pct_all_crit_served"] = 100.0 * (
             1.0 - summary_df["crit_ens_pos_scenarios"] / summary_df["n_scenarios"]
@@ -490,7 +661,10 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
             "policy_name",
             "mean_total_obj_bdt",
             "median_total_obj_bdt",
+            "p90_total_obj_bdt",
             "p95_total_obj_bdt",
+            "cvar95_total_obj_bdt",
+            "worst_total_obj_bdt",
             "mean_adj_op_cost_bdt",
             "mean_crit_ens_kwh",
             "crit_ens_pos_scenarios",
@@ -509,7 +683,10 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
         "policy_name": "Backup Strategy",
         "mean_total_obj_bdt": "Average Total Objective (BDT)",
         "median_total_obj_bdt": "Median Total Objective",
+        "p90_total_obj_bdt": "90th Percentile (P90)",
         "p95_total_obj_bdt": "95th Percentile (P95)",
+        "cvar95_total_obj_bdt": "CVaR 95% (Tail Avg)",
+        "worst_total_obj_bdt": "Worst Run (Max)",
         "mean_adj_op_cost_bdt": "Adjusted Operating Cost",
         "mean_crit_ens_kwh": "Unmet Critical (kWh)",
         "crit_ens_pos_scenarios": "Runs with Unmet Critical Load",
@@ -543,6 +720,21 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
     )
 
     fail_meta = timelines["failure_case_meta"]
+    claims = _build_claims_dict(
+        run_id=run_id,
+        n_sc=n_sc,
+        p1b_name=p1b_name,
+        summary_df=summary_df,
+        results_df=results_df,
+        paired_df=paired_df,
+        sens_df=sens_df,
+        fail_meta=fail_meta,
+        base_cfg=base_cfg,
+        exp_cfg=exp_cfg,
+    )
+    (assets_dir / "claims.json").write_text(
+        json.dumps(claims, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n"
+    )
     fail_ref_friendly = strategy_meta(str(fail_meta["reference_policy"]))["name"]
     og_desc = (
         "How should a small shop in Bangladesh manage grid, battery, and diesel backup? "
@@ -588,6 +780,17 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
             if "v13" in fig_src
             else ""
         )
+        v15_html = (
+            build_v1_5_research_html(
+                REPO_ROOT,
+                fig_src["v15"],
+                fig_dims["v15"],
+                PREREG_V15_URL,
+                V15_REPORT_URL,
+            )
+            if "v15" in fig_src
+            else ""
+        )
         bootstrap_payload: dict[str, Any] = {
             "families": family_breakdown,
             "strategies": strategies_map,
@@ -623,6 +826,7 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
             "github_url": GITHUB_URL,
             "report_url": REPORT_URL,
             "addendum_report_url": ADDENDUM_REPORT_URL,
+            "v15_report_url": V15_REPORT_URL,
             "prereg_url": PREREG_URL,
             "sources_url": SOURCES_URL,
             "uci_url": UCI_URL,
@@ -676,8 +880,39 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
             "nc_pen": str(
                 exp_cfg["evaluation"]["noncritical_unserved_penalty_bdt_per_kwh"]["value"]
             ),
-            "sens_24_val": f"{sens_24_val:+.2f}",
-            "sens_24_n": str(sens_24_n),
+            "sens_24_val": html.escape(str(claims["sens_24_val"])),
+            "sens_24_n": str(claims["sens_24_n"]),
+            "fam_high_stress_p1b_lead": html.escape(str(claims["fam_high_stress_p1b_lead"])),
+            "fam_long_persistent_p1b_lead": html.escape(
+                str(claims["fam_long_persistent_p1b_lead"])
+            ),
+            "fam_combined_worst_p1b_lead": html.escape(str(claims["fam_combined_worst_p1b_lead"])),
+            "fam_severe_p1b_min": html.escape(str(claims["fam_severe_p1b_min"])),
+            "fam_severe_p1b_max": html.escape(str(claims["fam_severe_p1b_max"])),
+            "fam_severe_p3_ens_min": html.escape(str(claims["fam_severe_p3_ens_min"])),
+            "fam_severe_p3_ens_max": html.escape(str(claims["fam_severe_p3_ens_max"])),
+            "fam_short_outages_p3_diff": html.escape(str(claims["fam_short_outages_p3_diff"])),
+            "fam_short_outages_p3_win": html.escape(str(claims["fam_short_outages_p3_win"])),
+            "fam_moderate_stress_p3_diff": html.escape(str(claims["fam_moderate_stress_p3_diff"])),
+            "fam_moderate_stress_p3_win": html.escape(str(claims["fam_moderate_stress_p3_win"])),
+            "fam_p3_vs_p2_severe_min": html.escape(str(claims["fam_p3_vs_p2_severe_min"])),
+            "fam_p3_vs_p2_severe_max": html.escape(str(claims["fam_p3_vs_p2_severe_max"])),
+            "sens_6kwh_p1b_ens": html.escape(str(claims["sens_6kwh_p1b_ens"])),
+            "sens_6kwh_p3_ens": html.escape(str(claims["sens_6kwh_p3_ens"])),
+            "sens_6kwh_ens_cut_pct": html.escape(str(claims["sens_6kwh_ens_cut_pct"])),
+            "sens_6kwh_obj_diff": html.escape(str(claims["sens_6kwh_obj_diff"])),
+            "v13_exp_c_diff": html.escape(str(claims["v13_exp_c_diff"])),
+            "v13_exp_c_ci_low": html.escape(str(claims["v13_exp_c_ci_low"])),
+            "v13_exp_c_ci_high": html.escape(str(claims["v13_exp_c_ci_high"])),
+            "v13_exp_c_n": str(claims["v13_exp_c_n"]),
+            "p1_ens_pos": str(claims["p1_ens_pos"]),
+            "p2_ens_pos": str(claims["p2_ens_pos"]),
+            "p3_ens_pos": str(claims["p3_ens_pos"]),
+            "grid_tariff_bdt": html.escape(str(claims["grid_tariff_bdt"])),
+            "diesel_price_bdt": html.escape(str(claims["diesel_price_bdt"])),
+            "batt_cap_kwh": html.escape(str(claims["batt_cap_kwh"])),
+            "inv_kw": html.escape(str(claims["inv_kw"])),
+            "gen_kw": html.escape(str(claims["gen_kw"])),
             "fail_scenario_id": html.escape(str(fail_meta["scenario_id"])),
             "fail_diff": f"{float(fail_meta['p3_minus_ref_bdt']):+.2f}",
             "fail_ref_friendly": html.escape(fail_ref_friendly),
@@ -703,6 +938,7 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
                 results_df, str(fail_meta["scenario_id"]), p1b_name
             ),
             "v13_addendum_html": v13_html,
+            "v15_research_html": v15_html,
             "assumptions_rows_html": build_assumptions_rows(base_cfg),
             "fig_pareto_src": fig_src["pareto"],
             "fig_pareto_w": str(fig_dims["pareto"][0]),

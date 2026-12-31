@@ -3,6 +3,21 @@
 All notable changes to GridForge are documented in this file.
 Every phase gate sign-off and assumption change is recorded here alongside config and doc updates.
 
+## [1.5.0] - 2026-12-31
+
+### Added
+- **Pre-registered `v1.5` research & modeling cycle** (`configs/v1_5_research.yaml`, `docs/PREREGISTRATION_V1_5_RESEARCH.md`, `src/run_v1_5_research.py`, `reports/experiment_results/v1_5_research/`, `reports/V1_5_RESEARCH_REPORT.md`, `reports/figures/12_v1_5_research_summary.png`), strictly separate from frozen `run_b160db1a` and `v1_3_exploratory` (0 core & 0 exact-recourse solver failures):
+  - **Study 1 (Terminal SOC sensitivity):** `0.0 → 24.0 BDT/kWh` (`16.13` and `24.0` match identically at `+59.04 BDT` on val `N=27`).
+  - **Study 2 (Integrality gap):** Relaxing recourse binaries (`k ≥ 1`) added **`+32.19 BDT`** mean gap vs. exact-recourse MILP (`3.5×` faster, `0` exact failures).
+  - **Study 3 (Ensemble `K` × seed variance):** `K ∈ {3, 6, 12}` × 3 policy seeds (`std = 6.90 BDT` at `K=6`).
+  - **Study 4 (5-seed `P1b` validation stability):** `0.30` ranked #1 across 5 fresh validation seeds (`135` runs, `2,550.07 BDT`, `0.0000 kWh` crit ENS).
+  - **Study 5 (Causal tail-guarded `P3_hybrid`, `run_p3_hybrid_mpc`):** Selected `SOC ≤ 0.30` guard on val; on fresh held-out `N=54` test sets, beat `P3_base` by **`−25.54 BDT`** (v1.1) and **`−34.59 BDT`** (Dec 2026), narrowing the gap vs `P1b` to `+5.45` / `+4.58 BDT` (95% CIs straddle 0).
+  - **Study 6 (Upgraded `N=54` sweeps with CIs):** `6 kWh` (`−11.65 BDT`, crit ENS `0.0936 → 0.0004 kWh`), `Dec 2026` (`+52.23 BDT`), `3× penalty` (`+35.66 BDT`).
+  - **Study 7 (Archetypes & horizons):** `Pharmacy` (`+76.17`), `Restaurant` (`+44.66`), `24h` (`−5.37`), `168h` (`+162.04`).
+  - **Study 8 (Illustrative 10-yr CAPEX/payback/NPV, `engineering_assumption`):** Positive NPV at ≥3 h/day outages under Dec 2026 cited prices (`3.25 yr` payback, `+192k BDT`).
+- **Single-source-of-truth `claims.json` & tail metrics:** `src/dashboard/build.py` emits `site/assets/claims.json`, adds `P90`, `CVaR 95%`, and `Worst Run` columns to the headline table, and removes hardcoded `*.XX BDT` benchmark prose from `template.html`.
+- **Broadened audits & test coverage:** Added `tests/test_builders_and_plots.py`, `tests/test_v1_5_research.py`, `320×568` overflow + keyboard checks in `tests/audit/browser_audit.mjs`, weekly CI schedule + `pytest-cov` (`--cov-fail-under=65`) in `.github/workflows/ci.yml`, and packaging docs in `CONTRIBUTING.md`.
+
 ## [1.4.2] - 2026-12-31
 
 ### Fixed

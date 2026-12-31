@@ -11,6 +11,7 @@ CONFIG_FILES = [
     REPO_ROOT / "configs" / "base_case.yaml",
     REPO_ROOT / "configs" / "stress_scenarios.yaml",
     REPO_ROOT / "configs" / "experiment.yaml",
+    REPO_ROOT / "configs" / "v1_5_research.yaml",
 ]
 
 

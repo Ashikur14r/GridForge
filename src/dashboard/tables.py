@@ -111,7 +111,7 @@ def strategy_meta(policy_id: str) -> dict[str, str]:
             "desc": f"Best simple rule: starts diesel at {pct}% battery and recharges to 90% whenever the grid is back.",
             "color": "#b45309",
             "dot_cls": "strat-dot-p1b",
-            "tag": "Best Simple Rule",
+            "tag": "Practical Default",
         }
     if policy_id == "P1c_time_aware":
         return {
@@ -138,7 +138,7 @@ def strategy_meta(policy_id: str) -> dict[str, str]:
             "desc": "Plans 12 hours ahead across 6 possible outage futures to hedge against sudden outages.",
             "color": "#047857",
             "dot_cls": "strat-dot-p3",
-            "tag": "Main Smart Strategy",
+            "tag": "Research Arm · Stochastic MPC",
         }
     if policy_id == "P3_misspec_low":
         return {
@@ -546,7 +546,7 @@ def build_failure_breakdown_html(
         "</tr></thead><tbody>" + "".join(tr_html) + ops_row + "</tbody></table>"
     )
     return (
-        "<h3 class='subhead'>Cost-Component Breakdown: Where the +775.01 BDT Came From</h3>"
+        f"<h3 class='subhead'>Cost-Component Breakdown: Where the {float(r3['total_objective_bdt']) - float(r1b['total_objective_bdt']):+.2f} BDT Came From</h3>"
         + _wrap_table(table_html, "Cost-component breakdown for the worst P3 failure scenario")
         + "<p class='kpi-sub mt-2'>"
         f"<strong>Why it happened:</strong> In this back-to-back worst-case combo, P3 imported less grid power "
@@ -731,6 +731,136 @@ def build_v1_3_addendum_html(
       <a href="{prereg_v13_url}" target="_blank" rel="noopener">PREREGISTRATION_V1_3_ADDENDUM.md</a> ·
       <a href="{sources_url}" target="_blank" rel="noopener">PRICE_AND_EQUIPMENT_SOURCES.md</a>
       (dated BERC LT-E &amp; BPC gazettes, 186F generator curve, LiFePO4 pack cost/cycle-life, VoLL rationale).
+    </p>
+  </section>
+"""
+
+
+def build_v1_5_research_html(
+    repo_root: Path,
+    fig12_src: str,
+    fig12_dims: tuple[int, int],
+    prereg_v15_url: str,
+    research_report_url: str,
+) -> str:
+    """Render the separate v1.5 Research & Modeling section when artifacts exist."""
+    v15_dir = repo_root / "reports" / "experiment_results" / "v1_5_research"
+    meta_path = v15_dir / "metadata.json"
+    if not meta_path.exists():
+        return ""
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    s2 = pd.read_csv(v15_dir / "study2_integrality_gap.csv")
+    s5_ci = pd.read_csv(v15_dir / "study5_hybrid_paired_cis.csv")
+    s6 = pd.read_csv(v15_dir / "study6_n54_sensitivities.csv")
+    s7 = pd.read_csv(v15_dir / "study7_archetypes_horizons.csv")
+    s8 = pd.read_csv(v15_dir / "study8_capex_payback.csv")
+    w, h = fig12_dims
+
+    s2_gap = float(s2["gap_relaxed_minus_exact_bdt"].mean())
+    s2_ratio = float(s2["solve_ms_exact"].mean() / max(s2["solve_ms_relaxed"].mean(), 1e-6))
+
+    comb_rows = []
+    for _, r in s5_ci[
+        (s5_ci["metric"] == "total_objective_bdt") & (s5_ci["policy_b"] == "P1b_tuned_30")
+    ].iterrows():
+        md = float(r["mean_diff"])
+        tone = "val-good" if md < 0 else "val-warn"
+        ci_txt = f"[{float(r['ci_low_95']):+.2f}, {float(r['ci_high_95']):+.2f}]"
+        comb_rows.append(
+            "<tr>"
+            f"<td><strong>Study 5 · {html.escape(str(r['price_regime']))}</strong></td>"
+            f"<td>{html.escape(str(r['policy_a']))} − P1b</td>"
+            f"<td class='num'>{int(r['n_scenarios'])}</td>"
+            f"<td class='num {tone}'><strong>{md:+.2f}</strong></td>"
+            f"<td class='num'>{html.escape(ci_txt)}</td>"
+            f"<td class='num'>{html.escape(str(r['practical_label']))}</td>"
+            "</tr>"
+        )
+    for _, r in s6.iterrows():
+        md = float(r["mean_diff"])
+        tone = "val-good" if md < 0 else "val-warn"
+        ci_txt = f"[{float(r['ci_low_95']):+.2f}, {float(r['ci_high_95']):+.2f}]"
+        comb_rows.append(
+            "<tr>"
+            f"<td><strong>Study 6 · {html.escape(str(r['case_label']))}</strong></td>"
+            "<td>P3_base − P1b</td>"
+            f"<td class='num'>{int(r['n_scenarios'])}</td>"
+            f"<td class='num {tone}'><strong>{md:+.2f}</strong></td>"
+            f"<td class='num'>{html.escape(ci_txt)}</td>"
+            f"<td class='num'>{html.escape(str(r['practical_label']))}</td>"
+            "</tr>"
+        )
+    for _, r in s7.iterrows():
+        md = float(r["mean_diff"])
+        tone = "val-good" if md < 0 else "val-warn"
+        ci_txt = f"[{float(r['ci_low_95']):+.2f}, {float(r['ci_high_95']):+.2f}]"
+        comb_rows.append(
+            "<tr>"
+            f"<td><strong>Study 7 · {html.escape(str(r['case_label']))}</strong></td>"
+            "<td>P3_base − P1b</td>"
+            f"<td class='num'>{int(r['n_scenarios'])}</td>"
+            f"<td class='num {tone}'><strong>{md:+.2f}</strong></td>"
+            f"<td class='num'>{html.escape(ci_txt)}</td>"
+            f"<td class='num'>{int(r['hours'])}h</td>"
+            "</tr>"
+        )
+
+    main_tbl = (
+        "<table><caption class='sr-only'>v1.5 research studies paired comparisons</caption>"
+        "<thead><tr>"
+        "<th scope='col'>Study / Case</th><th scope='col'>Comparison</th>"
+        "<th scope='col'>N</th><th scope='col'>Mean Diff (BDT)</th>"
+        "<th scope='col'>95% CI</th><th scope='col'>Note</th>"
+        "</tr></thead><tbody>" + "".join(comb_rows) + "</tbody></table>"
+    )
+
+    capex_rows = []
+    for _, r in s8.iterrows():
+        npv = float(r["npv_10yr_bdt"])
+        tone = "val-good" if npv >= 0 else "val-bad"
+        pb = float(r["simple_payback_years"])
+        pb_txt = f"{pb:.1f} yr" if pb < 50 else "N/A"
+        capex_rows.append(
+            "<tr>"
+            f"<td>{html.escape(str(r['regime']))}</td>"
+            f"<td class='num'>{float(r['annual_net_savings_bdt']):,.0f}</td>"
+            f"<td class='num'>{pb_txt}</td>"
+            f"<td class='num {tone}'><strong>{npv:+,.0f}</strong></td>"
+            "</tr>"
+        )
+    capex_tbl = (
+        "<table><caption class='sr-only'>Illustrative 10-year CAPEX payback and NPV screening</caption>"
+        "<thead><tr>"
+        "<th scope='col'>Outage Intensity</th><th scope='col'>Annual Net Savings (BDT)</th>"
+        "<th scope='col'>Simple Payback</th><th scope='col'>10-yr NPV (BDT)</th>"
+        "</tr></thead><tbody>" + "".join(capex_rows) + "</tbody></table>"
+    )
+
+    return f"""
+  <section class="card card-lazy" id="v15">
+    <div class="sec-head">
+      <div>
+        <h2>v1.5 Research Cycle: Tail-Guarded Hybrid, Diagnostics, Archetypes &amp; Payback</h2>
+        <p class="sec-desc">Eight pre-registered studies using fresh seeds (<code>202801–202815</code>) — frozen <code>run_b160db1a</code> untouched. Core solver failures: <strong>{int(meta["core_solver_failures"])}</strong> · Integrality gap (Study 2): <strong>{s2_gap:+.2f} BDT</strong> ({s2_ratio:.1f}× faster).</p>
+      </div>
+      <span class="ev-tag">simulation_result · v1.5</span>
+    </div>
+    <figure class="mb-4">
+      <button type="button" class="fig-zoom" data-action="zoom" aria-label="Zoom chart: v1.5 Research Summary 4-Panel Figure">
+        <img src="{fig12_src}" alt="v1.5 Research Summary 4-Panel Figure" width="{w}" height="{h}" loading="lazy" decoding="async" />
+      </button>
+      <figcaption>Panel A: Terminal SOC value-to-go sweep. Panel B: 5-seed P1b threshold stability. Panel C: Hybrid MPC &amp; N=54 sweeps with 95% CIs. Panel D: Illustrative 10-yr BESS+Diesel NPV (Dec 2026 prices). <span class="fig-ev">simulation_result</span></figcaption>
+    </figure>
+    <h3 class="subhead-sm">Paired Comparisons: Hybrid Policy, Upgraded N = 54 Sweeps, Archetypes &amp; Horizons</h3>
+    {_wrap_table(main_tbl, "v1.5 research studies paired comparisons")}
+    <details class="repro-box mt-3">
+      <summary>Study 8 — Illustrative 10-Year CAPEX, Payback &amp; NPV Screening (<code>engineering_assumption</code>)</summary>
+      <div class="mt-2">{_wrap_table(capex_tbl, "Illustrative 10-year CAPEX payback and NPV screening")}</div>
+    </details>
+    <p class="kpi-sub mt-2">
+      <strong>References:</strong>
+      <a href="{research_report_url}" target="_blank" rel="noopener">V1_5_RESEARCH_REPORT.md</a> ·
+      <a href="{prereg_v15_url}" target="_blank" rel="noopener">PREREGISTRATION_V1_5_RESEARCH.md</a>
     </p>
   </section>
 """

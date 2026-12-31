@@ -1,0 +1,5 @@
+regime,outage_hours_per_day,bess_displaced_share,incremental_capex_bdt,diesel_only_capex_bdt,annual_net_savings_bdt,simple_payback_years,npv_10yr_bdt,evidence_label
+Low outage (1.5 h/day),1.5,0.95,310000.0,95000.0,52025.82217105263,5.9585795488396,-74295.17287826072,engineering_assumption
+Moderate outage (3.0 h/day),3.0,0.85,310000.0,95000.0,95326.30677977839,3.251987939868037,191767.5605095874,engineering_assumption
+High outage (5.0 h/day),5.0,0.65,310000.0,95000.0,120636.46942520778,2.569703850560662,347287.5533407281,engineering_assumption
+Severe outage (7.0 h/day),7.0,0.5,310000.0,95000.0,129675.81322714683,2.390576872319189,402830.4079232783,engineering_assumption

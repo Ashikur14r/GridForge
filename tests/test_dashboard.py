@@ -370,7 +370,7 @@ def test_frozen_run_sha256_manifests() -> None:
     """Verify SHA256SUMS manifests protect all frozen experiment outputs."""
     import hashlib
 
-    for sub in ("run_b160db1a", "v1_3_exploratory"):
+    for sub in ("run_b160db1a", "v1_3_exploratory", "v1_5_research"):
         run_dir = REPO_ROOT / "reports" / "experiment_results" / sub
         manifest = run_dir / "SHA256SUMS"
         assert manifest.exists(), f"Missing SHA256SUMS in {sub}"

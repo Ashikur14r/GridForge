@@ -47,6 +47,7 @@ $css_tag
     <a href="#sensitivity">Sensitivity</a>
     <a href="#failure">Failure</a>
     <a href="#addendum">v1.3</a>
+    <a href="#v15">v1.5</a>
   </div>
   <div class="top-actions">
     <a class="btn-link" href="$github_url" target="_blank" rel="noopener">GitHub</a>
@@ -206,26 +207,26 @@ $css_tag
       <div class="guide-card pick-p1b">
         <div class="guide-pick val-warn">Pick Tuned Rule (P1b)</div>
         <h3>Severe, Long, or Back-to-Back Outages</h3>
-        <p><strong>15–25 h outages / 72 h (12 kWh battery):</strong> P1b beats P3 by <strong>+39.9 to +120.5 BDT</strong> on mean objective (<code>high_stress</code> +39.9, <code>long_persistent</code> +88.1, <code>combined_worst</code> +120.5) AND delivers <strong>0.0000 kWh</strong> critical ENS (vs 0.016–0.024 kWh for P3). Zero forecasting hardware needed.</p>
+        <p><strong>15–25 h outages / 72 h ($batt_cap_kwh kWh battery):</strong> P1b beats P3 by <strong>$fam_severe_p1b_min to $fam_severe_p1b_max BDT</strong> on mean objective (<code>high_stress</code> $fam_high_stress_p1b_lead, <code>long_persistent</code> $fam_long_persistent_p1b_lead, <code>combined_worst</code> $fam_combined_worst_p1b_lead) AND delivers <strong>0.0000 kWh</strong> critical ENS (vs $fam_severe_p3_ens_min–$fam_severe_p3_ens_max kWh for P3). Zero forecasting hardware needed.</p>
       </div>
       <div class="guide-card pick-p3">
         <div class="guide-pick val-good">Uncertainty-Aware (P3) Edges Ahead</div>
         <h3>Short or Moderate Outages</h3>
-        <p><strong>2–5 h outages / 72 h (12 kWh battery):</strong> P3 beats P1b by <strong>−15.81 BDT</strong> (86.7% wins) on <code>short_outages</code> and <strong>−3.27 BDT</strong> (60.0% wins) on <code>moderate_stress</code>, with <strong>0.0000 kWh</strong> critical ENS for both. Small margin — below 25 BDT practical bar.</p>
+        <p><strong>2–5 h outages / 72 h ($batt_cap_kwh kWh battery):</strong> P3 beats P1b by <strong>$fam_short_outages_p3_diff BDT</strong> ($fam_short_outages_p3_win% wins) on <code>short_outages</code> and <strong>$fam_moderate_stress_p3_diff BDT</strong> ($fam_moderate_stress_p3_win% wins) on <code>moderate_stress</code>, with <strong>0.0000 kWh</strong> critical ENS for both. Small margin — below 25 BDT practical bar.</p>
       </div>
       <div class="guide-card pick-p3">
         <div class="guide-pick val-good">Reliability Advantage for P3</div>
-        <h3>Undersized Battery (6 kWh Sweep, N=18)</h3>
-        <p>When storage is tight, P3 cuts P1b's unmet critical energy by <strong>97%</strong> (<code>0.0980 → 0.0032 kWh</code>) at near-identical objective (<code>+0.14 BDT</code>). At 24 kWh, the small N=18 hint (+17.02 BDT) reversed and became statistically significant at N=54 in <a href="#addendum">v1.3 Exp C</a>: P1b led by <strong>+32.91 BDT</strong> (95% CI <code>[+8.63, +61.42]</code>; lower bound below the 25 BDT practical bar).</p>
+        <h3>Undersized Battery (6 kWh Sweep, N=$sens_24_n)</h3>
+        <p>When storage is tight, P3 cuts P1b's unmet critical energy by <strong>$sens_6kwh_ens_cut_pct%</strong> (<code>$sens_6kwh_p1b_ens → $sens_6kwh_p3_ens kWh</code>) at near-identical objective (<code>$sens_6kwh_obj_diff BDT</code>). At 24 kWh, the small N=$sens_24_n hint ($sens_24_val BDT) reversed and became statistically significant at N=$v13_exp_c_n in <a href="#addendum">v1.3 Exp C</a>: P1b led by <strong>$v13_exp_c_diff BDT</strong> (95% CI <code>[$v13_exp_c_ci_low, $v13_exp_c_ci_high]</code>; lower bound below the 25 BDT practical bar).</p>
       </div>
       <div class="guide-card pick-avoid">
         <div class="guide-pick val-bad">Avoid Deploying</div>
         <h3>Single-Forecast Planner (P2)</h3>
-        <p>Worst policy overall: loses <strong>−189.21 BDT</strong> to P3 on mean objective (<strong>−417 to −469 BDT</strong> in severe regimes) and suffers the most runs with unmet critical load (<strong>29 / 135</strong> vs 12 for P3 and 2 for P1b).</p>
+        <p>Worst policy overall: loses <strong>$p3_vs_p2_diff BDT</strong> to P3 on mean objective (<strong>$fam_p3_vs_p2_severe_min to $fam_p3_vs_p2_severe_max BDT</strong> in severe regimes) and suffers the most runs with unmet critical load (<strong>$p2_ens_pos / $n_sc</strong> vs $p3_ens_pos for P3 and $p1b_ens_pos for P1b).</p>
       </div>
     </div>
     <div class="caveat-box mt-3">
-      <strong>Cost vs. Reliability Honesty Note:</strong> On the 12 kWh base case, P3's <strong>+32.74 BDT</strong> mean objective deficit vs. P1b is <em>not</em> buying extra reliability — P1b had <strong>fewer</strong> runs with unmet critical load (<strong>2/135</strong>, <code>0.0006 kWh</code> vs <strong>12/135</strong>, <code>0.0080 kWh</code> for P3). P3's reliability advantage appears against untuned <code>P1</code> (18/135), deterministic <code>P2</code> (29/135), and in the small-battery <code>6 kWh</code> sweep.
+      <strong>Cost vs. Reliability Honesty Note:</strong> On the $batt_cap_kwh kWh base case, P3's <strong>$p3_vs_p1b_diff BDT</strong> mean objective deficit vs. P1b is <em>not</em> buying extra reliability — P1b had <strong>fewer</strong> runs with unmet critical load (<strong>$p1b_ens_pos/$n_sc</strong>, <code>$p1b_ens_mean kWh</code> vs <strong>$p3_ens_pos/$n_sc</strong>, <code>$p3_ens_mean kWh</code> for P3). P3's reliability advantage appears against untuned <code>P1</code> ($p1_ens_pos/$n_sc), deterministic <code>P2</code> ($p2_ens_pos/$n_sc), and in the small-battery <code>6 kWh</code> sweep.
     </div>
   </section>
 
@@ -345,7 +346,7 @@ python src/build_dashboard.py</pre>
       <div>$sensitivity_table_html</div>
     </div>
     <div class="caveat-box">
-      <strong>24 kWh Battery Sensitivity Qualification (Small Sample, Reversed at N = 54):</strong> At 24 kWh battery capacity, the original <code>N = 18</code> sweep showed <strong>$sens_24_val BDT</strong> — <strong>below the pre-registered 25 BDT practical threshold</strong> with no saved CI. <strong>Direction reversed and statistically significant at N = 54 in <a href="#addendum">v1.3 Exp C</a>:</strong> P1b led P3 by <strong>+32.91 BDT</strong> (95% CI <code>[+8.63, +61.42]</code> — refuted the N=18 flip, while the lower CI bound remains below 25 BDT).
+      <strong>24 kWh Battery Sensitivity Qualification (Small Sample, Reversed at N = $v13_exp_c_n):</strong> At 24 kWh battery capacity, the original <code>N = $sens_24_n</code> sweep showed <strong>$sens_24_val BDT</strong> — <strong>below the pre-registered 25 BDT practical threshold</strong> with no saved CI. <strong>Direction reversed and statistically significant at N = $v13_exp_c_n in <a href="#addendum">v1.3 Exp C</a>:</strong> P1b led P3 by <strong>$v13_exp_c_diff BDT</strong> (95% CI <code>[$v13_exp_c_ci_low, $v13_exp_c_ci_high]</code> — refuted the N=$sens_24_n flip, while the lower CI bound remains below 25 BDT).
     </div>
   </section>
 
@@ -368,6 +369,7 @@ python src/build_dashboard.py</pre>
   </section>
 
   $v13_addendum_html
+  $v15_research_html
 
   <!-- 7. Limits, Judge Q&A & Assumptions -->
   <section class="card card-lazy" id="assumptions">
@@ -393,7 +395,7 @@ python src/build_dashboard.py</pre>
     <details><summary>Is the outage data real?</summary><p>The national Bangladesh grid-stress context (PGCB, UCI ID 1175) is real observed data (92,650 hours from 2015–2025). The individual shop outage traces are synthetic scenarios conditioned on those stress levels and tested across low, medium, and high severity.</p></details>
     <details><summary>Why did you update the physics in v1.1?</summary><p>During our own self-audit of v1.0, we caught an unrealistic shortcut: zero idling fuel let smart planners leave the diesel generator running at 0 kW for 20+ hours to avoid restart fees. In v1.1 we added a real Willans-line idling burn ($gen_idle L/h), a binding $gen_min_on-hour minimum run time, and realistic LFP battery wear ($batt_deg BDT/kWh) — and published the honest new results even though the simple rule became harder to beat.</p></details>
     <details><summary>Is the comparison fair and original?</summary><p>GridForge does not claim to invent stochastic MPC. Its contribution is benchmarking rigor: identical physics simulator, identical causal <code>ForecastModel</code> for P2 and P3, identical $n_sc held-out scenarios, pre-registered thresholds, block-aware CIs, and mandatory failure-case reporting.</p></details>
-    <details><summary>Why are real-world savings still unverified?</summary><p>Because tariffs (13 BDT/kWh) and diesel price (105 BDT/L) are illustrative placeholders, site outages are synthetic, and resolution is hourly. Real-world validation requires collecting anonymized 15-minute meter and outage records from a volunteer shop in Bangladesh.</p></details>
+    <details><summary>Why are real-world savings still unverified?</summary><p>Because tariffs ($grid_tariff_bdt BDT/kWh) and diesel price ($diesel_price_bdt BDT/L) are illustrative placeholders, site outages are synthetic, and resolution is hourly. Real-world validation requires collecting anonymized 15-minute meter and outage records from a volunteer shop in Bangladesh.</p></details>
 
     <div class="controls mt-4">
       <span class="ctrl-label">Filter Model Parameters:</span>
@@ -420,6 +422,7 @@ python src/build_dashboard.py</pre>
   <a href="$github_url" target="_blank" rel="noopener">GitHub Repo</a> ·
   <a href="$report_url" target="_blank" rel="noopener">FINAL_REPORT.md</a> ·
   <a href="$addendum_report_url" target="_blank" rel="noopener">V1_3_ADDENDUM_REPORT.md</a> ·
+  <a href="$v15_report_url" target="_blank" rel="noopener">V1_5_RESEARCH_REPORT.md</a> ·
   <a href="$prereg_url" target="_blank" rel="noopener">PREREGISTRATION.md</a> ·
   <a href="$sources_url" target="_blank" rel="noopener">Price Sources</a> ·
   <a href="$uci_url" target="_blank" rel="noopener">PGCB Dataset</a>

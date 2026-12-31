@@ -9,7 +9,7 @@ Open-source Python simulation benchmark for backup-power scheduling (utility gri
 
 ![GridForge Benchmark Overview](site/og_card.png)
 
-## 10-Second Summary (`run_b160db1a`, frozen `v1.1` physics · `v1.4.2` release)
+## 10-Second Summary (`run_b160db1a`, frozen `v1.1` physics · `v1.5.0` release)
 - **`−189.21 BDT`** vs. Single-Forecast Planner (`P2`) — **Confirmed** (block-aware 95% CI `[-237.15, -130.96]`, Full CI ≥ 25 BDT).
 - **`+32.74 BDT`** vs. Tuned Threshold Rule (`P1b`) — **Honest null on mean** (`+32.74 BDT` total objective, block-aware CI `[+19.12, +45.79]`; `+25.20 BDT` adjusted operating cost, block-aware CI `[+11.41, +37.58]`; mean ≥ 25 BDT, CI straddles), despite `P3` winning `55.6%` of individual scenarios.
 - **`135` unseen scenarios · `0` solver failures** (drawn from `200` distinct days out of `338` eligible held-out PGCB 24h blocks, `2024-07-01` to `2025-06-17`).
@@ -21,6 +21,13 @@ Kept strictly separate from frozen `run_b160db1a` (`seed = 202699`). See [report
 - **Exp A (`N = 54`, `seed = 202703`, v1.1 prices):** Replicates frozen null (`P3_base − P1b = +38.65 BDT`, CI `[+14.19, +65.83]`); `P3_h24_cvar25 − P3_base = −2.06 BDT` (CI `[−21.08, +15.39]`, n.s.).
 - **Exp B (`N = 54`, cited Dec 2026 Bangladesh prices: `16.13 BDT/kWh` incl. 5% VAT + `135.00 BDT/L` diesel):** `P1b`'s lead **widens** (`P3_base − P1b = +45.22 BDT`, CI `[+18.29, +75.00]`).
 - **Exp C (`N = 54`, `seed = 202704`, `24 kWh` battery):** **Refutes** the `N = 18` apparent flip (`P3_base − P1b = +32.91 BDT`, CI `[+8.63, +61.42]`; `P3_h24_cvar25 − P1b = +63.07 BDT`, Full CI ≥ 25 BDT). **0 solver failures** across all 4 stages.
+
+## v1.5 Research & Modeling Cycle (Fresh Seeds `202801–202815`)
+See [reports/V1_5_RESEARCH_REPORT.md](reports/V1_5_RESEARCH_REPORT.md) and [docs/PREREGISTRATION_V1_5_RESEARCH.md](docs/PREREGISTRATION_V1_5_RESEARCH.md) — frozen `run_b160db1a` and `v1_3_exploratory` remain untouched (`0` core and `0` exact-recourse solver failures):
+- **Recourse Integrality Gap (Study 2):** Relaxing recourse binaries (`k ≥ 1`) added **`+32.19 BDT`** mean gap vs. exact-recourse MILP (`3.5×` faster) — explaining a major share of the frozen `P3 − P1b` deficit.
+- **Causal Tail-Guarded Hybrid `P3_hybrid` (Study 5, `SOC ≤ 0.30`):** Beat `P3_base` by **`−25.54 BDT`** (v1.1) and **`−34.59 BDT`** (Dec 2026) on fresh `N = 54` test sets, bringing the gap vs `P1b` down to `+5.45` / `+4.58 BDT` (CIs include `0`).
+- **5-Seed `P1b` Stability (Study 4):** `0.30` ranked #1 across `5 × 27 = 135` validation runs (`2,550.07 BDT`, `0.0000 kWh` crit ENS).
+- **Upgraded `N = 54` Sweeps, Archetypes & CAPEX (Studies 6–8):** `6 kWh` cut `P1b` crit ENS `0.0936 → 0.0004 kWh` (`−11.65 BDT`); `P1b` led `Pharmacy` (`+76.17`), `Restaurant` (`+44.66`), and `168h` (`+162.04`); illustrative Dec 2026 BESS+Diesel payback is `3.25 yr` (`+192k BDT` 10-yr NPV) at `3 h/day` outages.
 
 ## Architecture Overview
 ```mermaid
@@ -92,4 +99,4 @@ ruff check src tests
 - **Pre-Registration:** [docs/PREREGISTRATION.md](docs/PREREGISTRATION.md) · [v1.3 Addendum Pre-Registration](docs/PREREGISTRATION_V1_3_ADDENDUM.md)
 - **Hackathon Pitch & 3-Min Demo Script:** [docs/HACKATHON_PITCH.md](docs/HACKATHON_PITCH.md)
 - **Design System:** [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) · [Visual Styleguide](docs/styleguide.html) ("Quiet Precision" — tokens, components, do/don't)
-- **Citation:** See [CITATION.cff](CITATION.cff) · **License:** MIT (`LICENSE`)
+- **Citation:** See [CITATION.cff](CITATION.cff) · **License:** MIT (`LICENSE`) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Code of Conduct](CODE_OF_CONDUCT.md)

@@ -11,6 +11,7 @@ const REPO_ROOT = path.resolve(__dirname, "..", "..");
 const SITE_DIR = path.join(REPO_ROOT, "site");
 
 const vercelCfg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "vercel.json"), "utf8"));
+const claims = JSON.parse(fs.readFileSync(path.join(SITE_DIR, "assets", "claims.json"), "utf8"));
 const globalHeaders = Object.fromEntries(
   (vercelCfg.headers.find((h) => h.source === "/(.*)")?.headers || []).map((kv) => [kv.key, kv.value])
 );
@@ -127,11 +128,28 @@ async function main() {
       `Light mode axe violations: ${JSON.stringify(lightAxe.violations.map((v) => ({ id: v.id, nodes: v.nodes.length })))}`
     );
 
-    // 2. Compare mode + lightbox focus/Escape
+    // 2. Compare mode (keyboard Enter toggle + click preset) + keyboard SVG readout + lightbox focus/Escape
+    const cmpBtn = page.locator("#compareToggleBtn");
+    await cmpBtn.focus();
+    await page.keyboard.press("Enter");
+    assert.equal(await cmpBtn.getAttribute("aria-pressed"), "true", "Enter must toggle compare mode on");
+    await page.keyboard.press("Enter");
+    assert.equal(await cmpBtn.getAttribute("aria-pressed"), "false", "Enter must toggle compare mode off");
+
+    const singleSvg = page.locator("#timelineSvg");
+    await singleSvg.focus();
+    const readoutBefore = await page.locator("#chartLiveReadout").innerText();
+    await page.keyboard.press("ArrowRight");
+    const readoutAfter = await page.locator("#chartLiveReadout").innerText();
+    assert.ok(readoutAfter.length > 0 && readoutAfter !== readoutBefore, "ArrowRight on timeline SVG must update readout");
+
     await page.click("#openFailureBtn");
     await page.locator("#compareChartWrap").waitFor({ state: "visible" });
     const bannerText = await page.locator("#compareWinnerBanner").innerText();
-    assert.ok(bannerText.includes("+775.0 BDT"), `Unexpected winner banner: ${bannerText}`);
+    assert.ok(
+      bannerText.includes(claims.fail_banner_delta),
+      `Expected winner banner to include ${claims.fail_banner_delta}, got: ${bannerText}`
+    );
     assert.ok((await page.locator("#compareSvgLeft").evaluate((el) => el.innerHTML.length)) > 1000);
     assert.ok((await page.locator("#compareSvgRight").evaluate((el) => el.innerHTML.length)) > 1000);
 
@@ -141,6 +159,8 @@ async function main() {
     assert.equal(await page.evaluate(() => document.activeElement?.id), "lightboxCloseBtn");
     await page.keyboard.press("Escape");
     assert.equal(await page.getAttribute("#lightbox", "aria-hidden"), "true");
+    const restoredToZoom = await firstZoom.evaluate((el) => el === document.activeElement);
+    assert.ok(restoredToZoom, "Closing lightbox with Escape must restore focus to triggering button");
 
     // 3. Dark Mode + axe + reload persistence
     await page.click("#themeBtn");
@@ -174,6 +194,12 @@ async function main() {
       `Mobile axe violations: ${JSON.stringify(mobileAxe.violations.map((v) => ({ id: v.id, nodes: v.nodes.length })))}`
     );
 
+    // 4b. Ultra-narrow 320x568 viewport overflow check
+    await page.setViewportSize({ width: 320, height: 568 });
+    await settleFrames(page);
+    const tinyOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    assert.ok(tinyOverflow <= 1, `320px horizontal overflow: ${tinyOverflow}px`);
+
     assert.deepEqual(consoleErrors, [], `Console errors: ${consoleErrors.join(" | ")}`);
     assert.deepEqual(pageErrors, [], `Page errors: ${pageErrors.join(" | ")}`);
     assert.deepEqual(failedReqs, [], `Failed HTTP requests: ${failedReqs.join(" | ")}`);
@@ -201,7 +227,7 @@ async function main() {
     await offPage.close();
 
     console.log(
-      "BROWSER AUDIT PASSED: light/dark/mobile axe=0, 1440/390 overflow=0, compare, lightbox, theme persist, file:// offline (0 external reqs)."
+      "BROWSER AUDIT PASSED: light/dark/mobile axe=0, 1440/390/320 overflow=0, keyboard, compare, lightbox, theme persist, file:// offline (0 external reqs)."
     );
   } finally {
     await browser.close();

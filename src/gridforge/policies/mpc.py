@@ -526,3 +526,99 @@ def run_p3_stochastic_mpc(
         fallback_steps=fallback_steps,
     )
     return ep, diag
+
+
+def run_p3_hybrid_mpc(
+    scenario: Scenario,
+    forecast_model: ForecastModel,
+    params: SimParams,
+    cfg: MPCConfig,
+    *,
+    high_stress_fallback: bool = True,
+    soc_guard_fraction: float = 0.35,
+) -> tuple[EpisodeResult, MPCRunDiagnostics]:
+    """Run strictly causal tail-guarded Hybrid MPC (P3 + P1b guard).
+
+    Uses ONLY current-step observable state (`exog.stress_regime`, `state.soc_kwh`):
+    whenever grid stress is severe (`stress_regime >= 2`) or battery SOC is at/below
+    `soc_guard_fraction`, execute the `P1b` rule directly to prevent excessive
+    generator restart cycling under unexpected tail outages; otherwise solve P3 MPC.
+    """
+    state = initial_state(params)
+    _, fallback_fn = make_p1b_tuned(cfg.fallback_p1b_threshold)
+    records = []
+    solve_times: list[float] = []
+    solver_failures = 0
+    fallback_steps = 0
+
+    for t in range(scenario.hours):
+        exog = ExogenousStep(
+            t=t,
+            hour_of_day=int(scenario.hour_of_day[t]),
+            critical_load_kw=float(scenario.critical_load_kw[t]),
+            noncritical_load_kw=float(scenario.noncritical_load_kw[t]),
+            grid_available=bool(scenario.grid_available[t]),
+            stress_regime=int(scenario.stress_regime[t]),
+            stress_score=float(scenario.stress_score[t]),
+        )
+        soc_frac = state.soc_kwh / params.batt_capacity_kwh
+        guard_triggered = (high_stress_fallback and exog.stress_regime >= 2) or (
+            soc_frac <= soc_guard_fraction
+        )
+        if guard_triggered:
+            fallback_steps += 1
+            action = fallback_fn(state, exog, params)
+            solve_times.append(0.0)
+        else:
+            rem_h = min(cfg.horizon_hours, scenario.hours - t)
+            step_rng = np.random.default_rng(cfg.policy_seed + t * 7919)
+            crit_s, nc_s, grid_s = forecast_model.sample_scenarios(
+                current_hour_of_day=exog.hour_of_day,
+                current_crit_kw=exog.critical_load_kw,
+                current_nc_kw=exog.noncritical_load_kw,
+                current_grid_up=exog.grid_available,
+                current_stress_regime=exog.stress_regime,
+                horizon=rem_h,
+                n_scenarios=cfg.n_scenarios,
+                rng=step_rng,
+            )
+            term_val = cfg.terminal_soc_value_bdt_per_kwh if (t + rem_h < scenario.hours) else None
+            ok, action_opt, elapsed = solve_stochastic_milp_step(
+                init_state=state,
+                crit_scenarios=crit_s,
+                nc_scenarios=nc_s,
+                grid_scenarios=grid_s,
+                params=params,
+                cvar_weight=cfg.cvar_weight,
+                cvar_alpha=cfg.cvar_alpha,
+                terminal_soc_value_bdt_per_kwh=term_val,
+                relax_recourse_binaries=cfg.relax_recourse_binaries,
+                time_limit_seconds=cfg.time_limit_seconds,
+            )
+            solve_times.append(elapsed)
+            if not ok or action_opt is None:
+                solver_failures += 1
+                fallback_steps += 1
+                action = fallback_fn(state, exog, params)
+            else:
+                action = action_opt
+
+        state, rec = step(state, action, exog, params)
+        records.append(rec)
+
+    ep = summarize_episode(
+        scenario_id=scenario.scenario_id,
+        policy_name=cfg.name,
+        records=records,
+        final_state=state,
+        params=params,
+        solver_failures=solver_failures,
+        fallback_steps=fallback_steps,
+    )
+    diag = MPCRunDiagnostics(
+        mean_solve_ms=float(np.mean(solve_times) * 1000.0) if solve_times else 0.0,
+        max_solve_ms=float(np.max(solve_times) * 1000.0) if solve_times else 0.0,
+        solver_failures=solver_failures,
+        fallback_steps=fallback_steps,
+    )
+    return ep, diag
