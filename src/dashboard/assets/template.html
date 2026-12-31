@@ -46,8 +46,8 @@ $css_tag
     <a href="#benchmark">Results</a>
     <a href="#sensitivity">Sensitivity</a>
     <a href="#failure">Failure</a>
-    <a href="#addendum">v1.3</a>
-    <a href="#v15">v1.5</a>
+    <a href="#addendum">Follow-Up</a>
+    <a href="#v15">Hybrid &amp; Payback</a>
   </div>
   <div class="top-actions">
     <a class="btn-link" href="$github_url" target="_blank" rel="noopener">GitHub</a>
@@ -101,7 +101,7 @@ $css_tag
       </div>
 
       <details class="prov-details">
-        <summary>Run Provenance &amp; Data Sampling Details (<code>$run_id</code> · $distinct_blocks / 338 held-out days)</summary>
+        <summary>Technical Provenance &amp; Data Sampling ($distinct_blocks / 338 held-out days)</summary>
         <div class="meta-pills">
           <span class="meta-pill">Run: $run_id</span>
           <span class="meta-pill">Commit: $git_commit</span>
@@ -199,7 +199,7 @@ $css_tag
     <div class="sec-head">
       <div>
         <h2>Which Strategy Should a Shop Actually Pick?</h2>
-        <p class="sec-desc">Actionable guidance derived strictly from saved <code>$run_id</code> per-family and sensitivity results (synthetic scenarios — validate locally before real deployment).</p>
+        <p class="sec-desc">Actionable guidance derived from the $n_sc-scenario benchmark and sensitivity sweeps (synthetic scenarios — validate locally before real deployment).</p>
       </div>
       <span class="ev-tag">Decision Guide</span>
     </div>
@@ -217,7 +217,7 @@ $css_tag
       <div class="guide-card pick-p3">
         <div class="guide-pick val-good">Reliability Advantage for P3</div>
         <h3>Undersized Battery (6 kWh Sweep, N=$sens_24_n)</h3>
-        <p>When storage is tight, P3 cuts P1b's unmet critical energy by <strong>$sens_6kwh_ens_cut_pct%</strong> (<code>$sens_6kwh_p1b_ens → $sens_6kwh_p3_ens kWh</code>) at near-identical objective (<code>$sens_6kwh_obj_diff BDT</code>). At 24 kWh, the small N=$sens_24_n hint ($sens_24_val BDT) reversed and became statistically significant at N=$v13_exp_c_n in <a href="#addendum">v1.3 Exp C</a>: P1b led by <strong>$v13_exp_c_diff BDT</strong> (95% CI <code>[$v13_exp_c_ci_low, $v13_exp_c_ci_high]</code>; lower bound below the 25 BDT practical bar).</p>
+        <p>When storage is tight, P3 cuts P1b's unmet critical energy by <strong>$sens_6kwh_ens_cut_pct%</strong> (<code>$sens_6kwh_p1b_ens → $sens_6kwh_p3_ens kWh</code>) at near-identical objective (<code>$sens_6kwh_obj_diff BDT</code>). At 24 kWh, the small N=$sens_24_n hint ($sens_24_val BDT) reversed and became statistically significant in the <a href="#addendum">N=$v13_exp_c_n 24 kWh follow-up</a>: P1b led by <strong>$v13_exp_c_diff BDT</strong> (95% CI <code>[$v13_exp_c_ci_low, $v13_exp_c_ci_high]</code>; lower bound below the 25 BDT practical bar).</p>
       </div>
       <div class="guide-card pick-avoid">
         <div class="guide-pick val-bad">Avoid Deploying</div>
@@ -278,7 +278,8 @@ $css_tag
     $summary_table_html
 
     <details class="repro-box">
-      <summary>Reproduce This Result (Frozen Run <code>$run_id</code> · Commit <code>$git_commit</code>)</summary>
+      <summary>Reproduce This Result (Commands, Run ID &amp; Artifacts)</summary>
+      <p class="kpi-sub mt-2">Frozen primary run <code>$run_id</code> · Commit <code>$git_commit</code> · Config SHA-256 <code>$config_sha_prefix…</code></p>
       <pre>pip install -e ".[dev]"
 python src/download_pgcb.py
 python src/audit_pgcb.py
@@ -346,7 +347,7 @@ python src/build_dashboard.py</pre>
       <div>$sensitivity_table_html</div>
     </div>
     <div class="caveat-box">
-      <strong>24 kWh Battery Sensitivity Qualification (Small Sample, Reversed at N = $v13_exp_c_n):</strong> At 24 kWh battery capacity, the original <code>N = $sens_24_n</code> sweep showed <strong>$sens_24_val BDT</strong> — <strong>below the pre-registered 25 BDT practical threshold</strong> with no saved CI. <strong>Direction reversed and statistically significant at N = $v13_exp_c_n in <a href="#addendum">v1.3 Exp C</a>:</strong> P1b led P3 by <strong>$v13_exp_c_diff BDT</strong> (95% CI <code>[$v13_exp_c_ci_low, $v13_exp_c_ci_high]</code> — refuted the N=$sens_24_n flip, while the lower CI bound remains below 25 BDT).
+      <strong>24 kWh Battery Sensitivity Qualification (Small Sample, Reversed at N = $v13_exp_c_n):</strong> At 24 kWh battery capacity, the original <code>N = $sens_24_n</code> sweep showed <strong>$sens_24_val BDT</strong> — <strong>below the pre-registered 25 BDT practical threshold</strong> with no saved CI. <strong>Direction reversed and statistically significant in the <a href="#addendum">N = $v13_exp_c_n 24 kWh follow-up</a>:</strong> P1b led P3 by <strong>$v13_exp_c_diff BDT</strong> (95% CI <code>[$v13_exp_c_ci_low, $v13_exp_c_ci_high]</code> — refuted the N=$sens_24_n flip, while the lower CI bound remains below 25 BDT).
     </div>
   </section>
 
@@ -393,7 +394,7 @@ python src/build_dashboard.py</pre>
 
     <h3 class="subhead-sm">Quick Answers for Judges &amp; Reviewers</h3>
     <details><summary>Is the outage data real?</summary><p>The national Bangladesh grid-stress context (PGCB, UCI ID 1175) is real observed data (92,650 hours from 2015–2025). The individual shop outage traces are synthetic scenarios conditioned on those stress levels and tested across low, medium, and high severity.</p></details>
-    <details><summary>Why did you update the physics in v1.1?</summary><p>During our own self-audit of v1.0, we caught an unrealistic shortcut: zero idling fuel let smart planners leave the diesel generator running at 0 kW for 20+ hours to avoid restart fees. In v1.1 we added a real Willans-line idling burn ($gen_idle L/h), a binding $gen_min_on-hour minimum run time, and realistic LFP battery wear ($batt_deg BDT/kWh) — and published the honest new results even though the simple rule became harder to beat.</p></details>
+    <details><summary>How did you catch and fix unrealistic generator idling?</summary><p>During our own self-audit of the initial v1.0 model, we caught an unrealistic shortcut: zero idling fuel let smart planners leave the diesel generator running at 0 kW for 20+ hours to avoid restart fees. In v1.1 we added a real Willans-line idling burn ($gen_idle L/h), a binding $gen_min_on-hour minimum run time, and realistic LFP battery wear ($batt_deg BDT/kWh) — and published the honest new results even though the simple rule became harder to beat.</p></details>
     <details><summary>Is the comparison fair and original?</summary><p>GridForge does not claim to invent stochastic MPC. Its contribution is benchmarking rigor: identical physics simulator, identical causal <code>ForecastModel</code> for P2 and P3, identical $n_sc held-out scenarios, pre-registered thresholds, block-aware CIs, and mandatory failure-case reporting.</p></details>
     <details><summary>Why are real-world savings still unverified?</summary><p>Because tariffs ($grid_tariff_bdt BDT/kWh) and diesel price ($diesel_price_bdt BDT/L) are illustrative placeholders, site outages are synthetic, and resolution is hourly. Real-world validation requires collecting anonymized 15-minute meter and outage records from a volunteer shop in Bangladesh.</p></details>
 

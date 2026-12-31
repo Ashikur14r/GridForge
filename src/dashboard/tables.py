@@ -676,19 +676,19 @@ def build_v1_3_addendum_html(
         )
 
     paired_table = (
-        "<table><caption class='sr-only'>Fresh-seed v1.3 exploratory paired comparisons</caption>"
+        "<table><caption class='sr-only'>Fresh-seed follow-up paired comparisons</caption>"
         "<thead><tr>"
-        "<th scope='col'>Experiment</th><th scope='col'>Comparison (A − B)</th>"
+        "<th scope='col'>Scenario Test</th><th scope='col'>Comparison (A − B)</th>"
         "<th scope='col'>Mean Diff (BDT)</th><th scope='col'>95% CI</th>"
         "<th scope='col'>A Won (%)</th><th scope='col'>25 BDT Threshold</th>"
         "</tr></thead><tbody>"
-        + _pair_obj_rows(pa, "Exp A · v1.1 Prices (13 BDT, 105 BDT/L)")
-        + _pair_obj_rows(pb, "Exp B · Cited Dec 2026 (16.13 BDT, 135 BDT/L)")
-        + _pair_obj_rows(pc, "Exp C · 24 kWh Battery (N = 54)")
+        + _pair_obj_rows(pa, "Baseline Prices (13 BDT/kWh, 105 BDT/L)")
+        + _pair_obj_rows(pb, "Real Dec 2026 Prices (16.13 BDT/kWh, 135 BDT/L)")
+        + _pair_obj_rows(pc, "24 kWh Battery Check (N = 54)")
         + "</tbody></table>"
     )
     val_table = (
-        "<table><caption class='sr-only'>Stage 1 validation tuning summary</caption>"
+        "<table><caption class='sr-only'>Validation tuning summary</caption>"
         "<thead><tr>"
         "<th scope='col'>Candidate Policy</th><th scope='col'>Mean Total Obj. (BDT)</th>"
         "<th scope='col'>P95 (BDT)</th><th scope='col'>Crit. ENS (kWh)</th>"
@@ -700,30 +700,31 @@ def build_v1_3_addendum_html(
   <section class="card card-lazy" id="addendum">
     <div class="sec-head">
       <div>
-        <h2>v1.3 Exploratory Addendum: CVaR/24h Lookahead, Cited Dec 2026 Prices &amp; Larger 24 kWh Sweep</h2>
-        <p class="sec-desc">Pre-registered before execution (commit <code>{html.escape(str(vmeta["prereg_git_commit"]))}</code>) using <strong>fresh seeds</strong> (<code>202703</code> / <code>202704</code>) — keeping frozen primary run <code>run_b160db1a</code> (<code>seed 202699</code>) 100% untouched. Total solver failures across all 4 stages: <strong>{int(vmeta["total_solver_failures"])}</strong>.</p>
+        <h2>Real Dec 2026 Prices, Longer Lookahead &amp; 24 kWh Follow-Up</h2>
+        <p class="sec-desc">Independent follow-up tests run on fresh scenarios so the primary 135-scenario benchmark stays untouched. Solver failures across all 4 stages: <strong>{int(vmeta["total_solver_failures"])}</strong>.</p>
       </div>
-      <span class="ev-tag">simulation_result · fresh seed</span>
+      <span class="ev-tag">simulation_result · follow-up</span>
     </div>
     <div class="banner mb-3">
-      <strong>Three Honest Takeaways from v1.3:</strong>
+      <strong>Three Takeaways from the Follow-Up Tests:</strong>
       (1) Doubling lookahead + adding risk aversion (<code>P3_h24_cvar25</code>) did <strong>not</strong> close the gap against <code>P1b</code> (<code>−2.06 BDT</code> vs <code>P3_base</code>, 95% CI <code>[−21.08, +15.39]</code>).
       (2) Under <strong>cited Dec 2026 Bangladesh prices</strong> (<code>16.13 BDT/kWh</code> incl. 5% VAT + <code>135.00 BDT/L</code> diesel), <code>P1b</code>'s lead <strong>widened</strong> to <code>+45.22 BDT</code>.
       (3) At <strong>3× larger sample (<code>N = 54</code>) for <code>24 kWh</code> battery</strong>, the direction reversed and became statistically significant in <code>P1b</code>'s favor: <code>P3_base − P1b = +32.91 BDT</code> (95% CI <code>[+8.63, +61.42]</code>; lower bound remains below the 25 BDT practical bar).
     </div>
     <figure class="mb-4">
-      <button type="button" class="fig-zoom" data-action="zoom" aria-label="Zoom chart: v1.3 Exploratory Addendum 3-Panel Summary">
-        <img src="{fig11_src}" alt="v1.3 Exploratory Addendum 3-Panel Summary" width="{w}" height="{h}" loading="lazy" decoding="async" />
+      <button type="button" class="fig-zoom" data-action="zoom" aria-label="Zoom chart: Follow-Up Tests 3-Panel Summary">
+        <img src="{fig11_src}" alt="Follow-Up Tests 3-Panel Summary" width="{w}" height="{h}" loading="lazy" decoding="async" />
       </button>
-      <figcaption>Panel A: Validation tuning (N=27). Panel B: Fresh-seed tests under v1.1 vs. cited Dec 2026 Bangladesh prices (N=54). Panel C: Larger 24 kWh sweep with 95% CIs (N=54). Click to zoom. <span class="fig-ev">simulation_result</span></figcaption>
+      <figcaption>Panel A: Validation tuning (N=27). Panel B: Fresh tests under baseline vs. real Dec 2026 Bangladesh prices (N=54). Panel C: Larger 24 kWh sweep with 95% CIs (N=54). Click to zoom. <span class="fig-ev">simulation_result</span></figcaption>
     </figure>
 
-    <h3 class="subhead-sm">Fresh-Seed Paired Comparisons (Total Objective, N = 54 Each, 2,000 Bootstrap Resamples)</h3>
-    {_wrap_table(paired_table, "Fresh-seed v1.3 exploratory paired comparisons")}
+    <h3 class="subhead-sm">Fresh-Scenario Paired Comparisons (Total Objective, N = 54 Each, 2,000 Bootstrap Resamples)</h3>
+    {_wrap_table(paired_table, "Fresh-seed follow-up paired comparisons")}
 
     <details class="repro-box mt-3">
-      <summary>Stage 1 Validation Tuning Table (<code>val</code> split, N = 27, seed 202701)</summary>
-      <div class="mt-2">{_wrap_table(val_table, "Stage 1 validation tuning summary")}</div>
+      <summary>Validation Tuning Table &amp; Technical Provenance</summary>
+      <p class="kpi-sub mt-2">Pre-registered at commit <code>{html.escape(str(vmeta["prereg_git_commit"]))}</code> · fresh seeds <code>202701</code> (val, N=27), <code>202703</code> (prices, N=54), <code>202704</code> (24 kWh, N=54) · frozen <code>run_b160db1a</code> untouched.</p>
+      <div class="mt-2">{_wrap_table(val_table, "Validation tuning summary")}</div>
     </details>
     <p class="kpi-sub mt-2">
       <strong>References:</strong>
@@ -768,7 +769,7 @@ def build_v1_5_research_html(
         ci_txt = f"[{float(r['ci_low_95']):+.2f}, {float(r['ci_high_95']):+.2f}]"
         comb_rows.append(
             "<tr>"
-            f"<td><strong>Study 5 · {html.escape(str(r['price_regime']))}</strong></td>"
+            f"<td><strong>Hybrid Controller · {html.escape(str(r['price_regime']))} Prices</strong></td>"
             f"<td>{html.escape(str(r['policy_a']))} − P1b</td>"
             f"<td class='num'>{int(r['n_scenarios'])}</td>"
             f"<td class='num {tone}'><strong>{md:+.2f}</strong></td>"
@@ -782,7 +783,7 @@ def build_v1_5_research_html(
         ci_txt = f"[{float(r['ci_low_95']):+.2f}, {float(r['ci_high_95']):+.2f}]"
         comb_rows.append(
             "<tr>"
-            f"<td><strong>Study 6 · {html.escape(str(r['case_label']))}</strong></td>"
+            f"<td><strong>54-Run Sweep · {html.escape(str(r['case_label']))}</strong></td>"
             "<td>P3_base − P1b</td>"
             f"<td class='num'>{int(r['n_scenarios'])}</td>"
             f"<td class='num {tone}'><strong>{md:+.2f}</strong></td>"
@@ -796,7 +797,7 @@ def build_v1_5_research_html(
         ci_txt = f"[{float(r['ci_low_95']):+.2f}, {float(r['ci_high_95']):+.2f}]"
         comb_rows.append(
             "<tr>"
-            f"<td><strong>Study 7 · {html.escape(str(r['case_label']))}</strong></td>"
+            f"<td><strong>Generalization · {html.escape(str(r['case_label']))}</strong></td>"
             "<td>P3_base − P1b</td>"
             f"<td class='num'>{int(r['n_scenarios'])}</td>"
             f"<td class='num {tone}'><strong>{md:+.2f}</strong></td>"
@@ -840,21 +841,22 @@ def build_v1_5_research_html(
   <section class="card card-lazy" id="v15">
     <div class="sec-head">
       <div>
-        <h2>v1.5 Research Cycle: Tail-Guarded Hybrid, Diagnostics, Archetypes &amp; Payback</h2>
-        <p class="sec-desc">Eight pre-registered studies using fresh seeds (<code>202801–202815</code>) — frozen <code>run_b160db1a</code> untouched. Core solver failures: <strong>{int(meta["core_solver_failures"])}</strong> · Integrality gap (Study 2): <strong>{s2_gap:+.2f} BDT</strong> ({s2_ratio:.1f}× faster).</p>
+        <h2>Hybrid Controller, Other Shop Types &amp; Hardware Payback</h2>
+        <p class="sec-desc">Extended tests on fresh scenarios: tail-guarded hybrid dispatch, alternative shop profiles, 24h vs. 7-day horizons, solver gap diagnostics (<strong>{s2_gap:+.2f} BDT</strong>, {s2_ratio:.1f}× faster), and 10-year hardware payback. Core solver failures: <strong>{int(meta["core_solver_failures"])}</strong>.</p>
       </div>
-      <span class="ev-tag">simulation_result · v1.5</span>
+      <span class="ev-tag">simulation_result · extended</span>
     </div>
     <figure class="mb-4">
-      <button type="button" class="fig-zoom" data-action="zoom" aria-label="Zoom chart: v1.5 Research Summary 4-Panel Figure">
-        <img src="{fig12_src}" alt="v1.5 Research Summary 4-Panel Figure" width="{w}" height="{h}" loading="lazy" decoding="async" />
+      <button type="button" class="fig-zoom" data-action="zoom" aria-label="Zoom chart: Extended Research Summary 4-Panel Figure">
+        <img src="{fig12_src}" alt="Extended Research Summary 4-Panel Figure" width="{w}" height="{h}" loading="lazy" decoding="async" />
       </button>
-      <figcaption>Panel A: Terminal SOC value-to-go sweep. Panel B: 5-seed P1b threshold stability. Panel C: Hybrid MPC &amp; N=54 sweeps with 95% CIs. Panel D: Illustrative 10-yr BESS+Diesel NPV (Dec 2026 prices). <span class="fig-ev">simulation_result</span></figcaption>
+      <figcaption>Panel A: Terminal SOC value-to-go sweep. Panel B: 5-seed P1b threshold stability. Panel C: Hybrid controller &amp; 54-run sweeps with 95% CIs. Panel D: Illustrative 10-yr BESS+Diesel NPV (Dec 2026 prices). <span class="fig-ev">simulation_result</span></figcaption>
     </figure>
-    <h3 class="subhead-sm">Paired Comparisons: Hybrid Policy, Upgraded N = 54 Sweeps, Archetypes &amp; Horizons</h3>
-    {_wrap_table(main_tbl, "v1.5 research studies paired comparisons")}
+    <h3 class="subhead-sm">Paired Comparisons: Hybrid Controller, 54-Run Sweeps, Shop Profiles &amp; Horizons</h3>
+    {_wrap_table(main_tbl, "Extended research paired comparisons")}
     <details class="repro-box mt-3">
-      <summary>Study 8 — Illustrative 10-Year CAPEX, Payback &amp; NPV Screening (<code>engineering_assumption</code>)</summary>
+      <summary>Hardware CAPEX, Simple Payback &amp; 10-Year NPV Screening (<code>engineering_assumption</code>)</summary>
+      <p class="kpi-sub mt-2">Pre-registered v1.5 research suite · fresh seeds <code>202801–202815</code> · frozen <code>run_b160db1a</code> untouched.</p>
       <div class="mt-2">{_wrap_table(capex_tbl, "Illustrative 10-year CAPEX payback and NPV screening")}</div>
     </details>
     <p class="kpi-sub mt-2">
