@@ -58,22 +58,54 @@ def main() -> None:
         blks = extract_contiguous_blocks(stress_df, split=sp, block_length_hours=block_len)
         blocks_by_split[sp] = blks
         reg_counts = {r: sum(1 for b in blks if b.dominant_regime == r) for r in (0, 1, 2)}
-        print(f"  Split {sp:5s}: {len(blks):3d} contiguous {block_len}h blocks; dominant regimes={reg_counts}")
+        print(
+            f"  Split {sp:5s}: {len(blks):3d} contiguous {block_len}h blocks; dominant regimes={reg_counts}"
+        )
 
     FIGURES_DIR.mkdir(parents=True, exist_ok=True)
 
     # Plot 2: Stress feature & chronological splits over 2022-2025
     study = stress_df[stress_df["split"] != "pre_study"].copy()
-    daily_stress = study.set_index("datetime")[["stress_score", "shedding_ratio"]].resample("D").mean()
+    daily_stress = (
+        study.set_index("datetime")[["stress_score", "shedding_ratio"]].resample("D").mean()
+    )
 
     fig, ax = plt.subplots(figsize=(13, 4.5))
-    ax.plot(daily_stress.index, daily_stress["stress_score"], color="navy", lw=0.9, label="Daily mean stress score")
-    ax.axhline(params.moderate_threshold, color="orange", ls="--", lw=1.0, label=f"Moderate cutoff ({params.moderate_threshold:.2f}, train-fitted)")
-    ax.axhline(params.high_threshold, color="crimson", ls="--", lw=1.0, label=f"High cutoff ({params.high_threshold:.2f}, train-fitted)")
-    ax.axvline(np.datetime64(val_start), color="black", ls=":", lw=1.2, label=f"Val start ({val_start})")
-    ax.axvline(np.datetime64(test_start), color="darkgreen", ls=":", lw=1.2, label=f"Test start ({test_start})")
+    ax.plot(
+        daily_stress.index,
+        daily_stress["stress_score"],
+        color="navy",
+        lw=0.9,
+        label="Daily mean stress score",
+    )
+    ax.axhline(
+        params.moderate_threshold,
+        color="orange",
+        ls="--",
+        lw=1.0,
+        label=f"Moderate cutoff ({params.moderate_threshold:.2f}, train-fitted)",
+    )
+    ax.axhline(
+        params.high_threshold,
+        color="crimson",
+        ls="--",
+        lw=1.0,
+        label=f"High cutoff ({params.high_threshold:.2f}, train-fitted)",
+    )
+    ax.axvline(
+        np.datetime64(val_start), color="black", ls=":", lw=1.2, label=f"Val start ({val_start})"
+    )
+    ax.axvline(
+        np.datetime64(test_start),
+        color="darkgreen",
+        ls=":",
+        lw=1.2,
+        label=f"Test start ({test_start})",
+    )
     ax.set_ylabel("Derived Stress Score")
-    ax.set_title("PGCB National Grid-Stress Feature & Chronological Splits [Evidence: Derived Feature]")
+    ax.set_title(
+        "PGCB National Grid-Stress Feature & Chronological Splits [Evidence: Derived Feature]"
+    )
     ax.legend(loc="upper right", fontsize=8, ncol=2)
     ax.grid(True, alpha=0.3)
     fig.tight_layout()
@@ -96,12 +128,30 @@ def main() -> None:
             stress_cfg=stress_cfg,
         )
         t_arr = np.arange(sc.hours)
-        ax.step(t_arr, sc.grid_available.astype(int), where="post", color="teal", lw=1.5, label="Grid UP (1) / DOWN (0)")
-        ax.fill_between(t_arr, 0, 1, where=~sc.grid_available, step="post", color="crimson", alpha=0.25, label="Synthetic outage")
+        ax.step(
+            t_arr,
+            sc.grid_available.astype(int),
+            where="post",
+            color="teal",
+            lw=1.5,
+            label="Grid UP (1) / DOWN (0)",
+        )
+        ax.fill_between(
+            t_arr,
+            0,
+            1,
+            where=~sc.grid_available,
+            step="post",
+            color="crimson",
+            alpha=0.25,
+            label="Synthetic outage",
+        )
         ax.set_ylim(-0.1, 1.2)
         ax.set_yticks([0, 1])
         ax.set_yticklabels(["DOWN", "UP"])
-        ax.set_title(f"Family: {fam} | Outage hours: {int((~sc.grid_available).sum())}/72h | Seed: {sc.seed}")
+        ax.set_title(
+            f"Family: {fam} | Outage hours: {int((~sc.grid_available).sum())}/72h | Seed: {sc.seed}"
+        )
         ax.grid(True, axis="x", alpha=0.3)
     axes[-1].set_xlabel("Episode Hour (t)")
     fig.suptitle(
@@ -125,7 +175,15 @@ def main() -> None:
     )
     t_arr = np.arange(sc_dem.hours)
     fig, ax = plt.subplots(figsize=(12, 4.2))
-    ax.fill_between(t_arr, 0, sc_dem.critical_load_kw, step="post", color="darkorange", alpha=0.75, label="Critical load (kW)")
+    ax.fill_between(
+        t_arr,
+        0,
+        sc_dem.critical_load_kw,
+        step="post",
+        color="darkorange",
+        alpha=0.75,
+        label="Critical load (kW)",
+    )
     ax.fill_between(
         t_arr,
         sc_dem.critical_load_kw,
@@ -135,7 +193,9 @@ def main() -> None:
         alpha=0.65,
         label="Non-critical load (kW)",
     )
-    ax.step(t_arr, sc_dem.total_load_kw, where="post", color="black", lw=1.0, label="Total load (kW)")
+    ax.step(
+        t_arr, sc_dem.total_load_kw, where="post", color="black", lw=1.0, label="Total load (kW)"
+    )
     ax.set_xlabel("Episode Hour (t)")
     ax.set_ylabel("Power (kW)")
     ax.set_title(

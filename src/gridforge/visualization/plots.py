@@ -36,7 +36,16 @@ def plot_dispatch_timeline(
         unserved = np.array(pdata["unserved_crit_kwh"]) + np.array(pdata["unserved_nc_kwh"])
 
         # Shade synthetic grid outages
-        ax.fill_between(t, 0, 10, where=~grid_up, step="post", color="crimson", alpha=0.14, label="Synthetic outage")
+        ax.fill_between(
+            t,
+            0,
+            10,
+            where=~grid_up,
+            step="post",
+            color="crimson",
+            alpha=0.14,
+            label="Synthetic outage",
+        )
         ax.step(t, grid_kw, where="post", color="steelblue", lw=1.2, label="Grid import (kW)")
         ax.step(t, gen_kw, where="post", color="darkorange", lw=1.4, label="Diesel gen (kW)")
         if np.any(unserved > 1e-6):
@@ -159,9 +168,7 @@ def plot_regret_distributions(df: pd.DataFrame, out_path: Path) -> None:
     ax.boxplot(data_reg, tick_labels=order, showmeans=True)
     ax.axhline(0.0, color="black", ls="--", lw=1.0, label="Oracle lower bound (0 regret)")
     ax.set_ylabel("Total Objective Regret vs. P4 Oracle (BDT / 72h)")
-    ax.set_title(
-        "Policy Regret Distributions on Held-Out Test Set [Evidence: Simulation Result]"
-    )
+    ax.set_title("Policy Regret Distributions on Held-Out Test Set [Evidence: Simulation Result]")
     ax.tick_params(axis="x", rotation=20)
     ax.grid(True, axis="y", alpha=0.3)
     ax.legend(loc="upper right", fontsize=9)
@@ -187,7 +194,9 @@ def plot_sensitivity_tornado(
     ax.axvline(0.0, color="black", lw=1.0)
     ax.set_yticks(y)
     ax.set_yticklabels(labels, fontsize=9)
-    ax.set_xlabel(f"Mean Objective Advantage of P3 over {baseline_name} (BDT / 72h; positive = P3 better)")
+    ax.set_xlabel(
+        f"Mean Objective Advantage of P3 over {baseline_name} (BDT / 72h; positive = P3 better)"
+    )
     ax.set_title(
         f"Sensitivity Sweep: P3_stoch_mpc Advantage vs. {baseline_name} [Evidence: Simulation Result]"
     )

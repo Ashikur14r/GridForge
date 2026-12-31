@@ -1,4 +1,4 @@
-# GridForge — Held-Out Evaluation Report (v1.1.0, Updated Documentation v1.2)
+# GridForge — Held-Out Evaluation Report (v1.1.0, Updated Documentation v1.3)
 
 **Run ID:** `run_b160db1a` *(first 8 hex characters of the frozen YAML config SHA-256 hash)*  
 **Config SHA-256:** `b160db1a998e7d1d2c4a35a5623e22146812cb90abb50927657df9ba8072cee4` | **Git Commit:** `f8ab08d` *(exact code snapshot that produced the saved CSVs)*  

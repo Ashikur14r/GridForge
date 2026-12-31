@@ -152,9 +152,7 @@ def block_aware_paired_bootstrap_diff(
     blk_ci_high = float(np.quantile(blk_boot_means, 0.975))
     blk_excludes_zero = bool((blk_ci_low > 0.0) or (blk_ci_high < 0.0))
     mean_diff = float(np.mean(diffs))
-    exceeds_practical = bool(
-        practical_threshold > 0.0 and abs(mean_diff) >= practical_threshold
-    )
+    exceeds_practical = bool(practical_threshold > 0.0 and abs(mean_diff) >= practical_threshold)
 
     return BlockAwareBootstrapResult(
         policy_a=policy_a,

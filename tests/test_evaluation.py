@@ -20,7 +20,11 @@ def _sample_results_df() -> pd.DataFrame:
         p1b_obj = oracle_obj + 100.0
         # P3 beats P1b on 19 scenarios, loses on scenario 19 by +45 BDT
         p3_obj = (oracle_obj + 25.0) if i < 19 else (p1b_obj + 45.0)
-        for pname, obj in (("P4_oracle", oracle_obj), ("P1b_tuned_35", p1b_obj), ("P3_stoch_mpc", p3_obj)):
+        for pname, obj in (
+            ("P4_oracle", oracle_obj),
+            ("P1b_tuned_35", p1b_obj),
+            ("P3_stoch_mpc", p3_obj),
+        ):
             rows.append(
                 {
                     "scenario_id": sc_id,
@@ -99,4 +103,3 @@ def test_block_aware_paired_bootstrap_widens_for_shared_blocks() -> None:
     block_width = res.block_ci_high_95 - res.block_ci_low_95
     scen_width = res.scenario_ci_high_95 - res.scenario_ci_low_95
     assert block_width > scen_width
-

@@ -336,11 +336,36 @@ def main() -> None:
         ("Base (medium map, 12 kWh, 105 BDT/L)", sub_med, params, fmodel_med),
         ("Outage mapping: LOW", sub_low, params, fmodel_low),
         ("Outage mapping: HIGH", sub_high, params, fmodel_high),
-        ("Diesel price: 85 BDT/L (-19%)", sub_med, replace(params, diesel_price_bdt_per_litre=85.0), fmodel_med),
-        ("Diesel price: 140 BDT/L (+33%)", sub_med, replace(params, diesel_price_bdt_per_litre=140.0), fmodel_med),
-        ("Battery capacity: 6 kWh (-50%)", sub_med, replace(params, batt_capacity_kwh=6.0), fmodel_med),
-        ("Battery capacity: 24 kWh (+100%)", sub_med, replace(params, batt_capacity_kwh=24.0), fmodel_med),
-        ("Crit penalty: 1500 BDT/kWh (3x)", sub_med, replace(params, crit_unserved_penalty_bdt_per_kwh=1500.0), fmodel_med),
+        (
+            "Diesel price: 85 BDT/L (-19%)",
+            sub_med,
+            replace(params, diesel_price_bdt_per_litre=85.0),
+            fmodel_med,
+        ),
+        (
+            "Diesel price: 140 BDT/L (+33%)",
+            sub_med,
+            replace(params, diesel_price_bdt_per_litre=140.0),
+            fmodel_med,
+        ),
+        (
+            "Battery capacity: 6 kWh (-50%)",
+            sub_med,
+            replace(params, batt_capacity_kwh=6.0),
+            fmodel_med,
+        ),
+        (
+            "Battery capacity: 24 kWh (+100%)",
+            sub_med,
+            replace(params, batt_capacity_kwh=24.0),
+            fmodel_med,
+        ),
+        (
+            "Crit penalty: 1500 BDT/kWh (3x)",
+            sub_med,
+            replace(params, crit_unserved_penalty_bdt_per_kwh=1500.0),
+            fmodel_med,
+        ),
     ]
 
     sens_rows = []
@@ -370,12 +395,14 @@ def main() -> None:
     # Select example high-stress scenario, worst P3 failure case, AND one representative per family
     sc_by_id = {sc.scenario_id: sc for sc in test_scenarios}
     p3_vs_p1b = (
-        results_df[results_df["policy_name"] == "P3_stoch_mpc"][["scenario_id", "family", "total_objective_bdt"]]
+        results_df[results_df["policy_name"] == "P3_stoch_mpc"][
+            ["scenario_id", "family", "total_objective_bdt"]
+        ]
         .rename(columns={"total_objective_bdt": "p3_obj"})
         .merge(
-            results_df[results_df["policy_name"] == n1b][["scenario_id", "total_objective_bdt"]].rename(
-                columns={"total_objective_bdt": "p1b_obj"}
-            ),
+            results_df[results_df["policy_name"] == n1b][
+                ["scenario_id", "total_objective_bdt"]
+            ].rename(columns={"total_objective_bdt": "p1b_obj"}),
             on="scenario_id",
         )
     )
@@ -394,8 +421,12 @@ def main() -> None:
     chosen_fail_delta = failure_delta if failure_delta > 0 else failure_vs_p2_delta
 
     timelines: dict[str, Any] = {
-        "example_high_stress": _pack_timeline(sc_by_id[example_id], episodes_cache[example_id], params),
-        "p3_failure_case": _pack_timeline(sc_by_id[chosen_fail_id], episodes_cache[chosen_fail_id], params),
+        "example_high_stress": _pack_timeline(
+            sc_by_id[example_id], episodes_cache[example_id], params
+        ),
+        "p3_failure_case": _pack_timeline(
+            sc_by_id[chosen_fail_id], episodes_cache[chosen_fail_id], params
+        ),
         "failure_case_meta": {
             "scenario_id": chosen_fail_id,
             "reference_policy": chosen_fail_ref,
@@ -406,14 +437,18 @@ def main() -> None:
     for fam in families:
         fam_df = p3_vs_p1b[p3_vs_p1b["family"] == fam].sort_values("p3_saving")
         rep_id = str(fam_df.iloc[len(fam_df) // 2]["scenario_id"])
-        timelines[f"family_{fam}"] = _pack_timeline(sc_by_id[rep_id], episodes_cache[rep_id], params)
+        timelines[f"family_{fam}"] = _pack_timeline(
+            sc_by_id[rep_id], episodes_cache[rep_id], params
+        )
 
     with (run_dir / "selected_timelines.json").open("w", encoding="utf-8") as handle:
         json.dump(timelines, handle, indent=2)
 
     # Generate Plots 5-10 (clean 4-policy subset for static PNG readability)
     def _static_subset(tl_entry: dict[str, Any]) -> dict[str, Any]:
-        keep = [k for k in (n1b, "P2_det_mpc", "P3_stoch_mpc", "P4_oracle") if k in tl_entry["policies"]]
+        keep = [
+            k for k in (n1b, "P2_det_mpc", "P3_stoch_mpc", "P4_oracle") if k in tl_entry["policies"]
+        ]
         return {**tl_entry, "policies": {k: tl_entry["policies"][k] for k in keep}}
 
     plot_dispatch_timeline(
@@ -464,13 +499,26 @@ def main() -> None:
 
     h1_status = (
         "CONFIRMED"
-        if (h1_b["mean_diff"] <= -25.0 and h1_c["mean_diff"] <= -25.0 and h1_b["excludes_zero"] and h1_c["excludes_zero"])
-        else ("PARTIAL / BELOW 25 BDT BAR" if (h1_b["mean_diff"] < 0 and h1_b["excludes_zero"]) else "NOT CONFIRMED")
+        if (
+            h1_b["mean_diff"] <= -25.0
+            and h1_c["mean_diff"] <= -25.0
+            and h1_b["excludes_zero"]
+            and h1_c["excludes_zero"]
+        )
+        else (
+            "PARTIAL / BELOW 25 BDT BAR"
+            if (h1_b["mean_diff"] < 0 and h1_b["excludes_zero"])
+            else "NOT CONFIRMED"
+        )
     )
     h2_status = (
         "CONFIRMED"
         if (h2_r["mean_diff"] <= -25.0 and h2_r["excludes_zero"])
-        else ("STATISTICALLY SIGNIFICANT, BELOW 25 BDT BAR" if (h2_r["mean_diff"] < 0 and h2_r["excludes_zero"]) else "NOT CONFIRMED / NULL")
+        else (
+            "STATISTICALLY SIGNIFICANT, BELOW 25 BDT BAR"
+            if (h2_r["mean_diff"] < 0 and h2_r["excludes_zero"])
+            else "NOT CONFIRMED / NULL"
+        )
     )
     neg_sens = sens_df[sens_df["p1b_minus_p3_obj_bdt"] < 0]
     if neg_sens.empty:
@@ -500,11 +548,11 @@ def main() -> None:
         "min_regret_bdt",
         "total_solver_failures",
     ]
-    report_md = f"""# GridForge — Held-Out Evaluation Report (v{metadata['physics_version']})
+    report_md = f"""# GridForge — Held-Out Evaluation Report (v{metadata["physics_version"]})
 
-**Run ID:** `run_{cfg_hash[:8]}` | **Config SHA-256:** `{cfg_hash}` | **Git Commit:** `{metadata['git_commit']}`  
-**Solver:** `{metadata['solver']}` (SciPy `{metadata['scipy_version']}`, Python `{metadata['python_version']}`)  
-**Physics Model:** Willans-line diesel fuel (`{params.gen_fuel_idle_litres_per_hour:.2f} L/h` idle + `{params.gen_fuel_litres_per_kwh:.2f} L/kWh` slope), `min_on_time_hours = {params.gen_min_on_time_hours}`, LFP battery wear `{params.degradation_cost_bdt_per_kwh:.1f} BDT/kWh` (charge + discharge).  
+**Run ID:** `run_{cfg_hash[:8]}` | **Config SHA-256:** `{cfg_hash}` | **Git Commit:** `{metadata["git_commit"]}`
+**Solver:** `{metadata["solver"]}` (SciPy `{metadata["scipy_version"]}`, Python `{metadata["python_version"]}`)
+**Physics Model:** Willans-line diesel fuel (`{params.gen_fuel_idle_litres_per_hour:.2f} L/h` idle + `{params.gen_fuel_litres_per_kwh:.2f} L/kWh` slope), `min_on_time_hours = {params.gen_min_on_time_hours}`, LFP battery wear `{params.degradation_cost_bdt_per_kwh:.1f} BDT/kWh` (charge + discharge).
 **Evidence Label:** All metrics below are `simulation_result` evaluated on `scenario_parameter` synthetic site outages conditioned on `observed_source_data` (PGCB 2024–2025 held-out dates).
 
 ## 1. Scope & Honest Claim Statement
@@ -521,9 +569,9 @@ Under these stated synthetic scenarios and fixed-equipment assumptions for a hyp
 {_df_to_markdown(paired_df[["policy_a", "policy_b", "metric", "mean_diff", "ci_low_95", "ci_high_95", "pct_a_better", "excludes_zero"]])}
 
 ### Pre-Registered Hypothesis Verdicts (vs. `docs/PREREGISTRATION.md`)
-- **H1 (`P3_stoch_mpc` vs. `{n1b}` & `{n1c}` — {h1_status}):** `mean_diff = {h1_b['mean_diff']:+.2f} BDT` vs. `{n1b}` (95% CI `[{h1_b['ci_low_95']:.2f}, {h1_b['ci_high_95']:.2f}]`, wins {h1_b['pct_a_better']:.1f}%) and `{h1_c['mean_diff']:+.2f} BDT` vs. `{n1c}` (95% CI `[{h1_c['ci_low_95']:.2f}, {h1_c['ci_high_95']:.2f}]`, wins {h1_c['pct_a_better']:.1f}%).
-- **H2 (`P3_stoch_mpc` vs. `P2_det_mpc` — {h2_status}):** `mean_diff = {h2_r['mean_diff']:+.2f} BDT` (95% CI `[{h2_r['ci_low_95']:.2f}, {h2_r['ci_high_95']:.2f}]`, wins {h2_r['pct_a_better']:.1f}%) under identical causal `ForecastModel` inputs.
-- **H3 (Misspecification Robustness):** `P3_misspec_low` (planning with `low` outage beliefs on `medium` outages) changed by `{h3_mis_p3['mean_diff']:+.2f} BDT` vs. `P3_stoch_mpc` (95% CI `[{h3_mis_p3['ci_low_95']:.2f}, {h3_mis_p3['ci_high_95']:.2f}]`), and `{h3_mis_b['mean_diff']:+.2f} BDT` vs. `{n1b}` (95% CI `[{h3_mis_b['ci_low_95']:.2f}, {h3_mis_b['ci_high_95']:.2f}]`).
+- **H1 (`P3_stoch_mpc` vs. `{n1b}` & `{n1c}` — {h1_status}):** `mean_diff = {h1_b["mean_diff"]:+.2f} BDT` vs. `{n1b}` (95% CI `[{h1_b["ci_low_95"]:.2f}, {h1_b["ci_high_95"]:.2f}]`, wins {h1_b["pct_a_better"]:.1f}%) and `{h1_c["mean_diff"]:+.2f} BDT` vs. `{n1c}` (95% CI `[{h1_c["ci_low_95"]:.2f}, {h1_c["ci_high_95"]:.2f}]`, wins {h1_c["pct_a_better"]:.1f}%).
+- **H2 (`P3_stoch_mpc` vs. `P2_det_mpc` — {h2_status}):** `mean_diff = {h2_r["mean_diff"]:+.2f} BDT` (95% CI `[{h2_r["ci_low_95"]:.2f}, {h2_r["ci_high_95"]:.2f}]`, wins {h2_r["pct_a_better"]:.1f}%) under identical causal `ForecastModel` inputs.
+- **H3 (Misspecification Robustness):** `P3_misspec_low` (planning with `low` outage beliefs on `medium` outages) changed by `{h3_mis_p3["mean_diff"]:+.2f} BDT` vs. `P3_stoch_mpc` (95% CI `[{h3_mis_p3["ci_low_95"]:.2f}, {h3_mis_p3["ci_high_95"]:.2f}]`), and `{h3_mis_b["mean_diff"]:+.2f} BDT` vs. `{n1b}` (95% CI `[{h3_mis_b["ci_low_95"]:.2f}, {h3_mis_b["ci_high_95"]:.2f}]`).
 
 ## 4. Sensitivity Analysis (`P3_stoch_mpc` vs. `{n1b}`)
 {_df_to_markdown(sens_df)}

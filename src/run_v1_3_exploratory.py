@@ -238,7 +238,13 @@ def _plot_summary(
     colors = ["#059669" if n == selected_name else "#0284c7" for n in cand_df["policy_name"]]
     y_pos = np.arange(len(cand_df))
     ax.barh(y_pos, cand_df["mean_total_obj_bdt"], color=colors, edgecolor="#0f172a", linewidth=0.5)
-    ax.axvline(p1b_val_obj, color="#d97706", linestyle="--", linewidth=1.8, label=f"P1b ({p1b_val_obj:.0f})")
+    ax.axvline(
+        p1b_val_obj,
+        color="#d97706",
+        linestyle="--",
+        linewidth=1.8,
+        label=f"P1b ({p1b_val_obj:.0f})",
+    )
     ax.set_yticks(y_pos, cand_df["policy_name"])
     ax.invert_yaxis()
     min_x = float(min(cand_df["mean_total_obj_bdt"].min(), p1b_val_obj)) - 35
@@ -261,11 +267,22 @@ def _plot_summary(
     for idx, row in comb.iterrows():
         col = "#047857" if row["mean_diff"] < 0 else "#b45309"
         ax.errorbar(
-            row["mean_diff"], idx,
+            row["mean_diff"],
+            idx,
             xerr=[[row["mean_diff"] - row["ci_low_95"]], [row["ci_high_95"] - row["mean_diff"]]],
-            fmt="o", color=col, capsize=3, markersize=5,
+            fmt="o",
+            color=col,
+            capsize=3,
+            markersize=5,
         )
-    ax.set_yticks(yc, [lbl.replace("_tuned_30", "").replace("P3_v1_3_selected", selected_name) for lbl in comb["label"]], fontsize=7.5)
+    ax.set_yticks(
+        yc,
+        [
+            lbl.replace("_tuned_30", "").replace("P3_v1_3_selected", selected_name)
+            for lbl in comb["label"]
+        ],
+        fontsize=7.5,
+    )
     ax.invert_yaxis()
     ax.set_xlabel("Mean Diff (BDT, <0 favors A)")
     ax.set_title("B. Fresh Test N=54 (95% CI)")
@@ -281,9 +298,13 @@ def _plot_summary(
     for idx, row in c_obj.iterrows():
         col = "#047857" if row["mean_diff"] < 0 else "#b45309"
         ax.errorbar(
-            row["mean_diff"], idx,
+            row["mean_diff"],
+            idx,
             xerr=[[row["mean_diff"] - row["ci_low_95"]], [row["ci_high_95"] - row["mean_diff"]]],
-            fmt="s", color=col, capsize=4, markersize=6,
+            fmt="s",
+            color=col,
+            capsize=4,
+            markersize=6,
         )
     ax.set_yticks(yc2, [lbl.replace("_tuned_30", "") for lbl in c_obj["label"]], fontsize=8)
     ax.invert_yaxis()
@@ -291,7 +312,11 @@ def _plot_summary(
     ax.set_title("C. 24 kWh Sweep (N=54, 95% CI)")
     ax.legend(loc="best", fontsize=7.5)
 
-    fig.suptitle("GridForge v1.3 Exploratory Addendum (Fresh Seeds — Separate from Frozen run_b160db1a)", fontweight="bold", y=1.01)
+    fig.suptitle(
+        "GridForge v1.3 Exploratory Addendum (Fresh Seeds — Separate from Frozen run_b160db1a)",
+        fontweight="bold",
+        y=1.01,
+    )
     fig.tight_layout()
     out_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_path, dpi=130, bbox_inches="tight", facecolor="#ffffff")
@@ -343,7 +368,15 @@ def main() -> None:
     else:
         print("Stage 1: Validation tuning (N=27, val_seed=202701)...")
         val_scenarios = generate_scenario_suite(
-            val_blocks, families, "val", "medium", VAL_SEED, VAL_PER_FAMILY, ep_hours, base_cfg, stress_cfg
+            val_blocks,
+            families,
+            "val",
+            "medium",
+            VAL_SEED,
+            VAL_PER_FAMILY,
+            ep_hours,
+            base_cfg,
+            stress_cfg,
         )
         n_val_sc = len(val_scenarios)
         val_cfgs = [
@@ -424,7 +457,15 @@ def main() -> None:
     # --- Stage 2: Exp A (Fresh Seed, v1.1 Prices, N=54) ---
     print("Stage 2 (Exp A): Fresh-seed test N=54 under v1.1 prices (seed=202703)...")
     sc_ab = generate_scenario_suite(
-        test_blocks, families, "test", "medium", EXP_AB_SEED, TEST_PER_FAMILY, ep_hours, base_cfg, stress_cfg
+        test_blocks,
+        families,
+        "test",
+        "medium",
+        EXP_AB_SEED,
+        TEST_PER_FAMILY,
+        ep_hours,
+        base_cfg,
+        stress_cfg,
     )
     tasks_a = [(sc, params_v11, fmodel, p1b_thresh, eval_cfgs, True) for sc in sc_ab]
     df_a = _run_suite_tasks(tasks_a, max_workers=min(6, os.cpu_count() or 1))
@@ -447,7 +488,15 @@ def main() -> None:
     # --- Stage 4: Exp C (Larger 24 kWh Sweep, Fresh Seed 202704, N=54) ---
     print("Stage 4 (Exp C): Larger 24 kWh sweep N=54 (seed=202704)...")
     sc_c = generate_scenario_suite(
-        test_blocks, families, "test", "medium", EXP_C_SEED, TEST_PER_FAMILY, ep_hours, base_cfg, stress_cfg
+        test_blocks,
+        families,
+        "test",
+        "medium",
+        EXP_C_SEED,
+        TEST_PER_FAMILY,
+        ep_hours,
+        base_cfg,
+        stress_cfg,
     )
     tasks_c = [(sc, params_24kwh, fmodel, p1b_thresh, eval_cfgs, False) for sc in sc_c]
     df_c = _run_suite_tasks(tasks_c, max_workers=min(6, os.cpu_count() or 1))
@@ -497,12 +546,12 @@ def main() -> None:
     # Write Addendum Report
     report_md = f"""# GridForge — v1.3 Exploratory Addendum Report
 
-**Pre-Registration Commit:** `{meta['prereg_git_commit']}` (`docs/PREREGISTRATION_V1_3_ADDENDUM.md`)  
-**Frozen Primary Benchmark:** `run_b160db1a` (`seed = 202699`, `135` scenarios) remains **100% untouched**.  
-**Total Solver Failures (All 4 Stages):** `{total_fails}` | **Wall Time:** `{total_wall:.1f} s` (`{meta['platform']}`, Python `{meta['python_version']}`, SciPy `{meta['scipy_version']}`)
+**Pre-Registration Commit:** `{meta["prereg_git_commit"]}` (`docs/PREREGISTRATION_V1_3_ADDENDUM.md`)
+**Frozen Primary Benchmark:** `run_b160db1a` (`seed = 202699`, `135` scenarios) remains **100% untouched**.
+**Total Solver Failures (All 4 Stages):** `{total_fails}` | **Wall Time:** `{total_wall:.1f} s` (`{meta["platform"]}`, Python `{meta["python_version"]}`, SciPy `{meta["scipy_version"]}`)
 
 ## 1. Stage 1 — Validation-Only Candidate Selection (`val` split, `N = 27`, `val_seed = 202701`)
-Selected candidate under frozen rule: **`{selected_name}`** (`horizon_hours = {selected_spec['horizon_hours']}`, `cvar_weight = {selected_spec['cvar_weight']}`).
+Selected candidate under frozen rule: **`{selected_name}`** (`horizon_hours = {selected_spec["horizon_hours"]}`, `cvar_weight = {selected_spec["cvar_weight"]}`).
 
 {_df_to_md(val_sum)}
 
@@ -534,7 +583,7 @@ See `docs/PRICE_AND_EQUIPMENT_SOURCES.md` for dated BERC mid-2026 `LT-E` (`15.36
 python src/run_v1_3_exploratory.py
 ```
 """
-    (OUT_DIR / "V1_3_ADDENDUM_REPORT.md").write_text(report_md, encoding="utf-8")
+    # Write canonical Addendum Report (single location: reports/V1_3_ADDENDUM_REPORT.md)
     (REPO_ROOT / "reports" / "V1_3_ADDENDUM_REPORT.md").write_text(report_md, encoding="utf-8")
     print(f"\nDONE in {total_wall:.1f}s! Total solver failures: {total_fails}")
     print(f"Selected variant: {selected_name}")

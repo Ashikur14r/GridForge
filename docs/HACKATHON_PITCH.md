@@ -1,8 +1,8 @@
-# GridForge — Hackathon Pitch & 3-Minute Live Demo Guide (v1.2)
+# GridForge — Hackathon Pitch & 3-Minute Live Demo Guide (v1.3)
 
 *All numbers trace strictly to frozen v1.1 held-out run `run_b160db1a` (git commit `f8ab08d`, 135 synthetic 72-hour scenarios, 200 distinct sampled days out of 338 eligible PGCB held-out 24h blocks, seed `202699`, HiGHS MILP) and additive `block_bootstrap_check.csv`.*
 
-**Live URL:** https://gridforge-flax.vercel.app (Vercel primary) · Offline backup: `reports/index.html`.
+**Live URL:** https://gridforge-flax.vercel.app (Vercel primary) · Offline backup: `reports/gridforge_offline.html`.
 
 ---
 
@@ -41,8 +41,8 @@
   No. Across all 945 policy-scenario runs, HiGHS MILP recorded **0 solver failures** and **0 rule fallbacks** (mean solve time: `24.35 ms` for `P3`, max `45.18 ms`, well under the `2,000 ms` limit).
 
 ## 4. Backup Checklist
-- Keep `reports/index.html` open locally in case venue Wi-Fi drops.
-- Keep `pytest -v` (`21/21` passing) and `reports/experiment_results/run_b160db1a/metadata.json` (`git_commit: "f8ab08d"`, config SHA-256) ready if asked for reproducibility proof.
+- Keep `reports/gridforge_offline.html` open locally in case venue Wi-Fi drops.
+- Keep `pytest -v` (full test suite passing) and `reports/experiment_results/run_b160db1a/metadata.json` (`git_commit: "f8ab08d"`, config SHA-256) ready if asked for reproducibility proof.
 
 ## Why use stochastic optimization if the simple rule wins?
 - **`P3` decisively beats deterministic forecasting (`P2`):** `-189.21 BDT` average total objective (block-aware 95% CI `[-237.15, -130.96]`, **Full CI ≥ 25 BDT**), proving that modeling outage uncertainty pays off whenever you use a lookahead planner.

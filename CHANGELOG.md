@@ -3,6 +3,27 @@
 All notable changes to GridForge are documented in this file.
 Every phase gate sign-off and assumption change is recorded here alongside config and doc updates.
 
+## [1.3.0] - 2026-12-31
+
+### Added
+- **Pre-registered `v1.3` Exploratory Addendum (`c52e236`, fresh seeds, frozen `run_b160db1a` untouched):**
+  - `docs/PREREGISTRATION_V1_3_ADDENDUM.md` and `docs/PRICE_AND_EQUIPMENT_SOURCES.md` (clickable dated BERC LT-E, BPDB, BPC, EMRD, and PGCB UCI ID 1175 citations).
+  - Executed `src/run_v1_3_exploratory.py` (`0` solver failures across all 4 stages): `Exp A` (`N = 54`, `seed = 202703`, v1.1 prices), `Exp B` (`N = 54`, cited Dec 2026 Bangladesh prices `16.13 BDT/kWh` incl. 5% VAT & `135.00 BDT/L` diesel), and `Exp C` (`N = 54`, `seed = 202704`, `24 kWh` battery replication that reversed and refuted the earlier `N = 18` apparent flip: `P3_base − P1b = +32.91 BDT`, 95% CI `[+8.63, +61.42]`).
+  - Saved `reports/V1_3_ADDENDUM_REPORT.md` and `reports/figures/11_v1_3_exploratory_summary.png`.
+- **Dashboard Architecture Split & Production Hardening (`src/dashboard/`):**
+  - Extracted monolithic HTML/CSS/JS template from `src/build_dashboard.py` into `src/dashboard/{build.py,tables.py}` and `src/dashboard/assets/{template.html,dashboard.css,dashboard.js,theme-init.js}`.
+  - Added external hashed CSS/JS/JSON and WebP figure assets (`reports/assets/`) alongside a 100% self-contained single-file offline backup (`reports/gridforge_offline.html`).
+  - Added SEO & sharing metadata artifacts: `robots.txt`, `sitemap.xml`, `favicon.svg`, `apple-touch-icon.png`, canonical URL, `theme-color`, `og:image` dimensions/alt, and JSON-LD.
+  - Added strict `Content-Security-Policy` (`script-src 'self'`, zero inline scripts/handlers), `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, `X-Frame-Options: DENY`, and long-lived immutable asset caching in `vercel.json`.
+  - Upgraded accessibility and theming: WCAG AA+ contrast tokens, unified light/dark CSS variable palette across figures/captions/legend swatches/buttons/SVG charts, `localStorage` theme persistence (defaulting to Light Mode), skip link, `<main>` landmark, focus-managed lightbox dialog, keyboard hour scrubbing on charts, focusable scrollable tables with dynamic overflow hints, `@media print`, and `prefers-reduced-motion`.
+
+### Fixed
+- Retired dead `.github/workflows/pages.yml` workflow (Vercel `https://gridforge-flax.vercel.app/` is the canonical host).
+- Corrected `README.md` block-aware CI for adjusted operating cost (`[+11.41, +37.58]`, distinct from total objective `[+19.12, +45.79]`).
+- Corrected `reports/V1_3_ADDENDUM_REPORT.md` validation P95 wording (`P3_h24_cvar25` is second-lowest among P3 variants behind `P3_h24` `3534.91`) and removed the duplicate copy inside `reports/experiment_results/v1_3_exploratory/`.
+- Fixed mobile chart horizontal panning (`touch-action: pan-x pan-y`) and Hero KPI Card 3 label/unit mismatch (`Mean Unmet Critical Load (P3)` in `kWh / run`).
+- Updated `CHANGELOG.md` Vercel URL reference to `https://gridforge-flax.vercel.app/` and enabled `ruff format --check` + expanded Ruff lint rules in CI.
+
 ## [0.1.0] - 2026-12-30
 
 ### Added
@@ -53,4 +74,4 @@ Every phase gate sign-off and assumption change is recorded here alongside confi
   - Switched default dashboard theme to clean **Light Mode** (`data-theme="light"`, toggleable to Dark Mode).
   - Replaced cryptic bare codes (`P1b_tuned_30`, `P3_stoch_mpc`, etc.) across all headings, cards, tooltips, dropdowns, and tables with plain-English names alongside subtle code badges (`Tuned Threshold Rule (30%)`, `Uncertainty-Aware Planner`, `Hindsight Theoretical Best`, etc.).
   - Added 3-step **How It Works** explainer in the hero, **Meet the 7 Backup Strategies** visual guide, plain-English chart panel titles (`Power Supply & Shop Demand (kW)`, `Battery Charge Level (%)`), and human-readable table/metric labels.
-  - Added `.github/workflows/pages.yml` GitHub Pages mirror and set primary Vercel URL to `https://gridforge-ashikur3.vercel.app/`.
+  - Added `.github/workflows/pages.yml` GitHub Pages mirror (later retired in `v1.3.0` in favor of Vercel) and set primary Vercel URL to `https://gridforge-flax.vercel.app/`.

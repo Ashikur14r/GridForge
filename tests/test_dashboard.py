@@ -1,128 +1,293 @@
-"""Phase 8 tests: offline HTML dashboard integrity, Group 1 polish, and CSV parity."""
+"""Structural DOM, accessibility, data-parity, reproducibility, and docs consistency tests."""
 
 from __future__ import annotations
 
+import gzip
 import json
 import re
+from html.parser import HTMLParser
 from pathlib import Path
 
-from build_dashboard import _latest_run_dir, build_dashboard
+import pandas as pd
+
+from dashboard import _latest_run_dir, build_dashboard
+from gridforge import __version__
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_offline_dashboard_builds_from_saved_outputs(tmp_path: Path) -> None:
-    """Dashboard must default to light mode, pass Group 1 checks, and match saved CSV."""
+class _AuditParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.tags: list[tuple[str, dict[str, str]]] = []
+        self.inline_handlers: list[tuple[str, str]] = []
+        self.ids: list[str] = []
+        self.hrefs: list[str] = []
+        self.headings: list[int] = []
+        self.inside_main = False
+        self.main_has_h1 = False
+        self.table_depth = 0
+        self.tables_with_caption = 0
+        self.table_count = 0
+        self.scripts_src: list[str] = []
+        self.scripts_inline_js: int = 0
+        self.stylesheets: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        ad = {k.lower(): ("" if v is None else v) for k, v in attrs}
+        self.tags.append((tag, ad))
+        for k in ad:
+            if k.startswith("on"):
+                self.inline_handlers.append((tag, k))
+        if "id" in ad and ad["id"]:
+            self.ids.append(ad["id"])
+        if "href" in ad:
+            self.hrefs.append(ad["href"])
+        if tag == "main":
+            self.inside_main = True
+        if tag == "h1" and self.inside_main:
+            self.main_has_h1 = True
+        if re.fullmatch(r"h[1-6]", tag):
+            self.headings.append(int(tag[1]))
+        if tag == "table":
+            self.table_count += 1
+            self.table_depth += 1
+        if tag == "caption" and self.table_depth > 0:
+            self.tables_with_caption += 1
+        if tag == "script":
+            stype = ad.get("type", "").lower()
+            if "src" in ad:
+                self.scripts_src.append(ad["src"])
+            elif stype not in {"application/json", "application/ld+json"}:
+                self.scripts_inline_js += 1
+        if tag == "link" and ad.get("rel") == "stylesheet" and "href" in ad:
+            self.stylesheets.append(ad["href"])
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "main":
+            self.inside_main = False
+        if tag == "table" and self.table_depth > 0:
+            self.table_depth -= 1
+
+
+def _parse_html(text: str) -> _AuditParser:
+    p = _AuditParser()
+    p.feed(text)
+    return p
+
+
+def test_production_dashboard_dom_a11y_seo_and_csp(tmp_path: Path) -> None:
+    """Production index.html must satisfy strict CSP, WCAG structure, SEO, and budget gates."""
+    run_dir = _latest_run_dir()
+    out_html = build_dashboard(run_dir, tmp_path / "index.html")
+    content = out_html.read_text(encoding="utf-8")
+    p = _parse_html(content)
+
+    # Strict CSP: zero inline JS handlers or inline executable <script> blocks
+    assert p.inline_handlers == [], f"Inline handlers found: {p.inline_handlers}"
+    assert p.scripts_inline_js == 0, "Inline executable <script> found in production HTML"
+    assert len(p.scripts_src) == 2 and all(s.startswith("./assets/") for s in p.scripts_src)
+    assert len(p.stylesheets) == 1 and p.stylesheets[0].startswith("./assets/")
+
+    # Default theme and landmark structure
+    html_tag = dict(next(a for t, a in p.tags if t == "html"))
+    assert html_tag.get("lang") == "en"
+    assert html_tag.get("data-theme") == "light"
+    assert p.main_has_h1, "<h1> must be inside <main>"
+    assert any(
+        t == "a" and a.get("href") == "#main" and "skip-link" in a.get("class", "")
+        for t, a in p.tags
+    )
+
+    # Heading hierarchy must not skip levels (e.g., h1 -> h3)
+    for prev, cur in zip(p.headings, p.headings[1:], strict=False):
+        assert cur <= prev + 1, f"Heading skip h{prev} -> h{cur}"
+
+    # No duplicate IDs and all internal anchors exist
+    assert len(p.ids) == len(set(p.ids)), "Duplicate id attribute detected"
+    id_set = set(p.ids)
+    for href in p.hrefs:
+        if href.startswith("#") and len(href) > 1:
+            assert href[1:] in id_set, f"Broken internal anchor: {href}"
+
+    # Theme button must not have conflicting aria-label
+    theme_btn = next(a for t, a in p.tags if t == "button" and a.get("id") == "themeBtn")
+    assert "aria-label" not in theme_btn
+    assert theme_btn.get("aria-pressed") == "false"
+
+    # Figures must NOT carry role="button"; images must have alt/dims/lazy/async
+    assert not any(t == "figure" and a.get("role") == "button" for t, a in p.tags)
+    imgs = [a for t, a in p.tags if t == "img" and a.get("id") != "lightboxImg"]
+    assert len(imgs) >= 6
+    for img in imgs:
+        assert img.get("alt"), f"Image missing alt: {img}"
+        assert img.get("width") and img.get("height"), f"Image missing dimensions: {img}"
+        assert img.get("loading") == "lazy", f"Image missing loading=lazy: {img}"
+        assert img.get("decoding") == "async", f"Image missing decoding=async: {img}"
+
+    # Accessible tables: captions, scope="col", focusable scroll regions
+    assert p.table_count >= 7
+    assert p.tables_with_caption == p.table_count, "Every table must have a <caption>"
+    ths = [a for t, a in p.tags if t == "th"]
+    assert ths and all(a.get("scope") == "col" for a in ths), "Every <th> must set scope='col'"
+    table_wraps = [
+        a for t, a in p.tags if t == "div" and "table-wrap" in a.get("class", "").split()
+    ]
+    assert len(table_wraps) >= p.table_count
+    for tw in table_wraps:
+        assert tw.get("tabindex") == "0" and tw.get("role") == "region"
+
+    # Real buttons for chart legend toggles
+    legend_btns = [a for t, a in p.tags if t == "button" and "data-series" in a]
+    assert len(legend_btns) == 6
+    assert all(a.get("aria-pressed") == "true" for a in legend_btns)
+
+    # SEO & social artifacts
+    for needle in (
+        'rel="canonical"',
+        'name="theme-color"',
+        'property="og:image:width"',
+        'property="og:image:height"',
+        'property="og:image:alt"',
+        'type="application/ld+json"',
+        'rel="icon"',
+        'rel="apple-touch-icon"',
+    ):
+        assert needle in content, f"Missing SEO tag: {needle}"
+    for fname in (
+        "robots.txt",
+        "sitemap.xml",
+        "favicon.svg",
+        "apple-touch-icon.png",
+        "og_card.png",
+    ):
+        assert (tmp_path / fname).exists(), f"Missing generated SEO artifact: {fname}"
+
+    # Performance budgets (web HTML + gzipped + WebP figures + offline single-file backup)
+    raw_size = out_html.stat().st_size
+    gz_size = len(gzip.compress(content.encode("utf-8"), compresslevel=6))
+    assert raw_size < 120_000, f"Web index.html too large: {raw_size:,} bytes"
+    assert gz_size < 35_000, f"Web index.html gzipped too large: {gz_size:,} bytes"
+
+    webp_total = sum(f.stat().st_size for f in (tmp_path / "assets" / "figures").glob("*.webp"))
+    assert webp_total < 450_000, f"Total WebP figures too large: {webp_total:,} bytes"
+
+    offline_html = tmp_path / "gridforge_offline.html"
+    assert offline_html.exists()
+    assert offline_html.stat().st_size < 950_000, (
+        f"Offline HTML too large: {offline_html.stat().st_size:,} bytes"
+    )
+    offline_text = offline_html.read_text(encoding="utf-8")
+    assert "data:image/webp;base64," in offline_text
+    assert "gridtwin" not in content.lower()
+    assert "gridtwin" not in offline_text.lower()
+
+
+def test_dashboard_data_parity_and_kpi_units(tmp_path: Path) -> None:
+    """Verify embedded numbers & KPI labels match the frozen CSV artifacts exactly."""
     run_dir = _latest_run_dir()
     out_html = build_dashboard(run_dir, tmp_path / "index.html")
     content = out_html.read_text(encoding="utf-8")
 
-    # Light mode default
-    assert 'data-theme="light"' in content
+    summary_df = pd.read_csv(run_dir / "summary_metrics.csv")
+    paired_df = pd.read_csv(run_dir / "paired_comparisons.csv")
+    p3_p2 = paired_df[
+        (paired_df["policy_a"] == "P3_stoch_mpc")
+        & (paired_df["policy_b"] == "P2_det_mpc")
+        & (paired_df["metric"] == "total_objective_bdt")
+    ].iloc[0]
+    p3_p1b = paired_df[
+        (paired_df["policy_a"] == "P3_stoch_mpc")
+        & (paired_df["policy_b"] == "P1b_tuned_30")
+        & (paired_df["metric"] == "total_objective_bdt")
+    ].iloc[0]
+    p3_row = summary_df[summary_df["policy_name"] == "P3_stoch_mpc"].iloc[0]
 
-    # Plain-English strategy names
-    for friendly_name in (
-        "Basic Fixed Rule",
-        "Tuned Threshold Rule",
-        "Evening-Reserve Rule",
-        "Single-Forecast Planner",
-        "Uncertainty-Aware Planner",
-        "Hindsight Theoretical Best",
-    ):
-        assert friendly_name in content, f"Missing plain-English strategy name: {friendly_name}"
-
-    # P0/P1 + Group 1 terminology, UX & qualification checks
-    for required in (
-        "Average Total Objective",
-        "Runs with Unmet Critical Load",
-        "95th Percentile (P95)",
-        "All Critical Served (%)",
-        "Unmet Non-Critical (kWh)",
-        "Battery Throughput",
-        "Explore an Outage",
-        "Inspect Failure Case (P1b vs P3)",
-        "openFailureComparison",
-        "scrollIntoView",
-        'data-series="outage"',
-        'data-series="soc"',
-        "lightbox-close",
-        "compareWinnerBanner",
-        "Full CI ≥ 25 BDT",
-        "Mean ≥ 25 (CI straddles)",
-        "Below 25 BDT",
-        "Reset",
-        "Block-Aware Statistical Check",
-        "block-incidence weighted cluster bootstrap",
-        "Cost-Component Breakdown",
-        "SOC (State of Charge)",
-        "ENS (Energy Not Served)",
-        "MPC (Model Predictive Control)",
-        "P95 (95th Percentile)",
-        "below the pre-registered 25 BDT practical threshold",
-        "Solver Runtime",
-        "time.perf_counter()",
-        "archive.ics.uci.edu/dataset/1175",
-        "BPDB",
-        "Swipe table horizontally",
-        "10-Second TL;DR",
-        "Which Strategy Should a Shop Actually Pick?",
-        "Reproduce This Result",
-        "outageHatch_",
-        "backToTopBtn",
-        "position: sticky",
-        "og_card.png",
-        "PREREGISTRATION.md",
-        "v1.3 Exploratory Addendum",
-        "refuted at N=54",
-        "+32.91 BDT",
-        "16.13",
-        "135",
-        "PRICE_AND_EQUIPMENT_SOURCES.md",
-        "2024-07-01",
-        "338",
-        "200",
-    ):
-        assert required in content, f"Missing required element: {required}"
-
-    # Must NOT retain stale directional-clue contradiction or dead GitHub Pages links
-    assert "directional clue only" not in content
-    assert "github.io/GridForge" not in (REPO_ROOT / "README.md").read_text(encoding="utf-8")
-    assert "github.io/GridForge" not in (REPO_ROOT / "docs" / "HACKATHON_PITCH.md").read_text(encoding="utf-8")
-
-    # Verify compacted payload & generated OG card (6 lossless base64 PNGs kept for 100% offline view)
-    og_card = REPO_ROOT / "reports" / "og_card.png"
-    assert og_card.exists() and og_card.stat().st_size > 10_000
-    assert out_html.stat().st_size < 1_450_000, f"Dashboard too large: {out_html.stat().st_size:,} bytes"
-    tl_match = re.search(r"const TIMELINES = (\{.*?\});\n", content)
-    assert tl_match is not None and len(tl_match.group(1)) < 200_000
-
-    # Must NOT retain overclaimed "Flip Point" badge/headline
+    assert f"{float(p3_p2['mean_diff']):+.2f}" in content
+    assert f"{float(p3_p1b['mean_diff']):+.2f}" in content
+    assert f"{float(p3_row['mean_crit_ens_kwh']):.4f}" in content
+    assert "Mean Unmet Critical Load (P3)" in content
+    assert "kWh / run" in content
     assert "Flip Point" not in content
+    assert "directional clue only" not in content
 
-    # Mandatory Appendix M & N disclosures, branding, SEO & traceability checks
-    assert "gridtwin" not in content.lower()
-    assert "GridForge" in content
-    assert "synthetic scenarios" in content.lower()
-    assert "lower bound" in content.lower()
-    assert "failure case" in content.lower()
-    assert "data:image/png;base64," in content
-    assert "What This Does NOT Claim" in content
-    assert 'preserveAspectRatio="xMidYMid meet"' in content
-    assert "ontouchmove" in content
-    assert 'rel="icon"' in content
-    assert 'property="og:title"' in content
-    assert "toggleTheme()" in content
-    assert "toggleCompare()" in content
-    assert "resetExplorer()" in content
-    assert "chartTooltip" in content
-    assert "renderFamilies()" in content
-    assert "openLightbox" in content
-    assert "filterAssumptions" in content
-    assert "github.com/Ashikur14r/GridForge" in content
-
-    # Embedded SUMMARY_CSV must match summary_metrics.csv byte-for-byte
-    match = re.search(r"const SUMMARY_CSV = (\".*?\");\n", content)
-    assert match is not None, "Could not locate embedded SUMMARY_CSV"
-    embedded_csv = json.loads(match.group(1))
+    # Embedded bootstrap JSON carries byte-identical summary_metrics.csv
+    match = re.search(
+        r'<script type="application/json" id="gf-bootstrap">(.*?)</script>', content, re.DOTALL
+    )
+    assert match is not None
+    boot = json.loads(match.group(1))
     disk_csv = (run_dir / "summary_metrics.csv").read_text(encoding="utf-8")
-    assert embedded_csv == disk_csv
+    assert boot["summaryCsv"] == disk_csv
+
+    # Fetchable timelines JSON exists and matches bootstrap path
+    tl_path = tmp_path / boot["timelinesUrl"].lstrip("./")
+    assert tl_path.exists()
+    tl_data = json.loads(tl_path.read_text(encoding="utf-8"))
+    assert "p3_failure_case" in tl_data and "example_high_stress" in tl_data
+
+
+def test_dashboard_build_is_byte_reproducible(tmp_path: Path) -> None:
+    """Consecutive builds must emit byte-identical HTML, offline backup, and hashed assets."""
+    run_dir = _latest_run_dir()
+    dir_a = tmp_path / "a"
+    dir_b = tmp_path / "b"
+    build_dashboard(run_dir, dir_a / "index.html")
+    build_dashboard(run_dir, dir_b / "index.html")
+
+    for rel in (
+        "index.html",
+        "gridforge_offline.html",
+        "robots.txt",
+        "sitemap.xml",
+        "favicon.svg",
+        "apple-touch-icon.png",
+    ):
+        assert (dir_a / rel).read_bytes() == (dir_b / rel).read_bytes(), f"Non-deterministic: {rel}"
+
+    assets_a = sorted(p.relative_to(dir_a) for p in (dir_a / "assets").rglob("*") if p.is_file())
+    assets_b = sorted(p.relative_to(dir_b) for p in (dir_b / "assets").rglob("*") if p.is_file())
+    assert assets_a == assets_b
+    for rel in assets_a:
+        assert (dir_a / rel).read_bytes() == (dir_b / rel).read_bytes(), f"Asset drift: {rel}"
+
+
+def test_docs_and_ops_consistency() -> None:
+    """Guard against URL, version, CI, duplicate-report, and dead-workflow drift."""
+    assert not (REPO_ROOT / ".github" / "workflows" / "pages.yml").exists()
+    assert not (
+        REPO_ROOT
+        / "reports"
+        / "experiment_results"
+        / "v1_3_exploratory"
+        / "V1_3_ADDENDUM_REPORT.md"
+    ).exists()
+
+    pyproject = (REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    citation = (REPO_ROOT / "CITATION.cff").read_text(encoding="utf-8")
+    changelog = (REPO_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    pitch = (REPO_ROOT / "docs" / "HACKATHON_PITCH.md").read_text(encoding="utf-8")
+    handover = (REPO_ROOT / "docs" / "GridForge_Project_Handover_Note.md").read_text(
+        encoding="utf-8"
+    )
+    addendum = (REPO_ROOT / "reports" / "V1_3_ADDENDUM_REPORT.md").read_text(encoding="utf-8")
+
+    # Single version alignment
+    assert f'version = "{__version__}"' in pyproject
+    assert f'version: "{__version__}"' in citation
+    assert f"## [{__version__}]" in changelog
+
+    # No dead URLs or stale counts
+    for doc_name, txt in (
+        ("README.md", readme),
+        ("CHANGELOG.md", changelog),
+        ("HACKATHON_PITCH.md", pitch),
+        ("Handover", handover),
+    ):
+        assert "gridforge-ashikur3" not in txt, f"Dead URL in {doc_name}"
+        assert "github.io/GridForge" not in txt, f"Dead Pages URL in {doc_name}"
+
+    assert "[+11.41, +37.58]" in readme
+    assert "21/21" not in pitch
+    assert "lowest P95 (`3535.71`" not in addendum

@@ -59,12 +59,8 @@ def validate_parameter_metadata(config: dict[str, Any]) -> list[str]:
                 continue
             missing = REQUIRED_PARAM_KEYS - set(param_val.keys())
             if missing:
-                errors.append(
-                    f"{section_name}.{param_name}: missing keys {sorted(missing)}"
-                )
+                errors.append(f"{section_name}.{param_name}: missing keys {sorted(missing)}")
             category = param_val.get("category")
             if category not in VALID_EVIDENCE_CATEGORIES:
-                errors.append(
-                    f"{section_name}.{param_name}: invalid category {category!r}"
-                )
+                errors.append(f"{section_name}.{param_name}: invalid category {category!r}")
     return errors

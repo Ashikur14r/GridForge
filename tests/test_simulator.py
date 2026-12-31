@@ -54,7 +54,12 @@ def test_infeasible_actions_fail_loudly() -> None:
 
     # 2. Grid import exceeding limit
     with pytest.raises(InfeasibleActionError):
-        step(st, ActionRequest(params.grid_import_limit_kw + 1.0, False, 0.0, 0.0, 0.0), _exog(True), params)
+        step(
+            st,
+            ActionRequest(params.grid_import_limit_kw + 1.0, False, 0.0, 0.0, 0.0),
+            _exog(True),
+            params,
+        )
 
     # 3. Simultaneous charge and discharge
     with pytest.raises(InfeasibleActionError):
@@ -62,7 +67,12 @@ def test_infeasible_actions_fail_loudly() -> None:
 
     # 4. Inverter power exceeded
     with pytest.raises(InfeasibleActionError):
-        step(st, ActionRequest(8.0, False, 0.0, params.inverter_power_kw + 0.5, 0.0), _exog(True), params)
+        step(
+            st,
+            ActionRequest(8.0, False, 0.0, params.inverter_power_kw + 0.5, 0.0),
+            _exog(True),
+            params,
+        )
 
     # 5. SOC upper bound exceeded (8.4 + 4.0*0.95 = 12.2 > 10.8 kWh)
     with pytest.raises(InfeasibleActionError):
@@ -79,7 +89,12 @@ def test_infeasible_actions_fail_loudly() -> None:
 
     # 8. Generator exceeds rated power
     with pytest.raises(InfeasibleActionError):
-        step(st, ActionRequest(0.0, True, params.gen_rated_power_kw + 0.5, 0.0, 0.0), _exog(False), params)
+        step(
+            st,
+            ActionRequest(0.0, True, params.gen_rated_power_kw + 0.5, 0.0, 0.0),
+            _exog(False),
+            params,
+        )
 
     # 9. Minimum on-time violation (tested with min_on_time_hours=2)
     params_min2 = replace(params, gen_min_on_time_hours=2)
@@ -103,13 +118,17 @@ def test_battery_efficiency_and_explicit_losses() -> None:
     st = SimState(t=0, soc_kwh=6.0, gen_on=False, gen_hours_on=0)
 
     # Charging 2 kW for 1 hour at eta_ch=0.95 -> +1.90 kWh SOC, 0.10 kWh loss
-    st_ch, rec_ch = step(st, ActionRequest(5.0, False, 0.0, 2.0, 0.0), _exog(True, 1.2, 1.8), params)
+    st_ch, rec_ch = step(
+        st, ActionRequest(5.0, False, 0.0, 2.0, 0.0), _exog(True, 1.2, 1.8), params
+    )
     assert np.isclose(st_ch.soc_kwh, 6.0 + 2.0 * params.eta_ch)
     assert np.isclose(rec_ch.batt_loss_kwh, 2.0 * (1.0 - params.eta_ch))
     assert abs(rec_ch.energy_balance_residual_kw) < 1e-9
 
     # Discharging 2 kW for 1 hour at eta_dis=0.95 -> -(2/0.95) kWh SOC
-    st_dis, rec_dis = step(st, ActionRequest(0.0, False, 0.0, 0.0, 2.0), _exog(False, 1.2, 0.8), params)
+    st_dis, rec_dis = step(
+        st, ActionRequest(0.0, False, 0.0, 0.0, 2.0), _exog(False, 1.2, 0.8), params
+    )
     assert np.isclose(st_dis.soc_kwh, 6.0 - 2.0 / params.eta_dis)
     assert np.isclose(rec_dis.batt_loss_kwh, 2.0 * (1.0 / params.eta_dis - 1.0))
     assert abs(rec_dis.energy_balance_residual_kw) < 1e-9
@@ -149,9 +168,12 @@ def test_terminal_soc_valuation() -> None:
     surplus_credit = compute_terminal_soc_adjustment(params.initial_soc_kwh + 2.0, params)
     assert shortfall_cost > 0.0
     assert surplus_credit < 0.0
-    assert compute_terminal_soc_adjustment(
-        params.soc_min_kwh, replace(params, terminal_soc_rule="none")
-    ) == 0.0
+    assert (
+        compute_terminal_soc_adjustment(
+            params.soc_min_kwh, replace(params, terminal_soc_rule="none")
+        )
+        == 0.0
+    )
 
 
 def test_willans_line_idle_fuel_and_zero_phantom_idling() -> None:
@@ -194,7 +216,9 @@ def test_property_energy_balance_and_bounds_across_random_trajectories() -> None
 
             if grid_up:
                 p_ch_max = max_charge_power_kw(st.soc_kwh, params)
-                p_ch = float(rng.uniform(0.0, min(p_ch_max, max(0.0, params.grid_import_limit_kw - total))))
+                p_ch = float(
+                    rng.uniform(0.0, min(p_ch_max, max(0.0, params.grid_import_limit_kw - total)))
+                )
                 p_grid = min(params.grid_import_limit_kw, total + p_ch)
                 p_ch = min(p_ch, p_grid)
                 act = ActionRequest(p_grid, must_keep_gen_on, 0.0, p_ch, 0.0)

@@ -63,9 +63,7 @@ def extract_contiguous_blocks(
     """
     sub = stress_df[stress_df["split"] == split].sort_values("datetime").reset_index(drop=True)
     if len(sub) < block_length_hours:
-        raise ValueError(
-            f"Split {split!r} has only {len(sub)} rows; need >= {block_length_hours}."
-        )
+        raise ValueError(f"Split {split!r} has only {len(sub)} rows; need >= {block_length_hours}.")
 
     dt = sub["datetime"].to_numpy()
     valid = (sub["stress_regime"].to_numpy() >= 0) & sub["valid_for_stress"].to_numpy(dtype=bool)
@@ -121,7 +119,9 @@ def extract_contiguous_blocks(
         i += block_length_hours  # non-overlapping blocks
 
     if not blocks:
-        raise ValueError(f"No valid contiguous {block_length_hours}h blocks found in split {split!r}.")
+        raise ValueError(
+            f"No valid contiguous {block_length_hours}h blocks found in split {split!r}."
+        )
     return blocks
 
 
@@ -212,9 +212,7 @@ def simulate_markov_outages(
         params = markov_params[reg]
         p_fail = min(0.95, float(params["p_fail"]) * fail_mult)
         p_persist = (
-            float(persist_override)
-            if persist_override is not None
-            else float(params["p_persist"])
+            float(persist_override) if persist_override is not None else float(params["p_persist"])
         )
         p_persist = min(0.95, max(0.05, p_persist))
 
@@ -275,7 +273,9 @@ def generate_scenario(
 
     raw_mappings = stress_cfg["scenario_generation"]["outage_markov_mappings"]["value"]
     if mapping_level not in raw_mappings:
-        raise ValueError(f"Unknown mapping_level {mapping_level!r}; expected one of {list(raw_mappings)}")
+        raise ValueError(
+            f"Unknown mapping_level {mapping_level!r}; expected one of {list(raw_mappings)}"
+        )
     markov_params = {int(k): v for k, v in raw_mappings[mapping_level].items()}
 
     # Family-specific stress & demand modifiers (all documented scenario parameters)

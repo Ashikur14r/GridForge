@@ -175,7 +175,11 @@ def test_p4_oracle_matches_simulator_and_beats_or_equals_all_baselines() -> None
         consec_on = 0
         for rec in ep_oracle.records:
             if rec.gen_on:
-                if rec.grid_available and rec.gen_power_kw < 1e-6 and consec_on >= params.gen_min_on_time_hours:
+                if (
+                    rec.grid_available
+                    and rec.gen_power_kw < 1e-6
+                    and consec_on >= params.gen_min_on_time_hours
+                ):
                     raise AssertionError(
                         f"Oracle phantom-idled at t={rec.t} on {sc.scenario_id} despite grid UP and min-on-time met!"
                     )

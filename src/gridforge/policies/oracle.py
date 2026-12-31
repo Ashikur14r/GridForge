@@ -110,7 +110,9 @@ def solve_deterministic_milp(
         ub[vid(t, 4)] = params.soc_max_kwh
         ub[vid(t, 5)] = max(0.0, float(critical_load_kw[t]))
         ub[vid(t, 6)] = max(0.0, float(noncritical_load_kw[t]))
-        ub[vid(t, 7)] = params.grid_import_limit_kw + params.gen_rated_power_kw + params.inverter_power_kw
+        ub[vid(t, 7)] = (
+            params.grid_import_limit_kw + params.gen_rated_power_kw + params.inverter_power_kw
+        )
         ub[vid(t, 8)] = 1.0
         ub[vid(t, 9)] = 1.0
         ub[vid(t, 10)] = 1.0
@@ -228,7 +230,11 @@ def solve_deterministic_milp(
             add_row([(vid(t, 2), 1.0), (vid(t, 0), -1.0)], -np.inf, 0.0)
 
     # 9. Terminal SOC balance: soc[H-1] + shortfall - surplus == initial_soc_kwh
-    if not use_value_to_go and include_terminal_soc and params.terminal_soc_rule == "tariff_valuation":
+    if (
+        not use_value_to_go
+        and include_terminal_soc
+        and params.terminal_soc_rule == "tariff_valuation"
+    ):
         add_row(
             [(vid(horizon - 1, 4), 1.0), (idx_short, 1.0), (idx_surp, -1.0)],
             params.initial_soc_kwh,

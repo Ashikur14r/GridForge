@@ -72,9 +72,7 @@ def compute_causal_stress_inputs(
     clean_dem = out["demand_mw"].where(valid_mask, np.nan).astype(float)
 
     out["shedding_ratio"] = (clean_ls / clean_dem).clip(lower=0.0, upper=1.0)
-    out["ls_24h_mean_mw"] = clean_ls.rolling(
-        window=rolling_window_hours, min_periods=1
-    ).mean()
+    out["ls_24h_mean_mw"] = clean_ls.rolling(window=rolling_window_hours, min_periods=1).mean()
 
     # Causal consecutive load-shedding streak (hours)
     ls_pos = (clean_ls.fillna(0.0) > 0.0).to_numpy()
@@ -174,9 +172,7 @@ def apply_stress_model(df: pd.DataFrame, params: StressModelParams) -> pd.DataFr
 
     regime[valid & (score_arr < params.moderate_threshold)] = 0
     regime[
-        valid
-        & (score_arr >= params.moderate_threshold)
-        & (score_arr < params.high_threshold)
+        valid & (score_arr >= params.moderate_threshold) & (score_arr < params.high_threshold)
     ] = 1
     regime[valid & (score_arr >= params.high_threshold)] = 2
 

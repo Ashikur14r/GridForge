@@ -1,0 +1,691 @@
+"""Build the production GridForge dashboard (hashed assets + WebP) and offline single-file backup."""
+
+from __future__ import annotations
+
+import base64
+import hashlib
+import html
+import io
+import json
+import shutil
+import string
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+import pandas as pd
+from PIL import Image, ImageDraw
+
+from dashboard.tables import (
+    FAMILY_FRIENDLY,
+    PRACTICAL_THRESHOLD_BDT,
+    build_assumptions_rows,
+    build_block_bootstrap_html,
+    build_failure_breakdown_html,
+    build_paired_table_html,
+    build_scenario_options,
+    build_solver_timing_html,
+    build_strategy_guide_cards,
+    build_v1_3_addendum_html,
+    df_to_html_table,
+    strategy_meta,
+)
+from gridforge import __version__
+from gridforge.config import load_yaml_config
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+PKG_ASSETS = Path(__file__).resolve().parent / "assets"
+
+GITHUB_URL = "https://github.com/Ashikur14r/GridForge"
+REPORT_URL = f"{GITHUB_URL}/blob/main/reports/FINAL_REPORT.md"
+ADDENDUM_REPORT_URL = f"{GITHUB_URL}/blob/main/reports/V1_3_ADDENDUM_REPORT.md"
+PREREG_URL = f"{GITHUB_URL}/blob/main/docs/PREREGISTRATION.md"
+PREREG_V13_URL = f"{GITHUB_URL}/blob/main/docs/PREREGISTRATION_V1_3_ADDENDUM.md"
+SOURCES_URL = f"{GITHUB_URL}/blob/main/docs/PRICE_AND_EQUIPMENT_SOURCES.md"
+SITE_URL = "https://gridforge-flax.vercel.app"
+UCI_URL = "https://archive.ics.uci.edu/dataset/1175/pgcb+hourly+generation+dataset+(bangladesh)"
+
+FAVICON_SVG = (
+    "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'>"
+    "<rect width='64' height='64' rx='14' fill='#0369a1'/>"
+    "<path d='M36 8L14 36h15l-3 20 24-28H35l1-20z' fill='#fef08a'/>"
+    "</svg>\n"
+)
+
+
+def _sha8(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()[:8]
+
+
+def _compact_timelines(timelines: dict[str, Any]) -> dict[str, Any]:
+    """Return a slimmed in-memory copy of timelines for fast mobile page load."""
+    out: dict[str, Any] = {}
+    for key, val in timelines.items():
+        if not isinstance(val, dict) or "policies" not in val:
+            out[key] = val
+            continue
+        slim_pols: dict[str, Any] = {}
+        for pid, pd_item in val["policies"].items():
+            slim_pols[pid] = {
+                "total_objective_bdt": round(float(pd_item["total_objective_bdt"]), 2),
+                "adjusted_operating_cost_bdt": round(
+                    float(pd_item["adjusted_operating_cost_bdt"]), 2
+                ),
+                "critical_ens_kwh": round(float(pd_item["critical_ens_kwh"]), 4),
+                "noncritical_ens_kwh": round(float(pd_item["noncritical_ens_kwh"]), 4),
+                "gen_runtime_hours": int(pd_item["gen_runtime_hours"]),
+                "gen_starts": int(pd_item["gen_starts"]),
+                "fuel_litres": round(float(pd_item["fuel_litres"]), 2),
+                "batt_throughput_kwh": round(float(pd_item["batt_throughput_kwh"]), 2),
+                "soc_end_pct": [round(float(x), 1) for x in pd_item["soc_end_pct"]],
+                "grid_import_kw": [round(float(x), 3) for x in pd_item["grid_import_kw"]],
+                "gen_power_kw": [round(float(x), 3) for x in pd_item["gen_power_kw"]],
+                "unserved_crit_kwh": [round(float(x), 3) for x in pd_item["unserved_crit_kwh"]],
+                "unserved_nc_kwh": [round(float(x), 3) for x in pd_item["unserved_nc_kwh"]],
+            }
+        out[key] = {
+            "scenario_id": val["scenario_id"],
+            "family": val["family"],
+            "mapping_level": val["mapping_level"],
+            "seed": val["seed"],
+            "hour_of_day": val["hour_of_day"],
+            "total_load_kw": [round(float(x), 3) for x in val["total_load_kw"]],
+            "grid_available": val["grid_available"],
+            "policies": slim_pols,
+        }
+    return out
+
+
+def _png_to_webp_bytes(png_path: Path, quality: int = 82) -> tuple[bytes, int, int]:
+    """Deterministically convert a matplotlib PNG chart to WebP and return (bytes, w, h)."""
+    with Image.open(png_path) as im:
+        rgb = im.convert("RGB")
+        w, h = rgb.size
+        buf = io.BytesIO()
+        rgb.save(buf, format="WEBP", quality=quality, method=6)
+        return buf.getvalue(), w, h
+
+
+def _build_apple_touch_icon(out_path: Path) -> Path:
+    """Create a crisp, byte-deterministic 180x180 PNG apple-touch-icon."""
+    size = 180
+    img = Image.new("RGB", (size, size), (3, 105, 161))
+    draw = ImageDraw.Draw(img)
+    pts = [
+        (101, 22),
+        (39, 101),
+        (81, 101),
+        (73, 158),
+        (141, 79),
+        (98, 79),
+    ]
+    draw.polygon(pts, fill=(254, 240, 138))
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    img.save(out_path, format="PNG", optimize=True)
+    return out_path
+
+
+def _build_og_card(
+    out_path: Path,
+    p3_vs_p2_diff: float,
+    p3_vs_p1b_diff: float,
+    p3_win_pct: float,
+    n_sc: int,
+    run_id: str,
+) -> Path:
+    """Generate a crisp 1200x630 Light-Mode Open Graph social preview card."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib import patches
+
+    fig = plt.figure(figsize=(12, 6.3), dpi=100, facecolor="#f8fafc")
+    ax = fig.add_axes([0, 0, 1, 1], facecolor="#f8fafc")
+    ax.set_xlim(0, 1200)
+    ax.set_ylim(0, 630)
+    ax.axis("off")
+
+    ax.add_patch(
+        patches.FancyBboxPatch(
+            (36, 36),
+            1128,
+            558,
+            boxstyle="round,pad=0,rounding_size=24",
+            facecolor="#ffffff",
+            edgecolor="#cbd5e1",
+            linewidth=2,
+        )
+    )
+    ax.add_patch(patches.Rectangle((36, 574), 1128, 20, facecolor="#0369a1", edgecolor="none"))
+    ax.add_patch(
+        patches.FancyBboxPatch(
+            (82, 488),
+            470,
+            40,
+            boxstyle="round,pad=0,rounding_size=20",
+            facecolor="#e0f2fe",
+            edgecolor="none",
+        )
+    )
+    ax.text(
+        106,
+        508,
+        "OPEN-SOURCE BACKUP-POWER BENCHMARK · BANGLADESH",
+        fontsize=11.5,
+        fontweight="bold",
+        color="#0369a1",
+        va="center",
+    )
+    ax.text(82, 422, "GridForge", fontsize=44, fontweight="bold", color="#0f172a", va="center")
+    ax.text(
+        82,
+        366,
+        f"7 dispatch strategies · {n_sc} unseen 3-day synthetic outage scenarios · Audited PGCB grid data",
+        fontsize=16,
+        color="#334155",
+        va="center",
+    )
+
+    cards = [
+        (
+            82,
+            f"{p3_vs_p2_diff:+.2f} BDT",
+            "P3 − P2 (Single-Forecast)",
+            "Confirmed · Full CI ≥ 25 BDT",
+            "#d1fae5",
+            "#065f46",
+        ),
+        (
+            434,
+            f"{p3_vs_p1b_diff:+.2f} BDT",
+            "P3 − P1b (Tuned Rule)",
+            f"Honest Null on Mean ({p3_win_pct:.1f}% wins)",
+            "#fef3c7",
+            "#92400e",
+        ),
+        (
+            786,
+            f"{n_sc} / 0 fails",
+            "Scenarios / Solver Fails",
+            f"Frozen {run_id} · MIT",
+            "#e0f2fe",
+            "#0369a1",
+        ),
+    ]
+    for cx, big, lbl, sub, bg, fg in cards:
+        ax.add_patch(
+            patches.FancyBboxPatch(
+                (cx, 152),
+                332,
+                166,
+                boxstyle="round,pad=0,rounding_size=16",
+                facecolor=bg,
+                edgecolor=fg,
+                linewidth=1.6,
+                alpha=0.95,
+            )
+        )
+        ax.text(cx + 26, 266, big, fontsize=27, fontweight="bold", color=fg, va="center")
+        ax.text(cx + 26, 222, lbl, fontsize=14.5, fontweight="bold", color="#0f172a", va="center")
+        ax.text(cx + 26, 186, sub, fontsize=12, color="#334155", va="center")
+
+    ax.text(
+        82,
+        88,
+        "gridforge-flax.vercel.app   ·   github.com/Ashikur14r/GridForge",
+        fontsize=14,
+        fontweight="bold",
+        color="#0369a1",
+        va="center",
+    )
+    ax.text(
+        1118,
+        88,
+        "Synthetic site outages · Observed PGCB context",
+        fontsize=12,
+        color="#4b5563",
+        va="center",
+        ha="right",
+    )
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=100, facecolor="#f8fafc", metadata={"Software": "GridForge"})
+    plt.close(fig)
+    return out_path
+
+
+def _compute_family_breakdown(results_df: pd.DataFrame) -> list[dict[str, Any]]:
+    """Aggregate saved scenario_results.csv by scenario family for interactive inspection."""
+    out = []
+    for fam, grp in results_df.groupby("family", sort=False):
+        fam_str = str(fam)
+        friendly_title, friendly_desc = FAMILY_FRIENDLY.get(
+            fam_str, (fam_str.replace("_", " ").title(), "Simulated outage family.")
+        )
+        entry: dict[str, Any] = {
+            "family": fam_str,
+            "label": friendly_title,
+            "desc": friendly_desc,
+            "mean_outage_hours": round(float(grp["outage_hours"].mean()), 1),
+            "n_episodes": int(grp["scenario_id"].nunique()),
+            "policies": {},
+        }
+        for pname, pgrp in grp.groupby("policy_name", sort=False):
+            entry["policies"][str(pname)] = {
+                "mean_obj": round(float(pgrp["total_objective_bdt"].mean()), 2),
+                "mean_op": round(float(pgrp["adjusted_operating_cost_bdt"].mean()), 2),
+                "mean_crit_ens": round(float(pgrp["critical_ens_kwh"].mean()), 4),
+            }
+        out.append(entry)
+    return out
+
+
+def _latest_run_dir() -> Path:
+    runs = list((REPO_ROOT / "reports" / "experiment_results").glob("run_*"))
+    if not runs:
+        raise FileNotFoundError(
+            "No saved run_* directories found under reports/experiment_results/"
+        )
+
+    def _run_utc(d: Path) -> datetime:
+        meta_path = d / "metadata.json"
+        if not meta_path.exists():
+            return datetime.min
+        raw = str(json.loads(meta_path.read_text(encoding="utf-8")).get("run_utc", ""))
+        if not raw:
+            return datetime.min
+        return datetime.fromisoformat(raw.replace("Z", "+00:00"))
+
+    return max(runs, key=_run_utc)
+
+
+def _safe_json_for_script(obj: Any) -> str:
+    """Serialize JSON safely for embedding inside <script type='application/json'>."""
+    return json.dumps(obj, separators=(",", ":")).replace("</", "<\\/")
+
+
+def _write_seo_artifacts(out_dir: Path) -> None:
+    (out_dir / "favicon.svg").write_text(FAVICON_SVG, encoding="utf-8")
+    _build_apple_touch_icon(out_dir / "apple-touch-icon.png")
+    (out_dir / "robots.txt").write_text(
+        "User-agent: *\nAllow: /\nDisallow: /experiment_results/\n"
+        f"Sitemap: {SITE_URL}/sitemap.xml\n",
+        encoding="utf-8",
+    )
+    (out_dir / "sitemap.xml").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        "  <url>\n"
+        f"    <loc>{SITE_URL}/</loc>\n"
+        "    <changefreq>monthly</changefreq>\n"
+        "    <priority>1.0</priority>\n"
+        "  </url>\n"
+        "</urlset>\n",
+        encoding="utf-8",
+    )
+
+
+def build_dashboard(run_dir: Path, out_html: Path) -> Path:
+    """Build production site HTML (external hashed assets + WebP) and offline single-file backup."""
+    out_dir = out_html.parent
+    out_dir.mkdir(parents=True, exist_ok=True)
+    assets_dir = out_dir / "assets"
+    fig_out_dir = assets_dir / "figures"
+    if assets_dir.exists():
+        shutil.rmtree(assets_dir)
+    fig_out_dir.mkdir(parents=True, exist_ok=True)
+
+    meta = json.loads((run_dir / "metadata.json").read_text(encoding="utf-8"))
+    results_df = pd.read_csv(run_dir / "scenario_results.csv")
+    summary_df = pd.read_csv(run_dir / "summary_metrics.csv")
+    paired_df = pd.read_csv(run_dir / "paired_comparisons.csv")
+    sens_df = pd.read_csv(run_dir / "sensitivity_results.csv")
+    timelines = json.loads((run_dir / "selected_timelines.json").read_text(encoding="utf-8"))
+    base_cfg = load_yaml_config(REPO_ROOT / "configs" / "base_case.yaml")
+    exp_cfg = load_yaml_config(REPO_ROOT / "configs" / "experiment.yaml")
+    init_soc_pct = round(float(base_cfg["battery"]["initial_soc_fraction"]["value"]) * 100)
+
+    if "p1b_name" in meta:
+        p1b_name = str(meta["p1b_name"])
+    else:
+        p1b_candidates = [p for p in summary_df["policy_name"].astype(str) if p.startswith("P1b_")]
+        p1b_name = p1b_candidates[0] if p1b_candidates else "P1b_tuned_30"
+
+    p1b_info = strategy_meta(p1b_name)
+    physics_ver = str(meta.get("physics_version", base_cfg.get("config_version", "1.1.0")))
+    n_sc = int(meta["n_test_scenarios"])
+    n_per_fam = max(1, n_sc // max(1, results_df["family"].nunique()))
+    distinct_blocks = int(meta["distinct_source_blocks"])
+    run_id = f"run_{meta['config_sha256'][:8]}"
+
+    # Static assets (CSS/JS/Timelines)
+    css_bytes = (PKG_ASSETS / "dashboard.css").read_bytes()
+    theme_js_bytes = (PKG_ASSETS / "theme-init.js").read_bytes()
+    app_js_bytes = (PKG_ASSETS / "dashboard.js").read_bytes()
+    slim_timelines = _compact_timelines(timelines)
+    timelines_bytes = json.dumps(slim_timelines, separators=(",", ":")).encode("utf-8")
+
+    css_name = f"dashboard.{_sha8(css_bytes)}.css"
+    theme_js_name = f"theme-init.{_sha8(theme_js_bytes)}.js"
+    app_js_name = f"app.{_sha8(app_js_bytes)}.js"
+    timelines_name = f"timelines.{_sha8(timelines_bytes)}.json"
+
+    (assets_dir / css_name).write_bytes(css_bytes)
+    (assets_dir / theme_js_name).write_bytes(theme_js_bytes)
+    (assets_dir / app_js_name).write_bytes(app_js_bytes)
+    (assets_dir / timelines_name).write_bytes(timelines_bytes)
+
+    # Convert matplotlib PNG figures to deterministic WebP
+    fig_src_dir = REPO_ROOT / "reports" / "figures"
+    fig_files = {
+        "pareto": fig_src_dir / "06_cost_vs_ens_pareto.png",
+        "dist": fig_src_dir / "07_policy_metric_distributions.png",
+        "regret": fig_src_dir / "08_regret_distributions.png",
+        "tornado": fig_src_dir / "09_sensitivity_tornado.png",
+        "failure": fig_src_dir / "10_p3_failure_case_timeline.png",
+        "v13": fig_src_dir / "11_v1_3_exploratory_summary.png",
+    }
+    web_fig_src: dict[str, str] = {}
+    offline_fig_src: dict[str, str] = {}
+    fig_dims: dict[str, tuple[int, int]] = {}
+    for key, png_path in fig_files.items():
+        if not png_path.exists():
+            continue
+        webp_bytes, w, h = _png_to_webp_bytes(png_path, quality=82)
+        fname = f"{png_path.stem}.{_sha8(webp_bytes)}.webp"
+        (fig_out_dir / fname).write_bytes(webp_bytes)
+        web_fig_src[key] = f"./assets/figures/{fname}"
+        b64 = base64.b64encode(webp_bytes).decode("ascii")
+        offline_fig_src[key] = f"data:image/webp;base64,{b64}"
+        fig_dims[key] = (w, h)
+
+    # Headline numbers
+    p3_vs_p1b = paired_df[
+        (paired_df["policy_a"] == "P3_stoch_mpc")
+        & (paired_df["policy_b"] == p1b_name)
+        & (paired_df["metric"] == "total_objective_bdt")
+    ].iloc[0]
+    p3_vs_p1b_op = paired_df[
+        (paired_df["policy_a"] == "P3_stoch_mpc")
+        & (paired_df["policy_b"] == p1b_name)
+        & (paired_df["metric"] == "adjusted_operating_cost_bdt")
+    ].iloc[0]
+    p3_vs_p2 = paired_df[
+        (paired_df["policy_a"] == "P3_stoch_mpc")
+        & (paired_df["policy_b"] == "P2_det_mpc")
+        & (paired_df["metric"] == "total_objective_bdt")
+    ].iloc[0]
+
+    p3_sum = summary_df[summary_df["policy_name"] == "P3_stoch_mpc"].iloc[0]
+    p1b_sum = summary_df[summary_df["policy_name"] == p1b_name].iloc[0]
+    p3_ens_mean = float(p3_sum["mean_crit_ens_kwh"])
+    p1b_ens_mean = float(p1b_sum["mean_crit_ens_kwh"])
+    p3_ens_pos = int(p3_sum["crit_ens_pos_scenarios"]) if "crit_ens_pos_scenarios" in p3_sum else 0
+    p1b_ens_pos = (
+        int(p1b_sum["crit_ens_pos_scenarios"]) if "crit_ens_pos_scenarios" in p1b_sum else 0
+    )
+    p3_fails = int(p3_sum["total_solver_failures"])
+
+    sens_24kwh = sens_df[sens_df["case_label"].str.contains("24 kWh", na=False)]
+    sens_24_val = float(sens_24kwh.iloc[0]["p1b_minus_p3_obj_bdt"]) if not sens_24kwh.empty else 0.0
+    sens_24_n = int(sens_24kwh.iloc[0]["n_scenarios"]) if not sens_24kwh.empty else 18
+
+    if p3_vs_p1b["mean_diff"] <= -PRACTICAL_THRESHOLD_BDT and bool(p3_vs_p1b["excludes_zero"]):
+        h1_title = "Uncertainty-Aware Planner Beat Tuned Rule"
+        h1_val_cls, h1_badge_cls, h1_badge_txt = "val-good", "badge-good", "Confirmed"
+    else:
+        h1_title = "Tuned Simple Rule Led on Average Objective"
+        h1_val_cls, h1_badge_cls, h1_badge_txt = "val-warn", "badge-warn", "Honest Finding"
+
+    if p3_vs_p2["mean_diff"] <= -PRACTICAL_THRESHOLD_BDT and bool(p3_vs_p2["excludes_zero"]):
+        h2_title = "Uncertainty Planning Beat Single-Forecast"
+        h2_val_cls, h2_badge_cls, h2_badge_txt = "val-good", "badge-good", "Confirmed · ≥25 BDT"
+    else:
+        h2_title = "Uncertainty vs. Single-Forecast"
+        h2_val_cls, h2_badge_cls, h2_badge_txt = "val-warn", "badge-warn", "Modest"
+
+    ens_badge_cls = "badge-good" if p3_ens_pos == 0 else "badge-warn"
+    ens_badge_txt = f"{p3_ens_pos} / {n_sc} runs"
+
+    summary_csv_text = (run_dir / "summary_metrics.csv").read_text(encoding="utf-8")
+    summary_df = summary_df.copy()
+    if "crit_ens_pos_scenarios" in summary_df.columns and "n_scenarios" in summary_df.columns:
+        summary_df["pct_all_crit_served"] = 100.0 * (
+            1.0 - summary_df["crit_ens_pos_scenarios"] / summary_df["n_scenarios"]
+        )
+    summary_cols = [
+        c
+        for c in (
+            "policy_name",
+            "mean_total_obj_bdt",
+            "median_total_obj_bdt",
+            "p95_total_obj_bdt",
+            "mean_adj_op_cost_bdt",
+            "mean_crit_ens_kwh",
+            "crit_ens_pos_scenarios",
+            "pct_all_crit_served",
+            "mean_noncrit_ens_kwh",
+            "mean_gen_starts",
+            "mean_gen_runtime_hours",
+            "mean_fuel_litres",
+            "mean_batt_throughput_kwh",
+            "mean_regret_bdt",
+            "total_solver_failures",
+        )
+        if c in summary_df.columns
+    ]
+    summary_labels = {
+        "policy_name": "Backup Strategy",
+        "mean_total_obj_bdt": "Average Total Objective (BDT)",
+        "median_total_obj_bdt": "Median Total Objective",
+        "p95_total_obj_bdt": "95th Percentile (P95)",
+        "mean_adj_op_cost_bdt": "Adjusted Operating Cost",
+        "mean_crit_ens_kwh": "Unmet Critical (kWh)",
+        "crit_ens_pos_scenarios": "Runs with Unmet Critical Load",
+        "pct_all_crit_served": "All Critical Served (%)",
+        "mean_noncrit_ens_kwh": "Unmet Non-Critical (kWh)",
+        "mean_gen_starts": "Gen Starts",
+        "mean_gen_runtime_hours": "Gen Runtime (h)",
+        "mean_fuel_litres": "Diesel (L)",
+        "mean_batt_throughput_kwh": "Battery Throughput (Chg+Dis, kWh)",
+        "mean_regret_bdt": "Gap vs. P4 Floor (BDT)",
+        "total_solver_failures": "Solver Fails",
+    }
+    sens_labels = {
+        "case_label": "What Changed",
+        "n_scenarios": "Runs (N)",
+        "p1b_mean_obj_bdt": f"{p1b_info['code']} Avg Total Obj.",
+        "p3_mean_obj_bdt": "P3 Avg Total Obj.",
+        "p1b_minus_p3_obj_bdt": "P1b − P3 (BDT)",
+        "p1b_mean_crit_ens_kwh": f"{p1b_info['code']} Crit. ENS",
+        "p3_mean_crit_ens_kwh": "P3 Crit. ENS",
+    }
+
+    _write_seo_artifacts(out_dir)
+    _build_og_card(
+        out_dir / "og_card.png",
+        p3_vs_p2_diff=float(p3_vs_p2["mean_diff"]),
+        p3_vs_p1b_diff=float(p3_vs_p1b["mean_diff"]),
+        p3_win_pct=float(p3_vs_p1b["pct_a_better"]),
+        n_sc=n_sc,
+        run_id=run_id,
+    )
+
+    fail_meta = timelines["failure_case_meta"]
+    fail_ref_friendly = strategy_meta(str(fail_meta["reference_policy"]))["name"]
+    og_desc = (
+        "How should a small shop in Bangladesh manage grid, battery, and diesel backup? "
+        f"GridForge compares 7 strategies across {n_sc} synthetic 3-day outage scenarios."
+    )
+    json_ld = _safe_json_for_script(
+        {
+            "@context": "https://schema.org",
+            "@type": "SoftwareSourceCode",
+            "name": "GridForge",
+            "description": og_desc,
+            "version": __version__,
+            "codeRepository": GITHUB_URL,
+            "url": f"{SITE_URL}/",
+            "license": "https://opensource.org/licenses/MIT",
+            "programmingLanguage": "Python",
+            "keywords": [
+                "backup power",
+                "battery storage",
+                "diesel generator",
+                "stochastic MPC",
+                "Bangladesh",
+                "PGCB",
+            ],
+        }
+    )
+
+    strategies_map = {pid: strategy_meta(pid) for pid in summary_df["policy_name"].astype(str)}
+    family_breakdown = _compute_family_breakdown(results_df)
+    template = string.Template((PKG_ASSETS / "template.html").read_text(encoding="utf-8"))
+
+    def _render_variant(offline: bool) -> str:
+        fig_src = offline_fig_src if offline else web_fig_src
+        v13_html = (
+            build_v1_3_addendum_html(
+                REPO_ROOT,
+                fig_src["v13"],
+                fig_dims["v13"],
+                PREREG_V13_URL,
+                SOURCES_URL,
+                ADDENDUM_REPORT_URL,
+            )
+            if "v13" in fig_src
+            else ""
+        )
+        bootstrap_payload: dict[str, Any] = {
+            "families": family_breakdown,
+            "strategies": strategies_map,
+            "summaryCsv": summary_csv_text,
+            "baselineName": p1b_name,
+            "initSocPct": init_soc_pct,
+        }
+        if offline:
+            bootstrap_payload["timelines"] = slim_timelines
+            theme_init_tag = f"<script>{theme_js_bytes.decode('utf-8')}</script>"
+            css_tag = f"<style>{css_bytes.decode('utf-8')}</style>"
+            app_js_tag = f"<script>{app_js_bytes.decode('utf-8')}</script>"
+            fav_b64 = base64.b64encode(FAVICON_SVG.encode("utf-8")).decode("ascii")
+            favicon_href = f"data:image/svg+xml;base64,{fav_b64}"
+            apple_b64 = base64.b64encode((out_dir / "apple-touch-icon.png").read_bytes()).decode(
+                "ascii"
+            )
+            apple_icon_href = f"data:image/png;base64,{apple_b64}"
+        else:
+            bootstrap_payload["timelinesUrl"] = f"./assets/{timelines_name}"
+            theme_init_tag = f'<script src="./assets/{theme_js_name}"></script>'
+            css_tag = f'<link rel="stylesheet" href="./assets/{css_name}" />'
+            app_js_tag = f'<script src="./assets/{app_js_name}" defer></script>'
+            favicon_href = "./favicon.svg"
+            apple_icon_href = "./apple-touch-icon.png"
+
+        mapping = {
+            "site_url": SITE_URL,
+            "github_url": GITHUB_URL,
+            "report_url": REPORT_URL,
+            "addendum_report_url": ADDENDUM_REPORT_URL,
+            "prereg_url": PREREG_URL,
+            "sources_url": SOURCES_URL,
+            "uci_url": UCI_URL,
+            "og_desc": html.escape(og_desc),
+            "json_ld": json_ld,
+            "favicon_href": favicon_href,
+            "apple_icon_href": apple_icon_href,
+            "theme_init_tag": theme_init_tag,
+            "css_tag": css_tag,
+            "app_js_tag": app_js_tag,
+            "bootstrap_json": _safe_json_for_script(bootstrap_payload),
+            "n_sc": str(n_sc),
+            "n_per_fam": str(n_per_fam),
+            "distinct_blocks": str(distinct_blocks),
+            "run_id": html.escape(run_id),
+            "config_sha_prefix": html.escape(meta["config_sha256"][:16]),
+            "git_commit": html.escape(str(meta["git_commit"])),
+            "physics_ver": html.escape(physics_ver),
+            "p1b_code": html.escape(p1b_info["code"]),
+            "h1_title": html.escape(h1_title),
+            "h1_val_cls": h1_val_cls,
+            "h1_badge_cls": h1_badge_cls,
+            "h1_badge_txt": html.escape(h1_badge_txt),
+            "h2_title": html.escape(h2_title),
+            "h2_val_cls": h2_val_cls,
+            "h2_badge_cls": h2_badge_cls,
+            "h2_badge_txt": html.escape(h2_badge_txt),
+            "p3_vs_p2_diff": f"{float(p3_vs_p2['mean_diff']):+.2f}",
+            "p3_vs_p2_win": f"{float(p3_vs_p2['pct_a_better']):.1f}",
+            "p3_vs_p1b_diff": f"{float(p3_vs_p1b['mean_diff']):+.2f}",
+            "p3_vs_p1b_op_diff": f"{float(p3_vs_p1b_op['mean_diff']):+.2f}",
+            "p3_vs_p1b_win": f"{float(p3_vs_p1b['pct_a_better']):.1f}",
+            "ens_badge_cls": ens_badge_cls,
+            "ens_badge_txt": html.escape(ens_badge_txt),
+            "p3_ens_mean": f"{p3_ens_mean:.4f}",
+            "p1b_ens_mean": f"{p1b_ens_mean:.4f}",
+            "p1b_ens_pos": str(p1b_ens_pos),
+            "p3_fails": str(p3_fails),
+            "gen_idle": str(base_cfg["generator"]["fuel_idle_litres_per_hour"]["value"]),
+            "gen_slope": str(base_cfg["generator"]["fuel_litres_per_kwh"]["value"]),
+            "gen_min_on": str(base_cfg["generator"]["min_on_time_hours"]["value"]),
+            "gen_start_fee": str(base_cfg["generator"]["start_cost_bdt"]["value"]),
+            "batt_deg": str(base_cfg["battery"]["degradation_cost_bdt_per_kwh"]["value"]),
+            "init_soc_pct": str(init_soc_pct),
+            "crit_pen": str(
+                exp_cfg["evaluation"]["critical_unserved_penalty_bdt_per_kwh"]["value"]
+            ),
+            "nc_pen": str(
+                exp_cfg["evaluation"]["noncritical_unserved_penalty_bdt_per_kwh"]["value"]
+            ),
+            "sens_24_val": f"{sens_24_val:+.2f}",
+            "sens_24_n": str(sens_24_n),
+            "fail_scenario_id": html.escape(str(fail_meta["scenario_id"])),
+            "fail_diff": f"{float(fail_meta['p3_minus_ref_bdt']):+.2f}",
+            "fail_ref_friendly": html.escape(fail_ref_friendly),
+            "scenario_options_html": build_scenario_options(timelines),
+            "strategy_guide_html": build_strategy_guide_cards(summary_df, n_sc),
+            "summary_table_html": df_to_html_table(
+                summary_df,
+                summary_cols,
+                summary_labels,
+                map_strategy_cols={"policy_name"},
+                caption="Full head-to-head strategy benchmark summary across held-out scenarios",
+            ),
+            "paired_table_html": build_paired_table_html(paired_df),
+            "block_boot_html": build_block_bootstrap_html(run_dir),
+            "solver_timing_html": build_solver_timing_html(results_df),
+            "sensitivity_table_html": df_to_html_table(
+                sens_df,
+                list(sens_df.columns),
+                sens_labels,
+                caption="What-if sensitivity sweep results comparing P1b and P3",
+            ),
+            "fail_breakdown_html": build_failure_breakdown_html(
+                results_df, str(fail_meta["scenario_id"]), p1b_name
+            ),
+            "v13_addendum_html": v13_html,
+            "assumptions_rows_html": build_assumptions_rows(base_cfg),
+            "fig_pareto_src": fig_src["pareto"],
+            "fig_pareto_w": str(fig_dims["pareto"][0]),
+            "fig_pareto_h": str(fig_dims["pareto"][1]),
+            "fig_regret_src": fig_src["regret"],
+            "fig_regret_w": str(fig_dims["regret"][0]),
+            "fig_regret_h": str(fig_dims["regret"][1]),
+            "fig_dist_src": fig_src["dist"],
+            "fig_dist_w": str(fig_dims["dist"][0]),
+            "fig_dist_h": str(fig_dims["dist"][1]),
+            "fig_tornado_src": fig_src["tornado"],
+            "fig_tornado_w": str(fig_dims["tornado"][0]),
+            "fig_tornado_h": str(fig_dims["tornado"][1]),
+            "fig_failure_src": fig_src["failure"],
+            "fig_failure_w": str(fig_dims["failure"][0]),
+            "fig_failure_h": str(fig_dims["failure"][1]),
+        }
+        return template.substitute(mapping)
+
+    out_html.write_text(_render_variant(offline=False), encoding="utf-8")
+    offline_html = out_html.with_name("gridforge_offline.html")
+    offline_html.write_text(_render_variant(offline=True), encoding="utf-8")
+    return out_html

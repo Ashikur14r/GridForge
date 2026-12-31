@@ -54,7 +54,7 @@ def test_stress_fitting_has_zero_future_leakage() -> None:
     # Corrupt val/test load_shedding massively in df_b
     df_b.loc[df_b["datetime"] >= pd.Timestamp("2022-01-20"), "load_shedding"] = 9999.0
 
-    for df in (df_a, df_b):
+    for _df in (df_a, df_b):
         pass
 
     feat_a = assign_chronological_splits(
@@ -70,12 +70,8 @@ def test_stress_fitting_has_zero_future_leakage() -> None:
         test_start="2022-02-01",
     )
 
-    params_a = fit_stress_model_on_train(
-        feat_a, "2022-01-01", "2022-01-20", "2022-02-01"
-    )
-    params_b = fit_stress_model_on_train(
-        feat_b, "2022-01-01", "2022-01-20", "2022-02-01"
-    )
+    params_a = fit_stress_model_on_train(feat_a, "2022-01-01", "2022-01-20", "2022-02-01")
+    params_b = fit_stress_model_on_train(feat_b, "2022-01-01", "2022-01-20", "2022-02-01")
     assert params_a == params_b
 
 
@@ -92,9 +88,7 @@ def test_contiguous_blocks_never_cross_gaps_or_outliers() -> None:
         val_start="2022-01-20",
         test_start="2022-01-28",
     )
-    params = fit_stress_model_on_train(
-        feat, "2022-01-01", "2022-01-20", "2022-01-28"
-    )
+    params = fit_stress_model_on_train(feat, "2022-01-01", "2022-01-20", "2022-01-28")
     feat = apply_stress_model(feat, params)
 
     train_blocks = extract_contiguous_blocks(feat, split="train", block_length_hours=24)
@@ -105,9 +99,7 @@ def test_contiguous_blocks_never_cross_gaps_or_outliers() -> None:
     assert all(b.split == "train" for b in train_blocks)
     assert all(b.split == "val" for b in val_blocks)
     # Zero overlap in source block IDs across splits
-    assert {b.block_id for b in train_blocks}.isdisjoint(
-        {b.block_id for b in val_blocks}
-    )
+    assert {b.block_id for b in train_blocks}.isdisjoint({b.block_id for b in val_blocks})
     for b in train_blocks:
         assert len(b.stress_regime) == 24
         assert np.all((b.stress_regime >= 0) & (b.stress_regime <= 2))
@@ -125,20 +117,30 @@ def test_scenario_determinism_demand_invariants_and_mapping_monotonicity() -> No
         val_start="2022-01-20",
         test_start="2022-02-01",
     )
-    params = fit_stress_model_on_train(
-        feat, "2022-01-01", "2022-01-20", "2022-02-01"
-    )
+    params = fit_stress_model_on_train(feat, "2022-01-01", "2022-01-20", "2022-02-01")
     feat = apply_stress_model(feat, params)
     blocks = extract_contiguous_blocks(feat, split="val", block_length_hours=24)
 
     # Determinism check
     sc1 = generate_scenario(
-        blocks, "high_stress", "val", "medium", seed=42, episode_length_hours=72,
-        base_cfg=base_cfg, stress_cfg=stress_cfg,
+        blocks,
+        "high_stress",
+        "val",
+        "medium",
+        seed=42,
+        episode_length_hours=72,
+        base_cfg=base_cfg,
+        stress_cfg=stress_cfg,
     )
     sc2 = generate_scenario(
-        blocks, "high_stress", "val", "medium", seed=42, episode_length_hours=72,
-        base_cfg=base_cfg, stress_cfg=stress_cfg,
+        blocks,
+        "high_stress",
+        "val",
+        "medium",
+        seed=42,
+        episode_length_hours=72,
+        base_cfg=base_cfg,
+        stress_cfg=stress_cfg,
     )
     assert sc1.source_block_ids == sc2.source_block_ids
     np.testing.assert_array_equal(sc1.total_load_kw, sc2.total_load_kw)

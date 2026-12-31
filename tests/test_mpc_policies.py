@@ -110,7 +110,10 @@ def test_p2_p3_and_p3_cvar_non_negative_regret_vs_oracle() -> None:
         sc, fmodel, params, MPCConfig(name="P3", horizon_hours=8, n_scenarios=6, cvar_weight=0.0)
     )
     ep_p3c, d3c = run_p3_stochastic_mpc(
-        sc, fmodel, params, MPCConfig(name="P3_cvar", horizon_hours=8, n_scenarios=6, cvar_weight=0.3)
+        sc,
+        fmodel,
+        params,
+        MPCConfig(name="P3_cvar", horizon_hours=8, n_scenarios=6, cvar_weight=0.3),
     )
 
     for ep, diag in ((ep_p2, d2), (ep_p3, d3), (ep_p3c, d3c)):

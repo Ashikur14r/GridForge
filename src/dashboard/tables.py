@@ -1,0 +1,728 @@
+"""Accessible HTML table and strategy card builders for the GridForge dashboard."""
+
+from __future__ import annotations
+
+import html
+import json
+import re
+from pathlib import Path
+from typing import Any
+
+import pandas as pd
+
+PRACTICAL_THRESHOLD_BDT = 25.0
+SOLVER_TIME_LIMIT_MS = 2000
+
+FOUR_DEC_COLS = {
+    "mean_crit_ens_kwh",
+    "p95_crit_ens_kwh",
+    "worst_crit_ens_kwh",
+    "p1b_mean_crit_ens_kwh",
+    "p3_mean_crit_ens_kwh",
+}
+
+METRIC_LABELS = {
+    "total_objective_bdt": "Total Objective (BDT, incl. penalties)",
+    "adjusted_operating_cost_bdt": "Adjusted Operating Cost (BDT)",
+    "critical_ens_kwh": "Unmet Critical Energy (kWh)",
+}
+
+CATEGORY_LABELS = {
+    "engineering_assumption": "Engineering Assumption",
+    "scenario_parameter": "Scenario Parameter",
+    "derived_feature": "Derived from Data",
+    "observed_source_data": "Observed Source Data",
+}
+
+FAMILY_FRIENDLY: dict[str, tuple[str, str]] = {
+    "normal_grid": ("Calm Grid Days", "Typical days with rare, brief outages."),
+    "moderate_stress": ("Moderate Grid Stress", "Some daytime load-shedding across the region."),
+    "high_stress": ("High Grid Stress", "Heavy national load-shedding and frequent cuts."),
+    "short_outages": ("Frequent Short Cuts", "Quick 1–2 hour outages that recover fast."),
+    "long_persistent_outages": (
+        "Long Persistent Outages",
+        "Extended multi-hour outages (~5–6 h avg).",
+    ),
+    "repeated_outages_short_recovery": (
+        "Stop-and-Go Outages",
+        "Repeated cuts with very short grid recovery.",
+    ),
+    "high_demand": ("High Shop Demand", "25% heavier customer/cooling load all day."),
+    "forecast_error_demand_spikes": (
+        "Surprise Demand Spikes",
+        "Sudden 35–65% spikes during shop hours.",
+    ),
+    "combined_high_stress_high_demand": (
+        "Worst-Case Combo",
+        "Heavy grid stress + 25% higher shop demand.",
+    ),
+}
+
+_ACRONYM_MAP = {
+    "Kw": "kW",
+    "Kwh": "kWh",
+    "Bdt": "BDT",
+    "Soc": "SOC",
+    "Pct": "%",
+    "Lfp": "LFP",
+    "Milp": "MILP",
+    "P95": "P95",
+    "Ens": "ENS",
+    "Mpc": "MPC",
+    "Cvar": "CVaR",
+    "Pgcb": "PGCB",
+    "Bpdb": "BPDB",
+    "Berc": "BERC",
+    "Bpc": "BPC",
+    "Vat": "VAT",
+    "Dc": "DC",
+    "Ac": "AC",
+    "Ev": "EV",
+    "Ar1": "AR(1)",
+    "P1b": "P1b",
+    "P1c": "P1c",
+}
+
+
+def humanize_key(raw: str) -> str:
+    """Turn snake_case config keys into readable labels while preserving SI/domain casing."""
+    tokens = raw.replace("_", " ").title().split()
+    out = [_ACRONYM_MAP.get(tok, tok) for tok in tokens]
+    return " ".join(out)
+
+
+def strategy_meta(policy_id: str) -> dict[str, str]:
+    """Map internal policy IDs to clear, plain-English names, short badges, and descriptions."""
+    if policy_id == "P1_fixed_25":
+        return {
+            "name": "Basic Fixed Rule (25%)",
+            "code": "P1",
+            "desc": "Untuned baseline: starts the diesel generator only when the battery drops to 25%.",
+            "color": "#64748b",
+            "tag": "Baseline",
+        }
+    if policy_id.startswith("P1b_"):
+        m = re.search(r"(\d+)$", policy_id)
+        pct = m.group(1) if m else "30"
+        return {
+            "name": f"Tuned Threshold Rule ({pct}%)",
+            "code": "P1b",
+            "desc": f"Best simple rule: starts diesel at {pct}% battery and recharges to 90% whenever the grid is back.",
+            "color": "#b45309",
+            "tag": "Best Simple Rule",
+        }
+    if policy_id == "P1c_time_aware":
+        return {
+            "name": "Evening-Reserve Rule",
+            "code": "P1c",
+            "desc": "Keeps extra battery reserve (starts diesel at 50%) during 1 PM–10 PM peak business hours.",
+            "color": "#c2410c",
+            "tag": "Time-Aware Rule",
+        }
+    if policy_id == "P2_det_mpc":
+        return {
+            "name": "Single-Forecast Planner",
+            "code": "P2",
+            "desc": "Plans 12 hours ahead using one best-guess forecast of shop demand and grid uptime.",
+            "color": "#0369a1",
+            "tag": "Deterministic MPC",
+        }
+    if policy_id == "P3_stoch_mpc":
+        return {
+            "name": "Uncertainty-Aware Planner",
+            "code": "P3",
+            "desc": "Plans 12 hours ahead across 6 possible outage futures to hedge against sudden outages.",
+            "color": "#047857",
+            "tag": "Main Smart Strategy",
+        }
+    if policy_id == "P3_misspec_low":
+        return {
+            "name": "Stress-Tested Planner (Wrong Beliefs)",
+            "code": "P3-Mis",
+            "desc": "Tests how the Uncertainty-Aware Planner holds up when its outage-risk model underestimates cuts.",
+            "color": "#0f766e",
+            "tag": "Robustness Test",
+        }
+    if policy_id == "P4_oracle":
+        return {
+            "name": "Hindsight Theoretical Best",
+            "code": "P4 · Lower Bound",
+            "desc": "Knows the exact future in advance — impossible in real life, shown only as the theoretical floor.",
+            "color": "#4338ca",
+            "tag": "Lower Bound Only",
+        }
+    return {
+        "name": policy_id,
+        "code": policy_id,
+        "desc": "Simulated backup-power dispatch strategy.",
+        "color": "#334155",
+        "tag": "Strategy",
+    }
+
+
+def _wrap_table(table_html: str, region_label: str, *, show_hint: bool = True) -> str:
+    hint = (
+        "<div class='scroll-hint' aria-hidden='true'>"
+        "← Scroll / swipe table horizontally to view all columns →</div>"
+        if show_hint
+        else ""
+    )
+    return (
+        f"{hint}<div class='table-wrap' tabindex='0' role='region' "
+        f"aria-label='{html.escape(region_label)}'>{table_html}</div>"
+    )
+
+
+def build_assumptions_rows(base_cfg: dict[str, Any]) -> str:
+    rows = []
+    for section, content in base_cfg.items():
+        if not isinstance(content, dict):
+            continue
+        sec_label = humanize_key(section)
+        for pname, meta in content.items():
+            if not isinstance(meta, dict) or "value" not in meta:
+                continue
+            cat = str(meta.get("category", ""))
+            cat_label = CATEGORY_LABELS.get(cat, humanize_key(cat))
+            friendly_param = f"{sec_label} — {humanize_key(pname)}"
+            rows.append(
+                f"<tr data-cat='{html.escape(cat)}'>"
+                f"<td><strong>{html.escape(friendly_param)}</strong>"
+                f"<div class='sub-code'>{html.escape(section)}.{html.escape(pname)}</div></td>"
+                f"<td class='num'><strong>{html.escape(str(meta['value']))}</strong> "
+                f"<span class='unit'>{html.escape(str(meta.get('unit', '')))}</span></td>"
+                f"<td><span class='badge badge-{html.escape(cat)}'>{html.escape(cat_label)}</span></td>"
+                f"<td class='wrap'>{html.escape(str(meta.get('source_or_rationale', '')))}</td>"
+                "</tr>"
+            )
+    return "\n".join(rows)
+
+
+def _format_strategy_cell(policy_id: str) -> tuple[str, str]:
+    info = strategy_meta(policy_id)
+    row_cls = ""
+    if policy_id == "P4_oracle":
+        row_cls = " class='row-oracle'"
+        badge_cls = "badge-bound"
+    elif policy_id == "P3_stoch_mpc":
+        row_cls = " class='row-highlight'"
+        badge_cls = "badge-accent"
+    else:
+        badge_cls = "badge-neutral"
+    cell = (
+        f"<td><strong>{html.escape(info['name'])}</strong> "
+        f"<span class='badge {badge_cls}'>{html.escape(info['code'])}</span></td>"
+    )
+    return cell, row_cls
+
+
+def df_to_html_table(
+    df: pd.DataFrame,
+    columns: list[str] | None = None,
+    col_labels: dict[str, str] | None = None,
+    map_strategy_cols: set[str] | None = None,
+    map_metric_col: str | None = None,
+    caption: str = "Benchmark results table",
+) -> str:
+    cols = columns or list(df.columns)
+    labels = col_labels or {}
+    strat_cols = map_strategy_cols or set()
+    thead = "".join(f"<th scope='col'>{html.escape(labels.get(c, c))}</th>" for c in cols)
+    body_rows = []
+    for row in df[cols].itertuples(index=False, name=None):
+        cells = []
+        row_cls = ""
+        for idx, val in enumerate(row):
+            col_name = cols[idx]
+            if col_name in strat_cols:
+                cell_html, rc = _format_strategy_cell(str(val))
+                cells.append(cell_html)
+                if rc:
+                    row_cls = rc
+                continue
+            if map_metric_col and col_name == map_metric_col:
+                friendly = METRIC_LABELS.get(str(val), str(val))
+                cells.append(f"<td>{html.escape(friendly)}</td>")
+                continue
+            if isinstance(val, float):
+                if col_name in FOUR_DEC_COLS:
+                    txt = f"{val:.4f}"
+                elif col_name in {"pct_a_better", "pct_all_crit_served"}:
+                    txt = f"{val:.1f}%"
+                else:
+                    txt = f"{val:,.2f}" if abs(val) >= 1.0 or val == 0.0 else f"{val:.4f}"
+                cls = "num"
+            elif isinstance(val, bool):
+                txt = "Yes" if val else "No"
+                cls = "num"
+            else:
+                txt = str(val)
+                cls = "num" if isinstance(val, int) else ""
+            if col_name == "p1b_minus_p3_obj_bdt" and isinstance(val, float):
+                tone = "val-good" if val > 0 else "val-bad"
+                cells.append(f"<td class='num {tone}'><strong>{val:+.2f}</strong></td>")
+                continue
+            if col_name == "mean_diff" and isinstance(val, float):
+                tone = "val-good" if val < 0 else "val-warn"
+                cells.append(f"<td class='num {tone}'><strong>{val:+.2f}</strong></td>")
+                continue
+            cells.append(f"<td class='{cls}'>{html.escape(txt)}</td>")
+        body_rows.append(f"<tr{row_cls}>" + "".join(cells) + "</tr>")
+    table_html = (
+        f"<table><caption class='sr-only'>{html.escape(caption)}</caption>"
+        f"<thead><tr>{thead}</tr></thead><tbody>{''.join(body_rows)}</tbody></table>"
+    )
+    return _wrap_table(table_html, caption)
+
+
+def build_paired_table_html(paired_df: pd.DataFrame) -> str:
+    """Paired comparisons with point-estimate and interval threshold labels."""
+    df = paired_df.copy()
+    pract_vals: list[str] = []
+    for _, row in df.iterrows():
+        metric = str(row["metric"])
+        if metric.endswith("_bdt"):
+            mean = float(row["mean_diff"])
+            lo = min(abs(float(row["ci_low_95"])), abs(float(row["ci_high_95"])))
+            same_sign = float(row["ci_low_95"]) * float(row["ci_high_95"]) > 0
+            if same_sign and lo >= PRACTICAL_THRESHOLD_BDT:
+                label = "Full CI ≥ 25 BDT"
+            elif abs(mean) >= PRACTICAL_THRESHOLD_BDT:
+                label = "Mean ≥ 25 (CI straddles)"
+            else:
+                label = "Below 25 BDT"
+            pract_vals.append(label)
+        else:
+            pract_vals.append("— (kWh)")
+    df["practical_sig"] = pract_vals
+    cols = [
+        "policy_a",
+        "policy_b",
+        "metric",
+        "mean_diff",
+        "ci_low_95",
+        "ci_high_95",
+        "pct_a_better",
+        "excludes_zero",
+        "practical_sig",
+    ]
+    labels = {
+        "policy_a": "Strategy A",
+        "policy_b": "Strategy B",
+        "metric": "Metric Compared",
+        "mean_diff": "Avg Diff (A − B)",
+        "ci_low_95": "95% CI Low",
+        "ci_high_95": "95% CI High",
+        "pct_a_better": "A Won (%)",
+        "excludes_zero": "Statistical (CI excl. 0)?",
+        "practical_sig": "25 BDT Threshold",
+    }
+    return df_to_html_table(
+        df,
+        columns=cols,
+        col_labels=labels,
+        map_strategy_cols={"policy_a", "policy_b"},
+        map_metric_col="metric",
+        caption="Paired bootstrap comparisons of strategies on held-out scenarios",
+    )
+
+
+def build_block_bootstrap_html(run_dir: Path) -> str:
+    """Render additive block-aware cluster bootstrap check table if available."""
+    path = run_dir / "block_bootstrap_check.csv"
+    if not path.exists():
+        return ""
+    bdf = pd.read_csv(path)
+    rows = []
+    for _, r in bdf.iterrows():
+        pa_cell, _ = _format_strategy_cell(str(r["policy_a"]))
+        pb_cell, _ = _format_strategy_cell(str(r["policy_b"]))
+        metric_lbl = METRIC_LABELS.get(str(r["metric"]), str(r["metric"]))
+        md = float(r["mean_diff"])
+        tone = "val-good" if md < 0 else "val-warn"
+        sc_ci = f"[{float(r['scenario_ci_low_95']):+.2f}, {float(r['scenario_ci_high_95']):+.2f}]"
+        bl_ci = f"[{float(r['block_ci_low_95']):+.2f}, {float(r['block_ci_high_95']):+.2f}]"
+        sig_txt = "Yes" if bool(r["block_excludes_zero"]) else "No"
+        threshold = float(r["practical_threshold_bdt"])
+        lo = min(abs(float(r["block_ci_low_95"])), abs(float(r["block_ci_high_95"])))
+        same_sign = float(r["block_ci_low_95"]) * float(r["block_ci_high_95"]) > 0
+        if same_sign and lo >= threshold:
+            pr_txt = "Full CI ≥ 25 BDT"
+        elif abs(md) >= threshold:
+            pr_txt = "Mean ≥ 25 (CI straddles)"
+        else:
+            pr_txt = "Below 25 BDT"
+        rows.append(
+            "<tr>"
+            f"{pa_cell}{pb_cell}"
+            f"<td>{html.escape(metric_lbl)}</td>"
+            f"<td class='num {tone}'><strong>{md:+.2f}</strong></td>"
+            f"<td class='num'>{html.escape(sc_ci)}</td>"
+            f"<td class='num'><strong>{html.escape(bl_ci)}</strong></td>"
+            f"<td class='num'>{sig_txt}</td>"
+            f"<td class='num'>{pr_txt}</td>"
+            "</tr>"
+        )
+    table_html = (
+        "<table><caption class='sr-only'>Block-aware cluster bootstrap confidence intervals</caption>"
+        "<thead><tr>"
+        "<th scope='col'>Strategy A</th><th scope='col'>Strategy B</th>"
+        "<th scope='col'>Metric</th><th scope='col'>Avg Diff (BDT)</th>"
+        "<th scope='col'>Scenario 95% CI</th><th scope='col'>Block-Aware 95% CI</th>"
+        "<th scope='col'>Still Excl. 0?</th><th scope='col'>Practical (≥ 25 BDT)?</th>"
+        "</tr></thead><tbody>" + "".join(rows) + "</tbody></table>"
+    )
+    return (
+        "<h3 class='subhead'>Block-Aware Statistical Check (Reused Source Days)</h3>"
+        "<p class='kpi-sub mb-2'>"
+        "Because 135 scenarios × 3 days = 405 block draws came from "
+        "<strong>200 distinct 24-hour PGCB days</strong> (out of 338 available held-out days), "
+        "this cluster bootstrap accounts for episodes spanning multiple days and reused days. "
+        "<strong>All core conclusions remain unchanged</strong>; note that P3 vs. P1b (+32.74 BDT) "
+        "has a mean above 25 BDT while its block-aware CI ([+19.12, +45.79]) straddles 25 BDT, "
+        "whereas P3 vs. P2 (−189.21 BDT) clears 25 BDT across its full CI."
+        "</p>"
+        "<p class='kpi-sub mb-2 text-sm'>"
+        "<strong>Method (block-incidence weighted cluster bootstrap):</strong> In each of 2,000 resamples "
+        "we draw 200 distinct source days with replacement (multinomial counts <code>c<sub>d</sub></code>). "
+        "Every 72h episode <code>i</code> spanning 3 source days (<code>d1, d2, d3</code>) receives weight "
+        "<code>w<sub>i</sub> = (c<sub>d1</sub> + c<sub>d2</sub> + c<sub>d3</sub>) / 3</code>, "
+        "and the weighted mean difference is computed."
+        "</p>" + _wrap_table(table_html, "Block-aware cluster bootstrap confidence intervals")
+    )
+
+
+def build_solver_timing_html(results_df: pd.DataFrame) -> str:
+    """Render per-policy solver runtime distribution, failures, and fallback summary."""
+    rows = []
+    for pname, grp in results_df.groupby("policy_name", sort=False):
+        cell_html, rc = _format_strategy_cell(str(pname))
+        mean_ms = float(grp["mean_solve_ms"].mean())
+        p95_ms = float(grp["mean_solve_ms"].quantile(0.95))
+        max_ms = float(grp["mean_solve_ms"].max())
+        fails = int(grp["solver_failures"].sum())
+        fallbacks = int(grp["fallback_steps"].sum()) if "fallback_steps" in grp.columns else 0
+        limit_txt = (
+            "Rule (<0.01 ms)" if str(pname).startswith("P1") else f"{SOLVER_TIME_LIMIT_MS:,} ms"
+        )
+        rows.append(
+            f"<tr{rc}>{cell_html}"
+            f"<td class='num'>{mean_ms:.2f} ms</td>"
+            f"<td class='num'>{p95_ms:.2f} ms</td>"
+            f"<td class='num'>{max_ms:.2f} ms</td>"
+            f"<td class='num'>{html.escape(limit_txt)}</td>"
+            f"<td class='num'>{fails}</td>"
+            f"<td class='num'>{fallbacks}</td>"
+            "</tr>"
+        )
+    table_html = (
+        "<table><caption class='sr-only'>Solver runtime and reliability summary</caption>"
+        "<thead><tr>"
+        "<th scope='col'>Backup Strategy</th><th scope='col'>Mean Solve (ms)</th>"
+        "<th scope='col'>95th Percentile (P95)</th><th scope='col'>Max (ms)</th>"
+        "<th scope='col'>Time Limit / Type</th><th scope='col'>Solver Failures</th>"
+        "<th scope='col'>Fallback Steps</th>"
+        "</tr></thead><tbody>" + "".join(rows) + "</tbody></table>"
+    )
+    return (
+        "<h3 class='subhead'>Solver Runtime &amp; Reliability Summary</h3>"
+        "<p class='kpi-sub mb-2'>"
+        "Per-scenario average solve time per hourly decision (HiGHS MILP solver). "
+        "Zero solver failures and zero rule-fallback steps occurred across all 945 policy-scenario runs."
+        "</p>"
+        + _wrap_table(table_html, "Solver runtime and reliability summary")
+        + "<p class='kpi-sub mt-2 text-sm'>"
+        "<strong>Hardware &amp; timing method:</strong> Measured with <code>time.perf_counter()</code> "
+        "on Windows 11 (AMD64, 12 logical cores), Python 3.14.10, SciPy 1.18.1 (HiGHS MILP). "
+        "P2/P3 values are per-scenario means across 72 hourly solves (2,000 ms limit per step); "
+        "P4 is one full 72h MILP solve per scenario."
+        "</p>"
+    )
+
+
+def build_failure_breakdown_html(
+    results_df: pd.DataFrame, fail_scenario_id: str, p1b_name: str
+) -> str:
+    """Build exact cost-component breakdown table for the worst P3 failure scenario."""
+    sub = results_df[results_df["scenario_id"] == fail_scenario_id]
+    if sub.empty:
+        return ""
+    p1b_rows = sub[sub["policy_name"] == p1b_name]
+    p3_rows = sub[sub["policy_name"] == "P3_stoch_mpc"]
+    p4_rows = sub[sub["policy_name"] == "P4_oracle"]
+    if p1b_rows.empty or p3_rows.empty or p4_rows.empty:
+        return ""
+    r1b = p1b_rows.iloc[0]
+    r3 = p3_rows.iloc[0]
+    r4 = p4_rows.iloc[0]
+
+    p1b_info = strategy_meta(p1b_name)
+    spec = [
+        ("Grid Electricity Cost (BDT)", "grid_cost_bdt", False, ""),
+        (
+            "Diesel Fuel Cost (BDT)",
+            "diesel_cost_bdt",
+            False,
+            f"{r1b['fuel_litres']:.2f} L vs {r3['fuel_litres']:.2f} L",
+        ),
+        (
+            "Battery Wear Cost (BDT)",
+            "degradation_cost_bdt",
+            False,
+            f"{r1b['batt_throughput_kwh']:.1f} vs {r3['batt_throughput_kwh']:.1f} kWh throughput",
+        ),
+        (
+            "Generator Start Fees (BDT)",
+            "gen_start_cost_bdt",
+            False,
+            f"{int(r1b['gen_starts'])} vs {int(r3['gen_starts'])} starts",
+        ),
+        ("Raw Operating Cost (BDT)", "operating_cost_bdt", True, "Sum of 4 items above"),
+        (
+            "Terminal Battery Valuation (BDT)",
+            "terminal_soc_adjustment_bdt",
+            False,
+            "Ending SOC vs 70% start",
+        ),
+        (
+            "Adjusted Operating Cost (BDT)",
+            "adjusted_operating_cost_bdt",
+            True,
+            "Raw + terminal valuation",
+        ),
+        (
+            "Unserved-Energy Penalty (BDT)",
+            "unserved_penalty_bdt",
+            False,
+            f"{r1b['noncritical_ens_kwh']:.2f} vs {r3['noncritical_ens_kwh']:.2f} kWh non-crit; 0.000 crit",
+        ),
+        ("Total Objective (BDT)", "total_objective_bdt", True, "Adjusted op cost + penalties"),
+    ]
+    tr_html = []
+    for label, col, is_sub, note in spec:
+        v1b = float(r1b[col])
+        v3 = float(r3[col])
+        v4 = float(r4[col])
+        delta = v3 - v1b
+        tone = "val-bad" if delta > 0.5 else ("val-good" if delta < -0.5 else "")
+        cls = " class='row-subtotal'" if is_sub else ""
+        if col == "total_objective_bdt":
+            cls = " class='row-total'"
+        tr_html.append(
+            f"<tr{cls}>"
+            f"<td>{html.escape(label)}<div class='sub-code'>{html.escape(note)}</div></td>"
+            f"<td class='num'>{v1b:,.2f}</td>"
+            f"<td class='num'>{v3:,.2f}</td>"
+            f"<td class='num {tone}'><strong>{delta:+,.2f}</strong></td>"
+            f"<td class='num'>{v4:,.2f}</td>"
+            "</tr>"
+        )
+    ops_row = (
+        "<tr>"
+        "<td>Physical Operations Summary"
+        "<div class='sub-code'>Not directly in BDT (explains costs above)</div></td>"
+        f"<td class='num'>{int(r1b['gen_starts'])} starts · {int(r1b['gen_runtime_hours'])} h · {r1b['fuel_litres']:.1f} L</td>"
+        f"<td class='num'>{int(r3['gen_starts'])} starts · {int(r3['gen_runtime_hours'])} h · {r3['fuel_litres']:.1f} L</td>"
+        f"<td class='num val-bad'><strong>+{int(r3['gen_starts']) - int(r1b['gen_starts'])} starts · +{int(r3['gen_runtime_hours']) - int(r1b['gen_runtime_hours'])} h</strong></td>"
+        f"<td class='num'>{int(r4['gen_starts'])} starts · {int(r4['gen_runtime_hours'])} h · {r4['fuel_litres']:.1f} L</td>"
+        "</tr>"
+    )
+    table_html = (
+        "<table><caption class='sr-only'>Cost-component breakdown for the worst P3 failure scenario</caption>"
+        "<thead><tr>"
+        "<th scope='col'>Component</th>"
+        f"<th scope='col'>{html.escape(p1b_info['name'])} ({html.escape(p1b_info['code'])})</th>"
+        "<th scope='col'>Uncertainty-Aware Planner (P3)</th>"
+        "<th scope='col'>Delta (P3 − P1b)</th>"
+        "<th scope='col'>Hindsight Best (P4 · LB)</th>"
+        "</tr></thead><tbody>" + "".join(tr_html) + ops_row + "</tbody></table>"
+    )
+    return (
+        "<h3 class='subhead'>Cost-Component Breakdown: Where the +775.01 BDT Came From</h3>"
+        + _wrap_table(table_html, "Cost-component breakdown for the worst P3 failure scenario")
+        + "<p class='kpi-sub mt-2'>"
+        f"<strong>Why it happened:</strong> In this back-to-back worst-case combo, P3 imported less grid power "
+        f"({float(r3['grid_cost_bdt']) - float(r1b['grid_cost_bdt']):+.0f} BDT) and cycled the battery less "
+        f"({float(r3['batt_throughput_kwh']):.1f} vs {float(r1b['batt_throughput_kwh']):.1f} kWh throughput), "
+        f"leaving lower charge when unexpected follow-on outages arrived beyond its 12-hour lookahead. "
+        f"That triggered <strong>{int(r3['gen_starts'])} generator starts ({int(r3['gen_runtime_hours'])} h runtime)</strong> "
+        f"vs. <strong>{int(r1b['gen_starts'])} starts ({int(r1b['gen_runtime_hours'])} h)</strong> for P1b — driving "
+        f"<strong>{float(r3['diesel_cost_bdt']) - float(r1b['diesel_cost_bdt']):+.0f} BDT</strong> extra diesel, "
+        f"<strong>{float(r3['gen_start_cost_bdt']) - float(r1b['gen_start_cost_bdt']):+.0f} BDT</strong> extra start fees, and "
+        f"<strong>{float(r3['unserved_penalty_bdt']) - float(r1b['unserved_penalty_bdt']):+.0f} BDT</strong> extra non-critical penalty "
+        f"(both kept critical unmet energy at <strong>0.000 kWh</strong>).</p>"
+    )
+
+
+def build_strategy_guide_cards(summary_df: pd.DataFrame, n_sc: int) -> str:
+    cards = []
+    for _, row in summary_df.iterrows():
+        pid = str(row["policy_name"])
+        info = strategy_meta(pid)
+        ens_pos = int(row["crit_ens_pos_scenarios"]) if "crit_ens_pos_scenarios" in row else 0
+        gen_hrs = float(row["mean_gen_runtime_hours"]) if "mean_gen_runtime_hours" in row else 0.0
+        gen_starts = float(row["mean_gen_starts"]) if "mean_gen_starts" in row else 0.0
+        extra_cls = ""
+        if pid == "P3_stoch_mpc":
+            extra_cls = " strat-featured"
+        elif pid == "P4_oracle":
+            extra_cls = " strat-oracle"
+        cards.append(
+            f"<div class='strat-card{extra_cls}'>"
+            f"<div class='strat-top'>"
+            f"<span class='strat-dot' style='background:{info['color']};'></span>"
+            f"<span class='badge badge-neutral'>{html.escape(info['code'])}</span>"
+            f"<span class='strat-tag'>{html.escape(info['tag'])}</span>"
+            f"</div>"
+            f"<h3>{html.escape(info['name'])}</h3>"
+            f"<p>{html.escape(info['desc'])}</p>"
+            f"<div class='strat-stats'>"
+            f"<span>Average Total Objective: <strong>{float(row['mean_total_obj_bdt']):,.0f} BDT</strong></span>"
+            f"<span>Gen: <strong>{gen_starts:.1f} starts · {gen_hrs:.1f} h</strong></span>"
+            f"<span>Runs with Unmet Critical Load: <strong>{ens_pos}/{n_sc}</strong></span>"
+            f"</div>"
+            f"</div>"
+        )
+    return "\n".join(cards)
+
+
+def build_scenario_options(timelines: dict[str, Any]) -> str:
+    opts = [
+        '<option value="example_high_stress">'
+        "Favorable Case for Uncertainty-Aware Planner: Long Outage</option>",
+        '<option value="p3_failure_case">'
+        "Failure Case: Back-to-Back Outages (Where Uncertainty-Aware Planner Lost)</option>",
+    ]
+    fam_keys = sorted(k for k in timelines if k.startswith("family_"))
+    if fam_keys:
+        opts.append('<optgroup label="Try One Typical Scenario From Each Outage Type">')
+        for k in fam_keys:
+            fam_id = k.removeprefix("family_")
+            friendly_title, _ = FAMILY_FRIENDLY.get(fam_id, (fam_id.replace("_", " ").title(), ""))
+            opts.append(f'<option value="{html.escape(k)}">{html.escape(friendly_title)}</option>')
+        opts.append("</optgroup>")
+    return "\n".join(opts)
+
+
+def build_v1_3_addendum_html(
+    repo_root: Path,
+    fig11_src: str,
+    fig11_dims: tuple[int, int],
+    prereg_v13_url: str,
+    sources_url: str,
+    addendum_report_url: str,
+) -> str:
+    """Render the separate v1.3 Exploratory Addendum section if artifacts exist."""
+    v13_dir = repo_root / "reports" / "experiment_results" / "v1_3_exploratory"
+    meta_path = v13_dir / "metadata.json"
+    if not meta_path.exists():
+        return ""
+    vmeta = json.loads(meta_path.read_text(encoding="utf-8"))
+    val_df = pd.read_csv(v13_dir / "val_tuning_summary.csv")
+    pa = pd.read_csv(v13_dir / "exp_a_paired_cis.csv")
+    pb = pd.read_csv(v13_dir / "exp_b_paired_cis.csv")
+    pc = pd.read_csv(v13_dir / "exp_c_24kwh_54_paired_cis.csv")
+    w, h = fig11_dims
+
+    def _pair_obj_rows(df: pd.DataFrame, label: str) -> str:
+        sub = df[df["metric"] == "total_objective_bdt"]
+        out_rows = []
+        for _, r in sub.iterrows():
+            md = float(r["mean_diff"])
+            tone = "val-good" if md < 0 else "val-warn"
+            ci_txt = f"[{float(r['ci_low_95']):+.2f}, {float(r['ci_high_95']):+.2f}]"
+            out_rows.append(
+                "<tr>"
+                f"<td><strong>{html.escape(label)}</strong></td>"
+                f"<td>{html.escape(str(r['policy_a']))} − {html.escape(str(r['policy_b']))}</td>"
+                f"<td class='num {tone}'><strong>{md:+.2f}</strong></td>"
+                f"<td class='num'>{html.escape(ci_txt)}</td>"
+                f"<td class='num'>{float(r['pct_a_better']):.1f}%</td>"
+                f"<td class='num'>{html.escape(str(r['practical_label']))}</td>"
+                "</tr>"
+            )
+        return "".join(out_rows)
+
+    val_rows = []
+    for _, r in val_df.iterrows():
+        pn = str(r["policy_name"])
+        cls = " class='row-highlight'" if pn == "P3_base" else ""
+        tag = (
+            " (Selected)"
+            if pn == "P3_base"
+            else (
+                " (Lowest obj., 2nd-lowest P95 among P3; missed ENS guardrail by 0.0015 kWh)"
+                if pn == "P3_h24_cvar25"
+                else ""
+            )
+        )
+        val_rows.append(
+            f"<tr{cls}>"
+            f"<td><strong>{html.escape(pn)}</strong>{html.escape(tag)}</td>"
+            f"<td class='num'>{float(r['mean_total_obj_bdt']):,.2f}</td>"
+            f"<td class='num'>{float(r['p95_total_obj_bdt']):,.2f}</td>"
+            f"<td class='num'>{float(r['mean_crit_ens_kwh']):.4f}</td>"
+            f"<td class='num'>{float(r['mean_gen_starts']):.2f}</td>"
+            f"<td class='num'>{float(r['mean_solve_ms']):.1f} ms</td>"
+            "</tr>"
+        )
+
+    paired_table = (
+        "<table><caption class='sr-only'>Fresh-seed v1.3 exploratory paired comparisons</caption>"
+        "<thead><tr>"
+        "<th scope='col'>Experiment</th><th scope='col'>Comparison (A − B)</th>"
+        "<th scope='col'>Mean Diff (BDT)</th><th scope='col'>95% CI</th>"
+        "<th scope='col'>A Won (%)</th><th scope='col'>25 BDT Threshold</th>"
+        "</tr></thead><tbody>"
+        + _pair_obj_rows(pa, "Exp A · v1.1 Prices (13 BDT, 105 BDT/L)")
+        + _pair_obj_rows(pb, "Exp B · Cited Dec 2026 (16.13 BDT, 135 BDT/L)")
+        + _pair_obj_rows(pc, "Exp C · 24 kWh Battery (N = 54)")
+        + "</tbody></table>"
+    )
+    val_table = (
+        "<table><caption class='sr-only'>Stage 1 validation tuning summary</caption>"
+        "<thead><tr>"
+        "<th scope='col'>Candidate Policy</th><th scope='col'>Mean Total Obj. (BDT)</th>"
+        "<th scope='col'>P95 (BDT)</th><th scope='col'>Crit. ENS (kWh)</th>"
+        "<th scope='col'>Mean Gen Starts</th><th scope='col'>Mean Solve</th>"
+        "</tr></thead><tbody>" + "".join(val_rows) + "</tbody></table>"
+    )
+
+    return f"""
+  <section class="card card-lazy" id="addendum">
+    <div class="sec-head">
+      <div>
+        <h2>v1.3 Exploratory Addendum: CVaR/24h Lookahead, Cited Dec 2026 Prices &amp; Larger 24 kWh Sweep</h2>
+        <p class="sec-desc">Pre-registered before execution (commit <code>{html.escape(str(vmeta["prereg_git_commit"]))}</code>) using <strong>fresh seeds</strong> (<code>202703</code> / <code>202704</code>) — keeping frozen primary run <code>run_b160db1a</code> (<code>seed 202699</code>) 100% untouched. Total solver failures across all 4 stages: <strong>{int(vmeta["total_solver_failures"])}</strong>.</p>
+      </div>
+      <span class="ev-tag">simulation_result · fresh seed</span>
+    </div>
+    <div class="banner mb-3">
+      <strong>Three Honest Takeaways from v1.3:</strong>
+      (1) Doubling lookahead + adding risk aversion (<code>P3_h24_cvar25</code>) did <strong>not</strong> close the gap against <code>P1b</code> (<code>−2.06 BDT</code> vs <code>P3_base</code>, 95% CI <code>[−21.08, +15.39]</code>).
+      (2) Under <strong>cited Dec 2026 Bangladesh prices</strong> (<code>16.13 BDT/kWh</code> incl. 5% VAT + <code>135.00 BDT/L</code> diesel), <code>P1b</code>'s lead <strong>widened</strong> to <code>+45.22 BDT</code>.
+      (3) At <strong>3× larger sample (<code>N = 54</code>) for <code>24 kWh</code> battery</strong>, the direction reversed and became statistically significant in <code>P1b</code>'s favor: <code>P3_base − P1b = +32.91 BDT</code> (95% CI <code>[+8.63, +61.42]</code>; lower bound remains below the 25 BDT practical bar).
+    </div>
+    <figure class="mb-4">
+      <button type="button" class="fig-zoom" data-action="zoom" aria-label="Zoom chart: v1.3 Exploratory Addendum 3-Panel Summary">
+        <img src="{fig11_src}" alt="v1.3 Exploratory Addendum 3-Panel Summary" width="{w}" height="{h}" loading="lazy" decoding="async" />
+      </button>
+      <figcaption>Panel A: Validation tuning (N=27). Panel B: Fresh-seed tests under v1.1 vs. cited Dec 2026 Bangladesh prices (N=54). Panel C: Larger 24 kWh sweep with 95% CIs (N=54). Click to zoom. <span class="fig-ev">simulation_result</span></figcaption>
+    </figure>
+
+    <h3 class="subhead-sm">Fresh-Seed Paired Comparisons (Total Objective, N = 54 Each, 2,000 Bootstrap Resamples)</h3>
+    {_wrap_table(paired_table, "Fresh-seed v1.3 exploratory paired comparisons")}
+
+    <details class="repro-box mt-3">
+      <summary>Stage 1 Validation Tuning Table (<code>val</code> split, N = 27, seed 202701)</summary>
+      <div class="mt-2">{_wrap_table(val_table, "Stage 1 validation tuning summary")}</div>
+    </details>
+    <p class="kpi-sub mt-2">
+      <strong>References:</strong>
+      <a href="{addendum_report_url}" target="_blank" rel="noopener">V1_3_ADDENDUM_REPORT.md</a> ·
+      <a href="{prereg_v13_url}" target="_blank" rel="noopener">PREREGISTRATION_V1_3_ADDENDUM.md</a> ·
+      <a href="{sources_url}" target="_blank" rel="noopener">PRICE_AND_EQUIPMENT_SOURCES.md</a>
+      (dated BERC LT-E &amp; BPC gazettes, 186F generator curve, LiFePO4 pack cost/cycle-life, VoLL rationale).
+    </p>
+  </section>
+"""

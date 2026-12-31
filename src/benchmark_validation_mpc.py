@@ -125,10 +125,17 @@ def main() -> None:
         results["P4_oracle"].append(ep4)
 
     oracle_eps = results["P4_oracle"]
-    print(f"\nValidation MPC Benchmark ({len(val_scenarios)} 72h scenarios) [Evidence: Simulation Result — Validation Only]:")
-    print(f"{'Policy':<16} {'Mean Obj':>9} {'Adj Op':>8} {'Crit ENS':>9} {'Regret':>8} {'MinReg':>8} {'GenHr':>6} {'FuelL':>6} {'BattkWh':>8} {'ms':>7} {'Fail':>5}")
+    print(
+        f"\nValidation MPC Benchmark ({len(val_scenarios)} 72h scenarios) [Evidence: Simulation Result — Validation Only]:"
+    )
+    print(
+        f"{'Policy':<16} {'Mean Obj':>9} {'Adj Op':>8} {'Crit ENS':>9} {'Regret':>8} {'MinReg':>8} {'GenHr':>6} {'FuelL':>6} {'BattkWh':>8} {'ms':>7} {'Fail':>5}"
+    )
     for pname, eps in results.items():
-        regrets = [e.total_objective_bdt - o.total_objective_bdt for e, o in zip(eps, oracle_eps, strict=True)]
+        regrets = [
+            e.total_objective_bdt - o.total_objective_bdt
+            for e, o in zip(eps, oracle_eps, strict=True)
+        ]
         ms_str = f"{np.mean(solve_ms[pname]):6.1f}" if pname in solve_ms else "   n/a"
         fail_str = f"{failures[pname]:5d}" if pname in failures else "  n/a"
         print(

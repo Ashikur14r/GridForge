@@ -1,3 +1,6 @@
 reports/*.html linguist-generated=true
+reports/assets/** linguist-generated=true
 reports/figures/** linguist-generated=true
 reports/experiment_results/** linguist-generated=true
+reports/robots.txt linguist-generated=true
+reports/sitemap.xml linguist-generated=true
