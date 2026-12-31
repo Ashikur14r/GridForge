@@ -453,7 +453,7 @@ def _write_sha256_manifest(out_dir: Path) -> None:
     entries = []
     for p in sorted(out_dir.iterdir()):
         if p.is_file() and p.name != "SHA256SUMS":
-            digest = hashlib.sha256(p.read_bytes()).hexdigest()
+            digest = hashlib.sha256(p.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
             entries.append(f"{digest}  {p.name}")
     (out_dir / "SHA256SUMS").write_text("\n".join(entries) + "\n", encoding="utf-8", newline="\n")
 

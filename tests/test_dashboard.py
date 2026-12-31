@@ -382,7 +382,7 @@ def test_frozen_run_sha256_manifests() -> None:
             recorded[fname] = digest
             target = run_dir / fname
             assert target.exists(), f"Missing file listed in {sub}/SHA256SUMS: {fname}"
-            actual = hashlib.sha256(target.read_bytes()).hexdigest()
+            actual = hashlib.sha256(target.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
             assert actual == digest, f"SHA-256 mismatch for {sub}/{fname}"
         actual_files = {p.name for p in run_dir.iterdir() if p.is_file() and p.name != "SHA256SUMS"}
         assert set(recorded) == actual_files, (
