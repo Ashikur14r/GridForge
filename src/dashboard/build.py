@@ -47,14 +47,19 @@ UCI_URL = "https://archive.ics.uci.edu/dataset/1175/pgcb+hourly+generation+datas
 
 FAVICON_SVG = (
     "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'>"
-    "<rect width='64' height='64' rx='14' fill='#0369a1'/>"
-    "<path d='M36 8L14 36h15l-3 20 24-28H35l1-20z' fill='#fef08a'/>"
+    "<rect width='64' height='64' rx='15' fill='#1d4ed8'/>"
+    "<path d='M36 8L14 36h15l-3 20 24-28H35l1-20z' fill='#ffffff'/>"
     "</svg>\n"
 )
 
 
 def _sha8(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()[:8]
+
+
+def _lf(data: bytes) -> bytes:
+    """Normalize CRLF -> LF so asset hashes match across Windows/macOS/Linux checkouts."""
+    return data.replace(b"\r\n", b"\n")
 
 
 def _compact_timelines(timelines: dict[str, Any]) -> dict[str, Any]:
@@ -109,7 +114,8 @@ def _png_to_webp_bytes(png_path: Path, quality: int = 82) -> tuple[bytes, int, i
 def _build_apple_touch_icon(out_path: Path) -> Path:
     """Create a crisp, byte-deterministic 180x180 PNG apple-touch-icon."""
     size = 180
-    img = Image.new("RGB", (size, size), (3, 105, 161))
+    # Flat brand tile (matches docs/DESIGN_SYSTEM.md: flat cobalt, white bolt, no gradients)
+    img = Image.new("RGB", (size, size), (29, 78, 216))
     draw = ImageDraw.Draw(img)
     pts = [
         (101, 22),
@@ -119,7 +125,7 @@ def _build_apple_touch_icon(out_path: Path) -> Path:
         (141, 79),
         (98, 79),
     ]
-    draw.polygon(pts, fill=(254, 240, 138))
+    draw.polygon(pts, fill=(255, 255, 255))
     out_path.parent.mkdir(parents=True, exist_ok=True)
     img.save(out_path, format="PNG", optimize=True)
     return out_path
@@ -140,50 +146,60 @@ def _build_og_card(
     import matplotlib.pyplot as plt
     from matplotlib import patches
 
-    fig = plt.figure(figsize=(12, 6.3), dpi=100, facecolor="#f8fafc")
-    ax = fig.add_axes([0, 0, 1, 1], facecolor="#f8fafc")
+    fig = plt.figure(figsize=(12, 6.3), dpi=100, facecolor="#f2f4f7")
+    ax = fig.add_axes([0, 0, 1, 1], facecolor="#f2f4f7")
     ax.set_xlim(0, 1200)
     ax.set_ylim(0, 630)
     ax.axis("off")
 
+    # Borderless white sheet floating on the paper canvas (tonal separation, no outline)
+    ax.add_patch(
+        patches.FancyBboxPatch(
+            (42, 28),
+            1124,
+            560,
+            boxstyle="round,pad=0,rounding_size=26",
+            facecolor="#cfd6e0",
+            edgecolor="none",
+            alpha=0.55,
+        )
+    )
     ax.add_patch(
         patches.FancyBboxPatch(
             (36, 36),
             1128,
             558,
-            boxstyle="round,pad=0,rounding_size=24",
+            boxstyle="round,pad=0,rounding_size=26",
             facecolor="#ffffff",
-            edgecolor="#cbd5e1",
-            linewidth=2,
+            edgecolor="none",
         )
     )
-    ax.add_patch(patches.Rectangle((36, 574), 1128, 20, facecolor="#0369a1", edgecolor="none"))
     ax.add_patch(
         patches.FancyBboxPatch(
-            (82, 488),
-            470,
-            40,
-            boxstyle="round,pad=0,rounding_size=20",
-            facecolor="#e0f2fe",
+            (82, 498),
+            14,
+            14,
+            boxstyle="round,pad=0,rounding_size=4",
+            facecolor="#1d4ed8",
             edgecolor="none",
         )
     )
     ax.text(
-        106,
-        508,
+        108,
+        506,
         "OPEN-SOURCE BACKUP-POWER BENCHMARK · BANGLADESH",
         fontsize=11.5,
         fontweight="bold",
-        color="#0369a1",
+        color="#1e40af",
         va="center",
     )
-    ax.text(82, 422, "GridForge", fontsize=44, fontweight="bold", color="#0f172a", va="center")
+    ax.text(82, 422, "GridForge", fontsize=44, fontweight="bold", color="#0b1220", va="center")
     ax.text(
         82,
         366,
         f"7 dispatch strategies · {n_sc} unseen 3-day synthetic outage scenarios · Audited PGCB grid data",
         fontsize=16,
-        color="#334155",
+        color="#475467",
         va="center",
     )
 
@@ -193,64 +209,58 @@ def _build_og_card(
             f"{p3_vs_p2_diff:+.2f} BDT",
             "P3 − P2 (Single-Forecast)",
             "Confirmed · Full CI ≥ 25 BDT",
-            "#d1fae5",
-            "#065f46",
+            "#047857",
         ),
         (
             434,
             f"{p3_vs_p1b_diff:+.2f} BDT",
             "P3 − P1b (Tuned Rule)",
             f"Honest Null on Mean ({p3_win_pct:.1f}% wins)",
-            "#fef3c7",
-            "#92400e",
+            "#a64b07",
         ),
         (
             786,
             f"{n_sc} / 0 fails",
             "Scenarios / Solver Fails",
             f"Frozen {run_id} · MIT",
-            "#e0f2fe",
-            "#0369a1",
+            "#1e40af",
         ),
     ]
-    for cx, big, lbl, sub, bg, fg in cards:
+    for cx, big, lbl, sub, fg in cards:
         ax.add_patch(
             patches.FancyBboxPatch(
                 (cx, 152),
                 332,
                 166,
-                boxstyle="round,pad=0,rounding_size=16",
-                facecolor=bg,
-                edgecolor=fg,
-                linewidth=1.6,
-                alpha=0.95,
+                boxstyle="round,pad=0,rounding_size=18",
+                facecolor="#f5f6f8",
+                edgecolor="none",
             )
         )
         ax.text(cx + 26, 266, big, fontsize=27, fontweight="bold", color=fg, va="center")
-        ax.text(cx + 26, 222, lbl, fontsize=14.5, fontweight="bold", color="#0f172a", va="center")
-        ax.text(cx + 26, 186, sub, fontsize=12, color="#334155", va="center")
+        ax.text(cx + 26, 222, lbl, fontsize=14.5, fontweight="bold", color="#0b1220", va="center")
+        ax.text(cx + 26, 186, sub, fontsize=12, color="#475467", va="center")
 
     ax.text(
         82,
-        88,
+        96,
         "gridforge-flax.vercel.app   ·   github.com/Ashikur14r/GridForge",
-        fontsize=14,
+        fontsize=13.5,
         fontweight="bold",
-        color="#0369a1",
+        color="#1e40af",
         va="center",
     )
     ax.text(
-        1118,
-        88,
-        "Synthetic site outages · Observed PGCB context",
+        82,
+        68,
+        "Synthetic site outages · Observed PGCB context · MIT License",
         fontsize=12,
-        color="#4b5563",
+        color="#667085",
         va="center",
-        ha="right",
     )
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out_path, dpi=100, facecolor="#f8fafc", metadata={"Software": "GridForge"})
+    fig.savefig(out_path, dpi=100, facecolor="#f2f4f7", metadata={"Software": "GridForge"})
     plt.close(fig)
     return out_path
 
@@ -306,12 +316,13 @@ def _safe_json_for_script(obj: Any) -> str:
 
 
 def _write_seo_artifacts(out_dir: Path) -> None:
-    (out_dir / "favicon.svg").write_text(FAVICON_SVG, encoding="utf-8")
+    (out_dir / "favicon.svg").write_text(FAVICON_SVG, encoding="utf-8", newline="\n")
     _build_apple_touch_icon(out_dir / "apple-touch-icon.png")
     (out_dir / "robots.txt").write_text(
         "User-agent: *\nAllow: /\nDisallow: /experiment_results/\n"
         f"Sitemap: {SITE_URL}/sitemap.xml\n",
         encoding="utf-8",
+        newline="\n",
     )
     (out_dir / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n'
@@ -323,6 +334,7 @@ def _write_seo_artifacts(out_dir: Path) -> None:
         "  </url>\n"
         "</urlset>\n",
         encoding="utf-8",
+        newline="\n",
     )
 
 
@@ -359,19 +371,36 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
     distinct_blocks = int(meta["distinct_source_blocks"])
     run_id = f"run_{meta['config_sha256'][:8]}"
 
-    # Static assets (CSS/JS/Timelines)
-    css_bytes = (PKG_ASSETS / "dashboard.css").read_bytes()
-    theme_js_bytes = (PKG_ASSETS / "theme-init.js").read_bytes()
-    app_js_bytes = (PKG_ASSETS / "dashboard.js").read_bytes()
+    # Static assets (CSS/JS/Timelines) — LF-normalized before hashing for cross-OS reproducibility
+    css_template = _lf((PKG_ASSETS / "dashboard.css").read_bytes()).decode("utf-8")
+    theme_js_bytes = _lf((PKG_ASSETS / "theme-init.js").read_bytes())
+    app_js_bytes = _lf((PKG_ASSETS / "dashboard.js").read_bytes())
     slim_timelines = _compact_timelines(timelines)
     timelines_bytes = json.dumps(slim_timelines, separators=(",", ":")).encode("utf-8")
 
-    css_name = f"dashboard.{_sha8(css_bytes)}.css"
+    # Self-hosted Geist Sans variable font (latin subset, SIL OFL 1.1)
+    font_bytes = _lf((PKG_ASSETS / "fonts" / "geist-sans-latin-variable.woff2").read_bytes())
+    font_name = f"geist-sans.{_sha8(font_bytes)}.woff2"
+    fonts_dir = assets_dir / "fonts"
+    fonts_dir.mkdir(parents=True, exist_ok=True)
+    (fonts_dir / font_name).write_bytes(font_bytes)
+    ofl_src = PKG_ASSETS / "fonts" / "OFL.txt"
+    if ofl_src.exists():
+        (fonts_dir / "Geist-OFL.txt").write_bytes(_lf(ofl_src.read_bytes()))
+    css_web_bytes = css_template.replace("__GEIST_FONT_URL__", f"./fonts/{font_name}").encode(
+        "utf-8"
+    )
+    font_b64 = base64.b64encode(font_bytes).decode("ascii")
+    css_offline_bytes = css_template.replace(
+        "__GEIST_FONT_URL__", f"data:font/woff2;base64,{font_b64}"
+    ).encode("utf-8")
+
+    css_name = f"dashboard.{_sha8(css_web_bytes)}.css"
     theme_js_name = f"theme-init.{_sha8(theme_js_bytes)}.js"
     app_js_name = f"app.{_sha8(app_js_bytes)}.js"
     timelines_name = f"timelines.{_sha8(timelines_bytes)}.json"
 
-    (assets_dir / css_name).write_bytes(css_bytes)
+    (assets_dir / css_name).write_bytes(css_web_bytes)
     (assets_dir / theme_js_name).write_bytes(theme_js_bytes)
     (assets_dir / app_js_name).write_bytes(app_js_bytes)
     (assets_dir / timelines_name).write_bytes(timelines_bytes)
@@ -568,7 +597,8 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
         if offline:
             bootstrap_payload["timelines"] = slim_timelines
             theme_init_tag = f"<script>{theme_js_bytes.decode('utf-8')}</script>"
-            css_tag = f"<style>{css_bytes.decode('utf-8')}</style>"
+            css_tag = f"<style>{css_offline_bytes.decode('utf-8')}</style>"
+            font_preload_tag = ""
             app_js_tag = f"<script>{app_js_bytes.decode('utf-8')}</script>"
             fav_b64 = base64.b64encode(FAVICON_SVG.encode("utf-8")).decode("ascii")
             favicon_href = f"data:image/svg+xml;base64,{fav_b64}"
@@ -580,6 +610,10 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
             bootstrap_payload["timelinesUrl"] = f"./assets/{timelines_name}"
             theme_init_tag = f'<script src="./assets/{theme_js_name}"></script>'
             css_tag = f'<link rel="stylesheet" href="./assets/{css_name}" />'
+            font_preload_tag = (
+                f'<link rel="preload" as="font" type="font/woff2" '
+                f'href="./assets/fonts/{font_name}" crossorigin />'
+            )
             app_js_tag = f'<script src="./assets/{app_js_name}" defer></script>'
             favicon_href = "./favicon.svg"
             apple_icon_href = "./apple-touch-icon.png"
@@ -598,6 +632,7 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
             "apple_icon_href": apple_icon_href,
             "theme_init_tag": theme_init_tag,
             "css_tag": css_tag,
+            "font_preload_tag": font_preload_tag,
             "app_js_tag": app_js_tag,
             "bootstrap_json": _safe_json_for_script(bootstrap_payload),
             "n_sc": str(n_sc),
@@ -685,7 +720,7 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
         }
         return template.substitute(mapping)
 
-    out_html.write_text(_render_variant(offline=False), encoding="utf-8")
+    out_html.write_text(_render_variant(offline=False), encoding="utf-8", newline="\n")
     offline_html = out_html.with_name("gridforge_offline.html")
-    offline_html.write_text(_render_variant(offline=True), encoding="utf-8")
+    offline_html.write_text(_render_variant(offline=True), encoding="utf-8", newline="\n")
     return out_html

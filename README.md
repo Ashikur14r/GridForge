@@ -75,11 +75,12 @@ ruff check src tests
 | Re-render Figures `06`–`10` from Saved CSVs | `python src/replot_results.py` | `reports/figures/06_*.png` – `10_*.png` |
 | Block-Aware Bootstrap Check | `python src/block_bootstrap_check.py` | `reports/experiment_results/run_b160db1a/block_bootstrap_check.csv` |
 | Offline & Production Dashboard + Social Preview Card | `python src/build_dashboard.py` | `reports/index.html`, `reports/assets/`, `reports/gridforge_offline.html`, `reports/og_card.png` |
+| Visual Design System Gallery | `python src/build_styleguide.py` | `docs/styleguide.html` (standalone; reuses the dashboard stylesheet) |
 
 ## Repository Layout
 - `configs/` — YAML configuration files (`base_case.yaml`, `stress_scenarios.yaml`, `experiment.yaml`) with units, categories, sources, and sensitivity ranges.
 - `data/` — `raw/` (read-only downloaded datasets, excluded from Git), `processed/`, `synthetic/`.
-- `docs/` — [Project Handover Note](docs/GridForge_Project_Handover_Note.md), [Pre-Registration](docs/PREREGISTRATION.md), [Hackathon Pitch](docs/HACKATHON_PITCH.md), and historical `archive/`.
+- `docs/` — [Design System Guide](docs/DESIGN_SYSTEM.md) + [Visual Styleguide](docs/styleguide.html), [Project Handover Note](docs/GridForge_Project_Handover_Note.md), [Pre-Registration](docs/PREREGISTRATION.md), [Hackathon Pitch](docs/HACKATHON_PITCH.md), and historical `archive/`.
 - `reports/` — Data provenance, PGCB audit reports, `FINAL_REPORT.md`, `V1_3_ADDENDUM_REPORT.md`, `index.html`, hashed `assets/`, standalone `gridforge_offline.html`, `og_card.png`, figures, and frozen experiment outputs.
 - `src/gridforge/` — Modular package (`data`, `features`, `scenarios`, `simulation`, `policies`, `evaluation`, `visualization`).
 - `tests/` — Unit, invariant, edge-case, leakage, statistical, and dashboard integrity tests.
@@ -90,4 +91,5 @@ ruff check src tests
 - **v1.3 Exploratory Addendum Report:** [reports/V1_3_ADDENDUM_REPORT.md](reports/V1_3_ADDENDUM_REPORT.md)
 - **Pre-Registration:** [docs/PREREGISTRATION.md](docs/PREREGISTRATION.md) · [v1.3 Addendum Pre-Registration](docs/PREREGISTRATION_V1_3_ADDENDUM.md)
 - **Hackathon Pitch & 3-Min Demo Script:** [docs/HACKATHON_PITCH.md](docs/HACKATHON_PITCH.md)
+- **Design System:** [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) · [Visual Styleguide](docs/styleguide.html) ("Quiet Precision" — tokens, components, do/don't)
 - **Citation:** See [CITATION.cff](CITATION.cff) · **License:** MIT (`LICENSE`)

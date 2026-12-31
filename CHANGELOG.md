@@ -3,6 +3,29 @@
 All notable changes to GridForge are documented in this file.
 Every phase gate sign-off and assumption change is recorded here alongside config and doc updates.
 
+## [Unreleased]
+
+### Added
+- **"Quiet Precision" UI redesign (minimal editorial design system):**
+  - Self-hosted **Geist Sans variable font** (latin subset, `woff2`, 28 KB, SIL OFL 1.1 license at `assets/fonts/Geist-OFL.txt`) with `preload`, content-hashed filename, and base64 inlining inside the single-file offline backup. No third-party font requests; stays within strict `font-src 'self'` CSP and performance budgets.
+  - **Design guidance:** `docs/DESIGN_SYSTEM.md` (principles, light/dark token tables, type/spacing/radius/elevation/motion scales, component anatomy, accessibility contract, voice, do/don't, implementation map) plus a standalone visual gallery `docs/styleguide.html`, generated from the live stylesheet by `src/build_styleguide.py`.
+  - Sticky full-width **top bar** with a translucent wash, section navigation with IntersectionObserver scrollspy (`aria-current`), and CSS mask icons for theme/actions (no emoji, no icon font), plus custom select/`<details>` chevrons, figure "Zoom" pill, dark blurred lightbox scrim, and a theme-aware chart palette.
+- `tests/test_dashboard.py`: assertions for font preload, hashed font asset, bundled OFL license, resolved CSS URL, and inlined offline data URI.
+
+### Changed
+- Rewrote `src/dashboard/assets/dashboard.css` around semantic design tokens for the **"Quiet Precision"** system ("Air & Scale"): cool paper/ink canvases, **borderless** white cards separated by tone and soft ambient shadow, a deliberately larger type scale (fluid 40–64 px hero, 28–38 px section titles, 16 px body / 14 px dense data, 36–48 px tabular KPI values), a single cobalt accent, and semantic colour reserved for meaning. Hairlines are kept only where they carry meaning (table rows, open disclosures, provenance rule). Every class from the template, tables, and chart JS is restyled, including `.fam-*`, `.bar-*`, `.pol-*`, `.winner-banner`, `.tooltip*`, `.lightbox*`, `.swatch-*`, and `.badge-*`.
+- Rebuilt the **first view** as an editorial hero on the bare canvas: uppercase eyebrow with dot, 40–64 px question heading, 18 px lead, inline "In short" facts with semantic dots, one primary + one soft secondary action, three borderless KPI sheets with 36–48 px numbers, an amber fill-only scope notice, and a border-top provenance disclosure — no backdrop aurora, spotlight grid, gradient ink, or glass panels.
+- Unified nested card anatomy (`.guide-card`, `.strat-card`, `.fam-card`, `.limit-box`, `.gloss-item`, `.pol-card`, `.how-step`) on `--card-2` with 14–18 px radii, no borders or shadows, and 650-weight titles; `.guide-card` picks use full semantic ink at full size (never tinted text on tinted fills).
+- Recolored brand assets to match the flat cobalt system: `favicon.svg` and `apple-touch-icon.png` (solid cobalt tile, white bolt), a borderless paper/white/inset-tile `og_card.png`, and `theme-color` metas (`#f2f4f7` light / `#08090c` dark).
+- Mobile (`≤980px`) top bar switches to the two-row layout with section navigation as a horizontally scrollable pill row; secondary text links collapse at `≤560px` so the first row stays on one line. The hero gained a 28 px canvas gap before the first section card and tighter top padding on tablets.
+
+### Fixed
+- **Offline backup download (`R1`):** `vercel.json` now sends `Content-Disposition: attachment; filename="gridforge_offline.html"` for `/gridforge_offline.html`, so the single-file backup downloads instead of being blocked by the site CSP (`font-src 'self'` / inline data URIs).
+- **Mobile anchor offset (`R2`):** `dashboard.js` measures the real top bar height with `ResizeObserver` and writes `--topbar-h`; `scroll-margin-top` on `.card`/`.hero` uses it, so CTA jumps no longer hide section headings under the wrapped mobile bar.
+- **Cross-OS byte reproducibility (`R3`):** `src/dashboard/build.py` LF-normalizes CSS/JS/font/text assets before hashing and writes HTML/SEO text with `newline="\n"`; `.gitattributes` pins `src/dashboard/assets/**` to `text eol=lf`.
+- **Table total-row contrast:** `.sub-code`/`.unit` inside `.row-total` now step up to `--muted` on `--accent-soft`, keeping axe-core at 0 violations in both themes.
+- **Amber badge contrast & borderless fallbacks:** light `--warn` darkened to `#a64b07` so 12 px `.badge-warn` text clears 4.5:1 on `--warn-soft`; `forced-colors` and print modes restore 1 px `CanvasText`/grey boundaries on borderless cards so separation survives without shadows.
+
 ## [1.3.0] - 2026-12-31
 
 ### Added

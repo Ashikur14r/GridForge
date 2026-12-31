@@ -56,7 +56,7 @@
     document.documentElement.setAttribute("data-theme", theme);
     const btn = document.getElementById("themeBtn");
     if (btn) {
-      btn.textContent = theme === "light" ? "☾ Dark" : "☀ Light";
+      btn.textContent = theme === "light" ? "Dark" : "Light";
       btn.title = theme === "light" ? "Switch to dark theme" : "Switch to light theme";
       btn.setAttribute("aria-pressed", String(theme === "dark"));
     }
@@ -157,8 +157,8 @@
     btn.classList.toggle("compare-active", compareMode);
     btn.setAttribute("aria-pressed", String(compareMode));
     btn.textContent = compareMode
-      ? "✓ Comparing Side-by-Side (P1b vs. P3) — Click for Single View"
-      : "⇄ Compare: Tuned Rule (P1b) vs. Uncertainty-Aware Planner (P3)";
+      ? "Comparing Side-by-Side (P1b vs. P3) — Click for Single View"
+      : "Compare: Tuned Rule (P1b) vs. Uncertainty-Aware Planner (P3)";
   }
 
   function toggleCompare() {
@@ -723,6 +723,60 @@
     });
   }
 
+  // Keep anchor offsets exact even when the floating topbar wraps to two rows on phones.
+  function syncTopbarHeight() {
+    const bar = document.querySelector(".topbar");
+    if (!bar) return;
+    const apply = () => {
+      const h = Math.ceil(bar.getBoundingClientRect().height);
+      if (h > 0) document.documentElement.style.setProperty("--topbar-h", h + "px");
+    };
+    apply();
+    if (typeof ResizeObserver === "function") {
+      new ResizeObserver(apply).observe(bar);
+    }
+    window.addEventListener("resize", apply, { passive: true });
+  }
+
+  function initNavSpy() {
+    const links = Array.from(document.querySelectorAll(".nav-links a[href^='#']"));
+    if (!links.length || typeof IntersectionObserver !== "function") return;
+    const linksById = new Map(links.map((a) => [a.getAttribute("href").slice(1), a]));
+    const sections = Array.from(linksById.keys())
+      .map((id) => document.getElementById(id))
+      .filter(Boolean);
+    if (!sections.length) return;
+    const setActive = (id) => {
+      links.forEach((a) => {
+        const on = a.getAttribute("href") === "#" + id;
+        a.classList.toggle("is-active", on);
+        if (on) a.setAttribute("aria-current", "true");
+        else a.removeAttribute("aria-current");
+      });
+    };
+    const visible = new Set();
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => {
+          if (e.isIntersecting) visible.add(e.target.id);
+          else visible.delete(e.target.id);
+        });
+        const current = sections.find((s) => visible.has(s.id));
+        if (current) setActive(current.id);
+      },
+      { rootMargin: "-32% 0px -58% 0px", threshold: 0 }
+    );
+    sections.forEach((s) => io.observe(s));
+    window.addEventListener(
+      "hashchange",
+      () => {
+        const id = window.location.hash.slice(1);
+        if (id && linksById.has(id)) setActive(id);
+      },
+      { passive: true }
+    );
+  }
+
   function loadTimelines() {
     if (TIMELINES) {
       renderTimeline();
@@ -746,6 +800,8 @@
 
   const initialTheme =
     document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+  syncTopbarHeight();
+  initNavSpy();
   bindEvents();
   applyTheme(initialTheme);
   renderFamilies();

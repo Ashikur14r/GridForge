@@ -182,6 +182,22 @@ def test_production_dashboard_dom_a11y_seo_and_csp(tmp_path: Path) -> None:
     assert "gridtwin" not in content.lower()
     assert "gridtwin" not in offline_text.lower()
 
+    # Self-hosted Geist variable font: preloaded hashed woff2 for web, base64-inlined offline
+    font_preloads = [
+        a for t, a in p.tags if t == "link" and a.get("rel") == "preload" and a.get("as") == "font"
+    ]
+    assert len(font_preloads) == 1 and font_preloads[0].get("href", "").startswith(
+        "./assets/fonts/geist-sans."
+    ), "Font preload link missing or not pointing at the hashed font asset"
+    web_fonts = list((tmp_path / "assets" / "fonts").glob("geist-sans.*.woff2"))
+    assert len(web_fonts) == 1 and web_fonts[0].stat().st_size > 10_000
+    assert (tmp_path / "assets" / "fonts" / "Geist-OFL.txt").exists(), "Font license missing"
+    web_css = (tmp_path / p.stylesheets[0]).read_text(encoding="utf-8")
+    assert f"./fonts/{web_fonts[0].name}" in web_css
+    assert "__GEIST_FONT_URL__" not in web_css and "__GEIST_FONT_URL__" not in offline_text
+    assert "data:font/woff2;base64," in offline_text
+    assert offline_html.stat().st_size >= web_fonts[0].stat().st_size
+
 
 def test_dashboard_data_parity_and_kpi_units(tmp_path: Path) -> None:
     """Verify embedded numbers & KPI labels match the frozen CSV artifacts exactly."""
