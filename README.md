@@ -9,7 +9,7 @@ Open-source Python simulation benchmark for backup-power scheduling (utility gri
 
 ![GridForge Benchmark Overview](reports/og_card.png)
 
-## 10-Second Summary (`run_b160db1a`, `v1.2.0`)
+## 10-Second Summary (`run_b160db1a`, `v1.3.0`)
 - **`−189.21 BDT`** vs. Single-Forecast Planner (`P2`) — **Confirmed** (block-aware 95% CI `[-237.15, -130.96]`, Full CI ≥ 25 BDT).
 - **`+32.74 BDT`** vs. Tuned Threshold Rule (`P1b`) — **Honest null on mean** (`+25.20 BDT` adjusted operating cost, block-aware CI `[+19.12, +45.79]`), despite `P3` winning `55.6%` of individual scenarios.
 - **`135` unseen scenarios · `0` solver failures** (drawn from `200` distinct days out of `338` eligible held-out PGCB 24h blocks, `2024-07-01` to `2025-06-17`).
@@ -85,8 +85,7 @@ ruff check src tests
 - `tests/` — Unit, invariant, edge-case, leakage, statistical, and dashboard integrity tests.
 
 ## Key Links & Citation
-- **Primary Live Dashboard (Vercel):** https://gridforge-flax.vercel.app
-- **GitHub Pages Mirror:** https://ashikur14r.github.io/GridForge/
+- **Primary Live Dashboard (Vercel):** https://gridforge-flax.vercel.app *(100% offline local backup: `reports/index.html`)*
 - **Final Held-Out Report:** [reports/FINAL_REPORT.md](reports/FINAL_REPORT.md)
 - **Pre-Registration:** [docs/PREREGISTRATION.md](docs/PREREGISTRATION.md)
 - **Hackathon Pitch & 3-Min Demo Script:** [docs/HACKATHON_PITCH.md](docs/HACKATHON_PITCH.md)

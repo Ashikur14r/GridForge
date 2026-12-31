@@ -73,6 +73,8 @@ def test_offline_dashboard_builds_from_saved_outputs(tmp_path: Path) -> None:
         "og_card.png",
         "PREREGISTRATION.md",
         "v1.3 Exploratory Addendum",
+        "refuted at N=54",
+        "+32.91 BDT",
         "16.13",
         "135",
         "PRICE_AND_EQUIPMENT_SOURCES.md",
@@ -81,6 +83,11 @@ def test_offline_dashboard_builds_from_saved_outputs(tmp_path: Path) -> None:
         "200",
     ):
         assert required in content, f"Missing required element: {required}"
+
+    # Must NOT retain stale directional-clue contradiction or dead GitHub Pages links
+    assert "directional clue only" not in content
+    assert "github.io/GridForge" not in (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    assert "github.io/GridForge" not in (REPO_ROOT / "docs" / "HACKATHON_PITCH.md").read_text(encoding="utf-8")
 
     # Verify compacted payload & generated OG card (6 lossless base64 PNGs kept for 100% offline view)
     og_card = REPO_ROOT / "reports" / "og_card.png"

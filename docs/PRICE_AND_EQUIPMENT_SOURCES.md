@@ -10,8 +10,8 @@
 
 | Schedule Period | Category | Flat Energy Rate (ex-VAT) | Flat Rate incl. 5% VAT | TOU Off-Peak / Peak (17:00–23:00, ex-VAT) | Demand Charge | Source Reference |
 | --- | --- | ---: | ---: | --- | ---: | --- |
-| **Feb 2024 – mid-2026** *(matches PGCB `2024-07`–`2025-06` held-out dates)* | LT-E Commercial | `13.01 BDT/kWh` | **`13.66 BDT/kWh`** | `11.71` / `15.62 BDT/kWh` | `90 BDT/kW/mo` | Govt./BERC Gazette `SRO No. 43-Law/2024` (Feb 2024) |
-| **Mid-2026 Revised** *(current `v1.3` Exp B rate)* | LT-E Commercial | `15.36 BDT/kWh` | **`16.13 BDT/kWh`** | `13.82` / `18.43 BDT/kWh` | `90 BDT/kW/mo` | Mid-2026 BERC Retail Tariff Revision (`+5%` VAT applied) |
+| **Feb 2024 – mid-2026** *(matches PGCB `2024-07`–`2025-06` held-out dates)* | LT-E Commercial | `13.01 BDT/kWh` | **`13.66 BDT/kWh`** | `11.71` / `15.62 BDT/kWh` | `90 BDT/kW/mo` | [BERC](https://www.berc.org.bd/) / [BPDB Tariff Schedule](https://bpdb.gov.bd/site/page/9841e1bd476c487c9b5a76ff733f116d) (`SRO No. 43-Law/2024`) |
+| **Mid-2026 Revised** *(current `v1.3` Exp B rate)* | LT-E Commercial | `15.36 BDT/kWh` | **`16.13 BDT/kWh`** | `13.82` / `18.43 BDT/kWh` | `90 BDT/kW/mo` | [BERC](https://www.berc.org.bd/) mid-2026 Retail Tariff Revision (`+5%` VAT) |
 
 - **Relation to frozen `v1.1` (`13.00 BDT/kWh`):** Our placeholder was within `0.01 BDT/kWh` of the 2024–2025 ex-VAT rate (`13.01 BDT/kWh`) and `0.66 BDT/kWh` below the VAT-inclusive bill (`13.66 BDT/kWh`).
 - **Scope note:** Demand charges (`90 BDT/kW/month`) are fixed monthly capacity charges and cancel out in 72-hour dispatch comparisons with fixed equipment.
@@ -23,10 +23,10 @@
 
 | Effective Date | Retail Diesel Price | Change | Source / Gazette |
 | --- | ---: | --- | --- |
-| **2024 – May 2025** | `104.00 BDT/L` | — | Prior MPEMR automated-formula gazette *(closely matches frozen `v1.1` `105 BDT/L`)* |
-| **June 1, 2025** | `102.00 BDT/L` | `−2 BDT/L` | May 31, 2025 MPEMR Gazette |
-| **April 18/19, 2026** | `115.00 BDT/L` | `+15 BDT/L` | April 2026 MPEMR Gazette |
-| **Sept 21, 2026 – Dec 2026** *(current `v1.3` Exp B rate)* | **`135.00 BDT/L`** | `+20 BDT/L` | Sept 20, 2026 Extraordinary Gazette *(extended through Dec 2026 / Jan 2027)* |
+| **2024 – May 2025** | `104.00 BDT/L` | — | [BPC](https://www.bpc.gov.bd/) / [EMRD](https://emrd.gov.bd/) automated-formula gazette *(closely matches frozen `v1.1` `105 BDT/L`)* |
+| **June 1, 2025** | `102.00 BDT/L` | `−2 BDT/L` | May 31, 2025 [EMRD](https://emrd.gov.bd/) Gazette ([The Daily Star](https://www.thedailystar.net/) / [BPC](https://www.bpc.gov.bd/)) |
+| **April 18/19, 2026** | `115.00 BDT/L` | `+15 BDT/L` | April 2026 [EMRD](https://emrd.gov.bd/) Gazette |
+| **Sept 21, 2026 – Dec 2026** *(current `v1.3` Exp B rate)* | **`135.00 BDT/L`** | `+20 BDT/L` | Sept 20, 2026 [EMRD](https://emrd.gov.bd/) / [BPC](https://www.bpc.gov.bd/) Extraordinary Gazette *(extended through Dec 2026)* |
 
 - **Relation to frozen `v1.1` (`105.00 BDT/L`):** Within `1%` of the 2024–May 2025 historical window (`104 BDT/L`), while **`v1.3` Exp B** tests the substantially higher late-2026 retail price (**`135.00 BDT/L`**, `+28.6%` vs `v1.1`).
 
@@ -64,3 +64,12 @@
 - **Regional benchmark:** Developing South Asian urban small-commercial VoLL typically spans **`$1.00 – $5.00 / kWh`**. At `~120 BDT/USD`, **`500 BDT/kWh ≈ $4.17 / kWh`**, sitting inside the upper half of that range to prioritize uninterrupted refrigeration, POS/billing, and lighting.
 - **Shop-revenue interpretation:** For `1.2 kW` of critical load, `500 BDT/kWh` corresponds to **`600 BDT / hour`** (`~$5/h`) of lost sales, spoilage risk, and transaction disruption — roughly `10×` the marginal cost of running the diesel generator (`~40–60 BDT/kWh` at `135 BDT/L`).
 - **Note:** Non-critical load uses `50 BDT/kWh` (`~10×` lower than critical), reflecting deferrable cooling/auxiliary comfort loads.
+
+---
+
+## 6. Direct Verification Links (One-Click Check)
+- **Bangladesh Energy Regulatory Commission (BERC):** https://www.berc.org.bd/
+- **BPDB Retail Tariff Rate Schedule (LT-E Commercial):** https://bpdb.gov.bd/site/page/9841e1bd476c487c9b5a76ff733f116d
+- **Bangladesh Petroleum Corporation (BPC):** https://www.bpc.gov.bd/
+- **Energy & Mineral Resources Division (EMRD):** https://emrd.gov.bd/
+- **PGCB Hourly Generation Dataset (UCI ID 1175, DOI `10.24432/C59P6V`):** https://archive.ics.uci.edu/dataset/1175/pgcb+hourly+generation+dataset+(bangladesh)

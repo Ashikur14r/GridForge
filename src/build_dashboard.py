@@ -1670,7 +1670,7 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
       <div class="guide-card pick-p3">
         <div class="guide-pick val-good">Reliability Advantage for P3</div>
         <h3>Undersized Battery (6 kWh Sweep, N=18)</h3>
-        <p>When storage is tight, P3 cuts P1b's unmet critical energy by <strong>97%</strong> (<code>0.0980 → 0.0032 kWh</code>) at near-identical objective (<code>+0.14 BDT</code>). At 24 kWh (N=18), P3 led by <code>+17.02 BDT</code> (below 25 BDT bar — directional clue only).</p>
+        <p>When storage is tight, P3 cuts P1b's unmet critical energy by <strong>97%</strong> (<code>0.0980 → 0.0032 kWh</code>) at near-identical objective (<code>+0.14 BDT</code>). At 24 kWh, the small N=18 hint (+17.02 BDT) was <strong>refuted at N=54 in <a href="#addendum">v1.3 Exp C</a></strong>: P1b led by <strong>+32.91 BDT</strong> (95% CI <code>[+8.63, +61.42]</code>).</p>
       </div>
       <div class="guide-card pick-avoid">
         <div class="guide-pick val-bad">Avoid Deploying</div>
@@ -1779,7 +1779,7 @@ python src/build_dashboard.py</pre>
       <div>{_df_to_html_table(sens_df, list(sens_df.columns), sens_labels)}</div>
     </div>
     <div class="caveat-box">
-      <strong>24 kWh Battery Sensitivity Qualification (Small Sample, Not a Confirmed Flip):</strong> At 24 kWh battery capacity, the observed advantage for P3 is <strong>{sens_24_val:+.2f} BDT</strong> across <strong>N = {sens_24_n} scenarios</strong> — <strong>below the pre-registered 25 BDT practical threshold</strong>, and no confidence interval was saved for this small 18-run sweep. Treat this as a directional signal for a larger follow-up experiment rather than a confirmed flip point.
+      <strong>24 kWh Battery Sensitivity Qualification (Small Sample, Refuted at N = 54):</strong> At 24 kWh battery capacity, the original <code>N = 18</code> sweep showed <strong>{sens_24_val:+.2f} BDT</strong> — <strong>below the pre-registered 25 BDT practical threshold</strong> with no saved CI. <strong>Refuted at N = 54 in <a href="#addendum">v1.3 Exp C</a>:</strong> at 3× sample size with 95% CIs, P1b led P3 by <strong>+32.91 BDT</strong> (95% CI <code>[+8.63, +61.42]</code>).
     </div>
   </section>
 
