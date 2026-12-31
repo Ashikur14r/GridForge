@@ -40,9 +40,110 @@ from gridforge.config import load_yaml_config
 REPO_ROOT = Path(__file__).resolve().parents[1]
 GITHUB_URL = "https://github.com/Ashikur14r/GridForge"
 REPORT_URL = "https://github.com/Ashikur14r/GridForge/blob/main/reports/FINAL_REPORT.md"
+PREREG_URL = "https://github.com/Ashikur14r/GridForge/blob/main/docs/PREREGISTRATION.md"
+SITE_URL = "https://gridforge-ashikur3.vercel.app"
 UCI_URL = "https://archive.ics.uci.edu/dataset/1175/pgcb+hourly+generation+dataset+(bangladesh)"
 PRACTICAL_THRESHOLD_BDT = 25.0
 SOLVER_TIME_LIMIT_MS = 2000
+
+
+def _compact_timelines(timelines: dict[str, Any]) -> dict[str, Any]:
+    """Return a slimmed in-memory copy of timelines for fast mobile page load."""
+    out: dict[str, Any] = {}
+    for key, val in timelines.items():
+        if not isinstance(val, dict) or "policies" not in val:
+            out[key] = val
+            continue
+        slim_pols: dict[str, Any] = {}
+        for pid, pd_item in val["policies"].items():
+            slim_pols[pid] = {
+                "total_objective_bdt": round(float(pd_item["total_objective_bdt"]), 2),
+                "adjusted_operating_cost_bdt": round(float(pd_item["adjusted_operating_cost_bdt"]), 2),
+                "critical_ens_kwh": round(float(pd_item["critical_ens_kwh"]), 4),
+                "noncritical_ens_kwh": round(float(pd_item["noncritical_ens_kwh"]), 4),
+                "gen_runtime_hours": int(pd_item["gen_runtime_hours"]),
+                "gen_starts": int(pd_item["gen_starts"]),
+                "fuel_litres": round(float(pd_item["fuel_litres"]), 2),
+                "batt_throughput_kwh": round(float(pd_item["batt_throughput_kwh"]), 2),
+                "soc_end_pct": [round(float(x), 1) for x in pd_item["soc_end_pct"]],
+                "grid_import_kw": [round(float(x), 3) for x in pd_item["grid_import_kw"]],
+                "gen_power_kw": [round(float(x), 3) for x in pd_item["gen_power_kw"]],
+                "unserved_crit_kwh": [round(float(x), 3) for x in pd_item["unserved_crit_kwh"]],
+                "unserved_nc_kwh": [round(float(x), 3) for x in pd_item["unserved_nc_kwh"]],
+            }
+        out[key] = {
+            "scenario_id": val["scenario_id"],
+            "family": val["family"],
+            "mapping_level": val["mapping_level"],
+            "seed": val["seed"],
+            "hour_of_day": val["hour_of_day"],
+            "total_load_kw": [round(float(x), 3) for x in val["total_load_kw"]],
+            "grid_available": val["grid_available"],
+            "policies": slim_pols,
+        }
+    return out
+
+
+def _build_og_card(
+    out_path: Path,
+    p3_vs_p2_diff: float,
+    p3_vs_p1b_diff: float,
+    p3_win_pct: float,
+    n_sc: int,
+    run_id: str,
+) -> Path:
+    """Generate a crisp 1200x630 Light-Mode Open Graph social preview card."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib import patches
+
+    fig = plt.figure(figsize=(12, 6.3), dpi=100, facecolor="#f8fafc")
+    ax = fig.add_axes([0, 0, 1, 1], facecolor="#f8fafc")
+    ax.set_xlim(0, 1200)
+    ax.set_ylim(0, 630)
+    ax.axis("off")
+
+    # Outer frame & top accent bar
+    ax.add_patch(patches.FancyBboxPatch((36, 36), 1128, 558, boxstyle="round,pad=0,rounding_size=24",
+                                        facecolor="#ffffff", edgecolor="#e2e8f0", linewidth=2))
+    ax.add_patch(patches.Rectangle((36, 574), 1128, 20, facecolor="#0284c7", edgecolor="none"))
+
+    # Eyebrow badge
+    ax.add_patch(patches.FancyBboxPatch((82, 488), 470, 40, boxstyle="round,pad=0,rounding_size=20",
+                                        facecolor="#e0f2fe", edgecolor="none"))
+    ax.text(106, 508, "OPEN-SOURCE BACKUP-POWER BENCHMARK · BANGLADESH",
+            fontsize=11.5, fontweight="bold", color="#0284c7", va="center")
+
+    # Title & subtitle
+    ax.text(82, 422, "GridForge", fontsize=44, fontweight="bold", color="#0f172a", va="center")
+    ax.text(82, 366, f"7 dispatch strategies · {n_sc} unseen 3-day synthetic outage scenarios · Audited PGCB grid data",
+            fontsize=16, color="#475569", va="center")
+
+    # 3 metric cards
+    cards = [
+        (82, f"{p3_vs_p2_diff:+.2f} BDT", "vs Single-Forecast (P2)", "Confirmed · Full CI ≥ 25 BDT", "#d1fae5", "#047857"),
+        (434, f"{p3_vs_p1b_diff:+.2f} BDT", "vs Tuned Rule (P1b)", f"Honest Null on Mean ({p3_win_pct:.1f}% wins)", "#fef3c7", "#b45309"),
+        (786, f"{n_sc} / 0 fails", "Scenarios / Solver Fails", f"Frozen Run {run_id} · MIT", "#e0f2fe", "#0284c7"),
+    ]
+    for cx, big, lbl, sub, bg, fg in cards:
+        ax.add_patch(patches.FancyBboxPatch((cx, 152), 332, 166, boxstyle="round,pad=0,rounding_size=16",
+                                            facecolor=bg, edgecolor=fg, linewidth=1.6, alpha=0.92))
+        ax.text(cx + 26, 266, big, fontsize=27, fontweight="bold", color=fg, va="center")
+        ax.text(cx + 26, 222, lbl, fontsize=14.5, fontweight="bold", color="#0f172a", va="center")
+        ax.text(cx + 26, 186, sub, fontsize=12, color="#334155", va="center")
+
+    # Footer
+    ax.text(82, 88, "gridforge-ashikur3.vercel.app   ·   github.com/Ashikur14r/GridForge",
+            fontsize=14, fontweight="bold", color="#0284c7", va="center")
+    ax.text(1118, 88, "Synthetic site outages · Observed PGCB context",
+            fontsize=12, color="#64748b", va="center", ha="right")
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=100, facecolor="#f8fafc")
+    plt.close(fig)
+    return out_path
 
 FOUR_DEC_COLS = {
     "mean_crit_ens_kwh",
@@ -713,11 +814,22 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
         "p3_mean_crit_ens_kwh": "P3 Crit. ENS",
     }
 
+    run_id = f"run_{meta['config_sha256'][:8]}"
+    og_path = _build_og_card(
+        REPO_ROOT / "reports" / "og_card.png",
+        p3_vs_p2_diff=float(p3_vs_p2["mean_diff"]),
+        p3_vs_p1b_diff=float(p3_vs_p1b["mean_diff"]),
+        p3_win_pct=float(p3_vs_p1b["pct_a_better"]),
+        n_sc=n_sc,
+        run_id=run_id,
+    )
+    assert og_path.exists()
+
     strat_map_js = json.dumps(
         {pid: _strategy_meta(pid) for pid in summary_df["policy_name"].astype(str).tolist()}
     )
-    timelines_json = json.dumps(timelines)
-    family_json = json.dumps(family_breakdown)
+    timelines_json = json.dumps(_compact_timelines(timelines), separators=(",", ":"))
+    family_json = json.dumps(family_breakdown, separators=(",", ":"))
     summary_csv_json = json.dumps(summary_csv_text)
     baseline_name_json = json.dumps(p1b_name)
     scenario_options_html = _build_scenario_options(timelines)
@@ -758,6 +870,12 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
 <meta property="og:title" content="GridForge — Small-Business Backup-Power Benchmark" />
 <meta property="og:description" content="{html.escape(og_desc)}" />
 <meta property="og:type" content="website" />
+<meta property="og:url" content="{SITE_URL}/" />
+<meta property="og:image" content="{SITE_URL}/og_card.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="GridForge — Small-Business Backup-Power Benchmark" />
+<meta name="twitter:description" content="{html.escape(og_desc)}" />
+<meta name="twitter:image" content="{SITE_URL}/og_card.png" />
 <link rel="icon" type="image/svg+xml" href="{favicon_svg}" />
 <style>
   :root {{
@@ -1112,6 +1230,61 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
   }}
   table {{ width: 100%; border-collapse: collapse; font-size: 0.82rem; }}
   th, td {{ text-align: left; padding: 9px 11px; border-bottom: 1px solid var(--border); white-space: nowrap; }}
+  .table-wrap table th:first-child,
+  .table-wrap table td:first-child {{
+    position: sticky; left: 0; z-index: 2;
+    background: var(--card); box-shadow: 2px 0 6px rgba(15, 23, 42, 0.06);
+  }}
+  .table-wrap table th:first-child {{ background: var(--card-2); z-index: 3; }}
+  .table-wrap tr.row-highlight td:first-child {{ background: color-mix(in srgb, var(--good-soft) 50%, var(--card)); }}
+  .table-wrap tr.row-oracle td:first-child {{ background: color-mix(in srgb, var(--accent-2) 10%, var(--card)); }}
+  .table-wrap tr.row-subtotal td:first-child {{ background: var(--card-2); }}
+  .table-wrap tr.row-total td:first-child {{ background: var(--accent-soft); }}
+
+  /* TL;DR Strip & Decision Guide */
+  .tldr-bar {{
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    background: var(--card-2); border: 1px solid var(--border); border-left: 4px solid var(--accent);
+    border-radius: 10px; padding: 9px 13px; margin: 0 0 14px; font-size: 0.84rem;
+  }}
+  .tldr-chip {{
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 10px; border-radius: 999px; font-weight: 700; font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+  }}
+  .tldr-good {{ background: var(--good-soft); color: var(--good); }}
+  .tldr-warn {{ background: var(--warn-soft); color: var(--warn); }}
+  .tldr-neutral {{ background: var(--accent-soft); color: var(--accent); }}
+  .guide-grid {{
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px;
+  }}
+  .guide-card {{
+    background: var(--card-2); border: 1px solid var(--border); border-top: 4px solid var(--accent);
+    border-radius: 12px; padding: 15px 16px;
+  }}
+  .guide-card.pick-p1b {{ border-top-color: #d97706; }}
+  .guide-card.pick-p3 {{ border-top-color: #059669; }}
+  .guide-card.pick-avoid {{ border-top-color: #dc2626; }}
+  .guide-card h3 {{ margin: 0 0 4px; font-size: 0.94rem; }}
+  .guide-pick {{ font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 6px; }}
+  .guide-card p {{ margin: 0; font-size: 0.82rem; color: var(--muted); }}
+  .repro-box {{
+    margin: 14px 0 18px; background: var(--card-2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 9px 14px;
+  }}
+  .repro-box summary {{ font-size: 0.85rem; font-weight: 700; cursor: pointer; }}
+  .repro-box pre {{
+    margin: 8px 0; padding: 10px 12px; border-radius: 8px; overflow-x: auto;
+    background: #0f172a; color: #e2e8f0; font-size: 0.78rem; line-height: 1.5;
+  }}
+  .back-to-top {{
+    position: fixed; right: 18px; bottom: 18px; z-index: 50;
+    background: #0284c7; color: #fff; border: none; border-radius: 999px;
+    padding: 9px 14px; font-size: 0.8rem; font-weight: 700; cursor: pointer;
+    box-shadow: 0 6px 18px rgba(2, 132, 199, 0.35); opacity: 0; pointer-events: none;
+    transition: opacity 0.2s;
+  }}
+  .back-to-top.show {{ opacity: 1; pointer-events: auto; }}
   td.wrap {{ white-space: normal; max-width: 440px; color: var(--muted); }}
   th {{ color: var(--muted); font-weight: 700; background: var(--card-2); font-size: 0.74rem; letter-spacing: 0.015em; }}
   td.num {{ font-variant-numeric: tabular-nums; }}
@@ -1229,9 +1402,10 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
   <div class="nav-links">
     <a href="#overview">Overview</a>
     <a href="#explorer">Explorer</a>
+    <a href="#guide">Guide</a>
     <a href="#benchmark">Results</a>
     <a href="#sensitivity">Sensitivity</a>
-    <a href="#failure">Failure Case</a>
+    <a href="#failure">Failure</a>
   </div>
   <div class="top-actions">
     <a class="btn-link" href="{GITHUB_URL}" target="_blank" rel="noopener">GitHub</a>
@@ -1248,6 +1422,12 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
     <p class="hero-lead">
       GridForge compares 7 backup-power strategies across <strong>{n_sc} unseen 3-day synthetic outage scenarios</strong> built on <a href="{UCI_URL}" target="_blank" rel="noopener">92,650 hours of PGCB national grid records (UCI ID 1175)</a>.
     </p>
+    <div class="tldr-bar" id="tldr" aria-label="10-second summary">
+      <strong>10-Second TL;DR:</strong>
+      <span class="tldr-chip tldr-good">−189 BDT vs single-forecast (P2) ✅</span>
+      <span class="tldr-chip tldr-warn">+33 BDT vs tuned rule (P1b) ❌ (on mean)</span>
+      <span class="tldr-chip tldr-neutral">{n_sc} scenarios · {p3_fails} solver failures</span>
+    </div>
     <div class="hero-actions">
       <a href="#explorer" class="cta-primary">Explore an Outage →</a>
       <button type="button" class="cta-secondary" onclick="openFailureComparison()">Inspect Failure Case (P1b vs P3) →</button>
@@ -1262,7 +1442,7 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
       <div class="kpi-card">
         <div class="kpi-top"><span class="kpi-label">{h1_title}</span><span class="badge {h1_badge_cls}">{h1_badge_txt}</span></div>
         <div class="kpi-val {h1_val_cls}">{p3_vs_p1b['mean_diff']:+.2f} BDT</div>
-        <div class="kpi-sub">Average total objective: P3 minus {html.escape(p1b_info['code'])} (adj. op cost: <strong>{p3_vs_p1b_op['mean_diff']:+.2f} BDT</strong>; won <strong>{p3_vs_p1b['pct_a_better']:.1f}%</strong> of runs).</div>
+        <div class="kpi-sub">P3 lost to {html.escape(p1b_info['code'])} by <strong>{p3_vs_p1b['mean_diff']:+.2f} BDT</strong> on mean objective ({p3_vs_p1b_op['mean_diff']:+.2f} BDT adj. op cost), despite winning <strong>{p3_vs_p1b['pct_a_better']:.1f}%</strong> of individual runs — rare extreme bursts pulled the mean up.</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-top"><span class="kpi-label">Runs with Unmet Critical Load (P3)</span><span class="badge {ens_badge_cls}">{ens_badge_txt}</span></div>
@@ -1348,12 +1528,12 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
     </div>
 
     <div class="legend-bar" id="legendBar">
-      <span class="legend-item" role="button" tabindex="0" title="Click to toggle series" data-series="outage" onclick="toggleSeries('outage')" onkeydown="if(event.key==='Enter'||event.key===' '){{event.preventDefault();toggleSeries('outage');}}"><span class="swatch" style="background:rgba(220,38,38,0.28); height:10px; border:1px solid rgba(220,38,38,0.4);"></span>Red band = Grid Outage (synthetic)</span>
-      <span class="legend-item" role="button" tabindex="0" title="Click to toggle series" data-series="total" onclick="toggleSeries('total')" onkeydown="if(event.key==='Enter'||event.key===' '){{event.preventDefault();toggleSeries('total');}}"><span class="swatch" style="background:#64748b;"></span>Dashed Gray = Shop Demand (kW)</span>
-      <span class="legend-item" role="button" tabindex="0" title="Click to toggle series" data-series="grid" onclick="toggleSeries('grid')" onkeydown="if(event.key==='Enter'||event.key===' '){{event.preventDefault();toggleSeries('grid');}}"><span class="swatch" style="background:#0284c7;"></span>Blue = Utility Grid Import (kW)</span>
-      <span class="legend-item" role="button" tabindex="0" title="Click to toggle series" data-series="gen" onclick="toggleSeries('gen')" onkeydown="if(event.key==='Enter'||event.key===' '){{event.preventDefault();toggleSeries('gen');}}"><span class="swatch" style="background:#d97706;"></span>Amber = Diesel Output (kW)</span>
+      <span class="legend-item" role="button" tabindex="0" title="Click to toggle series" data-series="outage" onclick="toggleSeries('outage')" onkeydown="if(event.key==='Enter'||event.key===' '){{event.preventDefault();toggleSeries('outage');}}"><span class="swatch" style="background:repeating-linear-gradient(45deg,rgba(220,38,38,0.38),rgba(220,38,38,0.38) 3px,rgba(220,38,38,0.08) 3px,rgba(220,38,38,0.08) 6px); height:10px; border:1px solid rgba(220,38,38,0.5);"></span>Hatched Band = Grid Outage (synthetic)</span>
+      <span class="legend-item" role="button" tabindex="0" title="Click to toggle series" data-series="total" onclick="toggleSeries('total')" onkeydown="if(event.key==='Enter'||event.key===' '){{event.preventDefault();toggleSeries('total');}}"><span class="swatch" style="background:#64748b;"></span>Dotted Gray = Shop Demand (kW)</span>
+      <span class="legend-item" role="button" tabindex="0" title="Click to toggle series" data-series="grid" onclick="toggleSeries('grid')" onkeydown="if(event.key==='Enter'||event.key===' '){{event.preventDefault();toggleSeries('grid');}}"><span class="swatch" style="background:#0284c7;"></span>Solid Blue = Utility Grid (kW)</span>
+      <span class="legend-item" role="button" tabindex="0" title="Click to toggle series" data-series="gen" onclick="toggleSeries('gen')" onkeydown="if(event.key==='Enter'||event.key===' '){{event.preventDefault();toggleSeries('gen');}}"><span class="swatch" style="border-top:3px dashed #d97706; background:none; height:0;"></span>Dashed Amber = Diesel Output (kW)</span>
       <span class="legend-item" role="button" tabindex="0" title="Click to toggle series" data-series="unmet" onclick="toggleSeries('unmet')" onkeydown="if(event.key==='Enter'||event.key===' '){{event.preventDefault();toggleSeries('unmet');}}"><span class="swatch" style="background:#dc2626; height:10px;"></span>Red Bar = Unmet Load (kWh)</span>
-      <span class="legend-item" role="button" tabindex="0" title="Click to toggle series" data-series="soc" onclick="toggleSeries('soc')" onkeydown="if(event.key==='Enter'||event.key===' '){{event.preventDefault();toggleSeries('soc');}}"><span class="swatch" style="background:#059669;"></span>Green = Battery SOC % (20% red floor / 90% green cap)</span>
+      <span class="legend-item" role="button" tabindex="0" title="Click to toggle series" data-series="soc" onclick="toggleSeries('soc')" onkeydown="if(event.key==='Enter'||event.key===' '){{event.preventDefault();toggleSeries('soc');}}"><span class="swatch" style="background:#0f766e;"></span>Teal Line + Dots = Battery SOC % (20%–90%)</span>
     </div>
 
     <div class="ctrl-label" style="margin-top:14px;">Select a strategy card to inspect it on this scenario (cards are clickable / keyboard-accessible):</div>
@@ -1365,6 +1545,42 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
       <div class="gloss-item"><strong>MPC (Model Predictive Control)</strong>Rolling-horizon planner that re-optimizes the next 12 hours at every time step.</div>
       <div class="gloss-item"><strong>P95 (95th Percentile)</strong>Value that 95% of runs fall at or below — shows tail severity without hiding outliers.</div>
       <div class="gloss-item"><strong>Battery Throughput</strong>Total energy moved <em>into plus out of</em> the battery (charge + discharge kWh); wear is billed on this total.</div>
+    </div>
+  </section>
+
+  <!-- Actionable Decision Guide -->
+  <section class="card" id="guide">
+    <div class="sec-head">
+      <div>
+        <h2>Which Strategy Should a Shop Actually Pick?</h2>
+        <p class="sec-desc">Actionable guidance derived strictly from saved <code>run_{html.escape(meta['config_sha256'][:8])}</code> per-family and sensitivity results (synthetic scenarios — validate locally before real deployment).</p>
+      </div>
+      <span class="ev-tag">Decision Guide</span>
+    </div>
+    <div class="guide-grid">
+      <div class="guide-card pick-p1b">
+        <div class="guide-pick val-warn">Pick Tuned Rule (P1b)</div>
+        <h3>Severe, Long, or Back-to-Back Outages</h3>
+        <p><strong>15–25 h outages / 72 h (12 kWh battery):</strong> P1b beats P3 by <strong>+39.9 to +120.5 BDT</strong> on mean objective (<code>high_stress</code> +39.9, <code>long_persistent</code> +88.1, <code>combined_worst</code> +120.5) AND delivers <strong>0.0000 kWh</strong> critical ENS (vs 0.016–0.024 kWh for P3). Zero forecasting hardware needed.</p>
+      </div>
+      <div class="guide-card pick-p3">
+        <div class="guide-pick val-good">Uncertainty-Aware (P3) Edges Ahead</div>
+        <h3>Short or Moderate Outages</h3>
+        <p><strong>2–5 h outages / 72 h (12 kWh battery):</strong> P3 beats P1b by <strong>−15.81 BDT</strong> (86.7% wins) on <code>short_outages</code> and <strong>−3.27 BDT</strong> (60.0% wins) on <code>moderate_stress</code>, with <strong>0.0000 kWh</strong> critical ENS for both. Small margin — below 25 BDT practical bar.</p>
+      </div>
+      <div class="guide-card pick-p3">
+        <div class="guide-pick val-good">Reliability Advantage for P3</div>
+        <h3>Undersized Battery (6 kWh Sweep, N=18)</h3>
+        <p>When storage is tight, P3 cuts P1b's unmet critical energy by <strong>97%</strong> (<code>0.0980 → 0.0032 kWh</code>) at near-identical objective (<code>+0.14 BDT</code>). At 24 kWh (N=18), P3 led by <code>+17.02 BDT</code> (below 25 BDT bar — directional clue only).</p>
+      </div>
+      <div class="guide-card pick-avoid">
+        <div class="guide-pick val-bad">Avoid Deploying</div>
+        <h3>Single-Forecast Planner (P2)</h3>
+        <p>Worst policy overall: loses <strong>−189.21 BDT</strong> to P3 on mean objective (<strong>−417 to −469 BDT</strong> in severe regimes) and suffers the most runs with unmet critical load (<strong>29 / 135</strong> vs 12 for P3 and 2 for P1b).</p>
+      </div>
+    </div>
+    <div class="caveat-box" style="margin-top:12px;">
+      <strong>Cost vs. Reliability Honesty Note:</strong> On the 12 kWh base case, P3's <strong>+32.74 BDT</strong> mean objective deficit vs. P1b is <em>not</em> buying extra reliability — P1b had <strong>fewer</strong> runs with unmet critical load (<strong>2/135</strong>, <code>0.0006 kWh</code> vs <strong>12/135</strong>, <code>0.0080 kWh</code> for P3). P3's reliability advantage appears against untuned <code>P1</code> (18/135), deterministic <code>P2</code> (29/135), and in the small-battery <code>6 kWh</code> sweep.
     </div>
   </section>
 
@@ -1414,6 +1630,17 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
     </div>
 
     {_df_to_html_table(summary_df, summary_cols, summary_labels, map_strategy_cols={"policy_name"})}
+
+    <details class="repro-box">
+      <summary>Reproduce This Result (Frozen Run <code>run_{html.escape(meta['config_sha256'][:8])}</code> · Commit <code>{html.escape(str(meta['git_commit']))}</code>)</summary>
+      <pre>pip install -e ".[dev]"
+python src/download_pgcb.py
+python src/audit_pgcb.py
+python src/run_heldout_experiment.py
+python src/block_bootstrap_check.py
+python src/build_dashboard.py</pre>
+      <p class="kpi-sub" style="margin:4px 0 0;">Verify artifacts: <a href="{PREREG_URL}" target="_blank" rel="noopener">PREREGISTRATION.md</a> · <a href="{REPORT_URL}" target="_blank" rel="noopener">FINAL_REPORT.md</a> · <a href="{GITHUB_URL}/blob/main/reports/experiment_results/run_{html.escape(meta['config_sha256'][:8])}/metadata.json" target="_blank" rel="noopener">metadata.json</a></p>
+    </details>
 
     <h3 style="margin:22px 0 6px; font-size:1.02rem;">Paired Comparisons: Statistical vs. Practical Significance (2,000 Bootstrap Resamples)</h3>
     <p class="kpi-sub" style="margin:0 0 10px;">Negative <strong>Avg Diff (A − B)</strong> means Strategy A had lower objective/cost/ENS than Strategy B. Pre-registered practical threshold: <strong>≥ 25 BDT</strong> per 3-day episode.</p>
@@ -1482,7 +1709,7 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
     <div class="limits">
       <div class="limit-box">
         <strong class="val-good">What This Benchmark Shows</strong>
-        <p class="kpi-sub" style="margin:6px 0 0;">Under Willans-line diesel idling ({gen_idle} L/h + {gen_slope} L/kWh), {gen_min_on}-hour minimum run time, and {batt_deg} BDT/kWh battery wear, P3 decisively beats deterministic P2 ({p3_vs_p2['mean_diff']:+.2f} BDT average total objective) and beats P1b in {p3_vs_p1b['pct_a_better']:.1f}% of runs — while exposing the exact tail cases where simple rules stay lower-cost on average.</p>
+        <p class="kpi-sub" style="margin:6px 0 0;">Under Willans-line diesel idling ({gen_idle} L/h + {gen_slope} L/kWh), {gen_min_on}-hour minimum run time, and {batt_deg} BDT/kWh battery wear, P3 <strong>lost to tuned rule P1b by {p3_vs_p1b['mean_diff']:+.2f} BDT on average total objective</strong> (despite winning {p3_vs_p1b['pct_a_better']:.1f}% of individual runs), while decisively beating single-forecast P2 ({p3_vs_p2['mean_diff']:+.2f} BDT, Full CI ≥ 25 BDT).</p>
       </div>
       <div class="limit-box">
         <strong class="val-bad">What This Does NOT Claim</strong>
@@ -1515,8 +1742,11 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
 </main>
 
 <footer>
-  GridForge · Open-Source (MIT) Reproducible Backup-Power Dispatch Benchmark · Run <code>run_{html.escape(meta['config_sha256'][:8])}</code> (Commit <code>{html.escape(str(meta['git_commit']))}</code>) · <a href="{GITHUB_URL}" target="_blank" rel="noopener">GitHub</a> · <a href="{REPORT_URL}" target="_blank" rel="noopener">Final Report</a>
+  <strong>GridForge</strong> · MIT Open-Source Benchmark · Run <code>run_{html.escape(meta['config_sha256'][:8])}</code> · Commit <code>{html.escape(str(meta['git_commit']))}</code> · Held-Out Window: <code>2024-07-01</code> to <code>2025-06-17</code> (PGCB UCI ID 1175)<br />
+  <a href="{GITHUB_URL}" target="_blank" rel="noopener">GitHub Repo</a> · <a href="{REPORT_URL}" target="_blank" rel="noopener">FINAL_REPORT.md</a> · <a href="{PREREG_URL}" target="_blank" rel="noopener">PREREGISTRATION.md</a> · <a href="{UCI_URL}" target="_blank" rel="noopener">PGCB Dataset</a>
 </footer>
+
+<button type="button" id="backToTopBtn" class="back-to-top" onclick="window.scrollTo({{top:0, behavior:'smooth'}})" aria-label="Back to top">↑ Top</button>
 
 <div id="chartTooltip" class="tooltip" role="tooltip"></div>
 <div id="lightbox" class="lightbox" onclick="closeLightbox()" role="dialog" aria-modal="true" aria-label="Zoomed chart preview">
@@ -1654,8 +1884,9 @@ function drawSvgInto(svgEl, sc, policyName, p, maxPowOverride) {{
   const titleText = isLight ? '#0f172a' : '#f1f5f9';
   const gridCol = isLight ? '#0284c7' : '#38bdf8';
   const genCol = isLight ? '#d97706' : '#fbbf24';
-  const socCol = isLight ? '#059669' : '#34d399';
+  const socCol = isLight ? '#0f766e' : '#2dd4bf';
   const loadCol = isLight ? '#64748b' : '#cbd5e1';
+  const hatchId = `outageHatch_${{svgEl.id || 'main'}}`;
 
   const W = 1000, padL = 58, padR = 26;
   const plotW = W - padL - padR;
@@ -1668,6 +1899,7 @@ function drawSvgInto(svgEl, sc, policyName, p, maxPowOverride) {{
   const ySoc = v => botY0 + botH - (Math.min(Math.max(v, 0), 100) / 100) * botH;
 
   let parts = [];
+  parts.push(`<defs><pattern id="${{hatchId}}" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="${{isLight ? 'rgba(220,38,38,0.09)' : 'rgba(248,113,113,0.16)'}}" /><line x1="0" y1="0" x2="0" y2="8" stroke="${{isLight ? 'rgba(185,28,28,0.34)' : 'rgba(252,165,165,0.38)'}}" stroke-width="2" /></pattern></defs>`);
   parts.push(`<text x="${{padL}}" y="18" fill="${{titleText}}" font-size="12" font-weight="700">Power Supply &amp; Shop Demand (kW)</text>`);
   parts.push(`<text x="${{padL}}" y="242" fill="${{titleText}}" font-size="12" font-weight="700">Battery State of Charge (%)</text>`);
 
@@ -1675,8 +1907,8 @@ function drawSvgInto(svgEl, sc, policyName, p, maxPowOverride) {{
     for (let i = 0; i < T; i++) {{
       if (!sc.grid_available[i]) {{
         const x = xOf(i), w = plotW / T;
-        parts.push(`<rect x="${{x}}" y="${{topY0}}" width="${{w}}" height="${{topH}}" fill="${{isLight ? 'rgba(220,38,38,0.12)' : 'rgba(248,113,113,0.22)'}}" />`);
-        parts.push(`<rect x="${{x}}" y="${{botY0}}" width="${{w}}" height="${{botH}}" fill="${{isLight ? 'rgba(220,38,38,0.12)' : 'rgba(248,113,113,0.22)'}}" />`);
+        parts.push(`<rect x="${{x}}" y="${{topY0}}" width="${{w}}" height="${{topH}}" fill="url(#${{hatchId}})" />`);
+        parts.push(`<rect x="${{x}}" y="${{botY0}}" width="${{w}}" height="${{botH}}" fill="url(#${{hatchId}})" />`);
       }}
     }}
   }}
@@ -1703,20 +1935,20 @@ function drawSvgInto(svgEl, sc, policyName, p, maxPowOverride) {{
   }};
 
   if (visibleSeries.total) {{
-    parts.push(`<path d="${{stepPath(sc.total_load_kw, yPow)}}" fill="none" stroke="${{loadCol}}" stroke-width="1.5" stroke-dasharray="3,2" />`);
+    parts.push(`<path d="${{stepPath(sc.total_load_kw, yPow)}}" fill="none" stroke="${{loadCol}}" stroke-width="1.5" stroke-dasharray="3,3" />`);
   }}
   if (visibleSeries.grid) {{
     parts.push(`<path d="${{stepPath(p.grid_import_kw, yPow)}}" fill="none" stroke="${{gridCol}}" stroke-width="2.2" />`);
   }}
   if (visibleSeries.gen) {{
-    parts.push(`<path d="${{stepPath(p.gen_power_kw, yPow)}}" fill="none" stroke="${{genCol}}" stroke-width="2.4" />`);
+    parts.push(`<path d="${{stepPath(p.gen_power_kw, yPow)}}" fill="none" stroke="${{genCol}}" stroke-width="2.6" stroke-dasharray="9,3" />`);
   }}
   if (visibleSeries.unmet) {{
     for (let i = 0; i < T; i++) {{
       const u = p.unserved_crit_kwh[i] + p.unserved_nc_kwh[i];
       if (u > 1e-6) {{
         const y = yPow(u);
-        parts.push(`<rect x="${{xOf(i) + 1}}" y="${{y}}" width="${{Math.max(2, plotW / T - 2)}}" height="${{yPow(0) - y}}" fill="rgba(220,38,38,0.85)" />`);
+        parts.push(`<rect x="${{xOf(i) + 1}}" y="${{y}}" width="${{Math.max(2, plotW / T - 2)}}" height="${{yPow(0) - y}}" fill="rgba(220,38,38,0.88)" stroke="#7f1d1d" stroke-width="0.6" />`);
       }}
     }}
   }}
@@ -1724,8 +1956,11 @@ function drawSvgInto(svgEl, sc, policyName, p, maxPowOverride) {{
   if (visibleSeries.soc) {{
     const socPts = p.soc_end_pct.map((v, i) => `${{xOf(i + 0.5)}},${{ySoc(v)}}`).join(' ');
     const areaPts = `${{xOf(0.5)}},${{ySoc(0)}} ${{socPts}} ${{xOf(T - 0.5)}},${{ySoc(0)}}`;
-    parts.push(`<polygon points="${{areaPts}}" fill="${{isLight ? 'rgba(5,150,105,0.12)' : 'rgba(52,211,153,0.18)'}}" />`);
-    parts.push(`<polyline points="${{socPts}}" fill="none" stroke="${{socCol}}" stroke-width="2.5" />`);
+    parts.push(`<polygon points="${{areaPts}}" fill="${{isLight ? 'rgba(15,118,110,0.12)' : 'rgba(45,212,191,0.18)'}}" />`);
+    parts.push(`<polyline points="${{socPts}}" fill="none" stroke="${{socCol}}" stroke-width="2.6" />`);
+    for (let i = 0; i < T; i += 6) {{
+      parts.push(`<circle cx="${{xOf(i + 0.5)}}" cy="${{ySoc(p.soc_end_pct[i])}}" r="3.1" fill="${{socCol}}" stroke="${{isLight ? '#ffffff' : '#0f172a'}}" stroke-width="1" />`);
+    }}
   }}
 
   for (let i = 0; i <= T; i += 12) {{
@@ -1911,6 +2146,10 @@ function renderFamilies() {{
 
 renderTimeline();
 renderFamilies();
+window.addEventListener('scroll', () => {{
+  const btn = document.getElementById('backToTopBtn');
+  if (btn) btn.classList.toggle('show', window.scrollY > 500);
+}}, {{ passive: true }});
 </script>
 </body>
 </html>

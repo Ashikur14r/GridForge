@@ -64,10 +64,26 @@ def test_offline_dashboard_builds_from_saved_outputs(tmp_path: Path) -> None:
         "archive.ics.uci.edu/dataset/1175",
         "BPDB",
         "Swipe table horizontally",
+        "10-Second TL;DR",
+        "Which Strategy Should a Shop Actually Pick?",
+        "Reproduce This Result",
+        "outageHatch_",
+        "backToTopBtn",
+        "position: sticky",
+        "og_card.png",
+        "PREREGISTRATION.md",
+        "2024-07-01",
         "338",
         "200",
     ):
         assert required in content, f"Missing required element: {required}"
+
+    # Verify compacted payload & generated OG card (base64 PNGs kept for 100% offline view)
+    og_card = REPO_ROOT / "reports" / "og_card.png"
+    assert og_card.exists() and og_card.stat().st_size > 10_000
+    assert out_html.stat().st_size < 1_250_000, f"Dashboard too large: {out_html.stat().st_size:,} bytes"
+    tl_match = re.search(r"const TIMELINES = (\{.*?\});\n", content)
+    assert tl_match is not None and len(tl_match.group(1)) < 200_000
 
     # Must NOT retain overclaimed "Flip Point" badge/headline
     assert "Flip Point" not in content

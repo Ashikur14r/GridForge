@@ -1,0 +1,32 @@
+cff-version: 1.2.0
+title: "GridForge: Reproducible Backup-Power Dispatch Benchmark for Bangladesh Small Businesses"
+message: "If you use GridForge or its synthetic outage benchmark in research or teaching, please cite it using this metadata."
+type: software
+version: "1.2.0"
+date-released: "2026-12-31"
+license: "MIT"
+url: "https://gridforge-ashikur3.vercel.app"
+repository-code: "https://github.com/Ashikur14r/GridForge"
+authors:
+  - alias: "Ashikur14r"
+    given-names: "Ashikur"
+    family-names: "Rahman"
+keywords:
+  - microgrid
+  - backup power
+  - battery storage
+  - diesel generator
+  - stochastic mpc
+  - bangladesh
+  - pgcb
+  - reproducible benchmark
+references:
+  - type: dataset
+    title: "PGCB Hourly Generation Dataset (Bangladesh)"
+    authors:
+      - family-names: "Islam"
+      - family-names: "Turja"
+      - family-names: "Habib"
+    year: 2025
+    doi: "10.24432/C59P6V"
+    url: "https://archive.ics.uci.edu/dataset/1175/pgcb+hourly+generation+dataset+(bangladesh)"

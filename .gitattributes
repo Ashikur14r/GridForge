@@ -1,0 +1,3 @@
+reports/*.html linguist-generated=true
+reports/figures/** linguist-generated=true
+reports/experiment_results/** linguist-generated=true
