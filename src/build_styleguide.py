@@ -482,8 +482,8 @@ SG_CSS = """
 """
 
 
-def build_styleguide() -> Path:
-    """Write docs/styleguide.html and return its path."""
+def build_styleguide(out_path: Path | None = None) -> Path:
+    """Write docs/styleguide.html (or ``out_path``) and return its path."""
     css = _lf(CSS_PATH.read_text(encoding="utf-8"))
     font_b64 = base64.b64encode(FONT_PATH.read_bytes()).decode("ascii")
     css = css.replace("__GEIST_FONT_URL__", f"data:font/woff2;base64,{font_b64}")
@@ -577,10 +577,11 @@ def build_styleguide() -> Path:
         "</html>\n"
     )
 
-    OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    with OUT_PATH.open("w", encoding="utf-8", newline="\n") as handle:
+    target = OUT_PATH if out_path is None else out_path
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with target.open("w", encoding="utf-8", newline="\n") as handle:
         handle.write(page)
-    return OUT_PATH
+    return target
 
 
 def main() -> None:

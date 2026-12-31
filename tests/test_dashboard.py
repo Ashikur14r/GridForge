@@ -10,7 +10,8 @@ from pathlib import Path
 
 import pandas as pd
 
-from dashboard import _latest_run_dir, build_dashboard
+from build_styleguide import build_styleguide
+from dashboard import DEFAULT_RUN_ID, _latest_run_dir, build_dashboard, default_run_dir
 from gridforge import __version__
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -314,3 +315,32 @@ def test_docs_and_ops_consistency() -> None:
     assert "[+11.41, +37.58]" in readme
     assert "21/21" not in pitch
     assert "lowest P95 (`3535.71`" not in addendum
+    assert 'requires-python = ">=3.12"' in pyproject
+    assert "pillow>=" in pyproject
+    assert (REPO_ROOT / "tests" / "browser_audit.mjs").exists()
+    ci_yml = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    assert "permissions:" in ci_yml and "contents: read" in ci_yml
+
+
+def test_default_run_pinned_and_styleguide_data_parity(tmp_path: Path) -> None:
+    """Verify default run pinning, timezone-safe latest lookup, and styleguide figure parity."""
+    assert default_run_dir().name == DEFAULT_RUN_ID == "run_b160db1a"
+    assert _latest_run_dir().name.startswith("run_")
+
+    out = build_styleguide(tmp_path / "styleguide.html")
+    sg_text = out.read_text(encoding="utf-8")
+    assert "__GEIST_FONT_URL__" not in sg_text
+    assert "data:font/woff2;base64," in sg_text
+
+    # Confirm key sample figures stay synced with frozen run_b160db1a
+    for expected in (
+        "2,534.02",
+        "2,520.53",
+        "2,553.27",
+        "−189.21",
+        "+32.74",
+        "0.0080",
+        "18 / 135",
+        "60.0%",
+    ):
+        assert expected in sg_text, f"Styleguide drifted — missing {expected}"

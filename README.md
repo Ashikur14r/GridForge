@@ -2,14 +2,14 @@
 
 [![CI](https://github.com/Ashikur14r/GridForge/actions/workflows/ci.yml/badge.svg)](https://github.com/Ashikur14r/GridForge/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Python 3.10 | 3.12 | 3.14](https://img.shields.io/badge/python-3.10%20%7C%203.12%20%7C%203.14-3776AB.svg)](pyproject.toml)
+[![Python 3.12 | 3.14](https://img.shields.io/badge/python-3.12%20%7C%203.14-3776AB.svg)](pyproject.toml)
 [![Live Dashboard](https://img.shields.io/badge/demo-live%20dashboard-0284c7.svg)](https://gridforge-flax.vercel.app)
 
 Open-source Python simulation benchmark for backup-power scheduling (utility grid, battery energy storage, and diesel generator) at a **hypothetical** small business in Bangladesh.
 
 ![GridForge Benchmark Overview](reports/og_card.png)
 
-## 10-Second Summary (`run_b160db1a`, `v1.3.0`)
+## 10-Second Summary (`run_b160db1a`, `v1.4.0`)
 - **`−189.21 BDT`** vs. Single-Forecast Planner (`P2`) — **Confirmed** (block-aware 95% CI `[-237.15, -130.96]`, Full CI ≥ 25 BDT).
 - **`+32.74 BDT`** vs. Tuned Threshold Rule (`P1b`) — **Honest null on mean** (`+32.74 BDT` total objective, block-aware CI `[+19.12, +45.79]`; `+25.20 BDT` adjusted operating cost, block-aware CI `[+11.41, +37.58]`; mean ≥ 25 BDT, CI straddles), despite `P3` winning `55.6%` of individual scenarios.
 - **`135` unseen scenarios · `0` solver failures** (drawn from `200` distinct days out of `338` eligible held-out PGCB 24h blocks, `2024-07-01` to `2025-06-17`).
@@ -31,7 +31,7 @@ flowchart LR
     D --> E["Hourly Physics Simulator\nGrid + BESS + Diesel"]
     F["7 Dispatch Policies\nP1/P1b/P1c, P2, P3, P3-Mis, P4(LB)"] --> E
     E --> G["Evaluation & Block-Aware CIs\nrun_b160db1a CSVs + Check"]
-    G --> H["Interactive Dashboard\nreports/index.html (Light Mode)"]
+    G --> H["Interactive Dashboard\nreports/index.html (Light default + Dark toggle)"]
 ```
 
 ## Research Question

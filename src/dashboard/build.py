@@ -9,7 +9,7 @@ import io
 import json
 import shutil
 import string
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -44,6 +44,7 @@ PREREG_V13_URL = f"{GITHUB_URL}/blob/main/docs/PREREGISTRATION_V1_3_ADDENDUM.md"
 SOURCES_URL = f"{GITHUB_URL}/blob/main/docs/PRICE_AND_EQUIPMENT_SOURCES.md"
 SITE_URL = "https://gridforge-flax.vercel.app"
 UCI_URL = "https://archive.ics.uci.edu/dataset/1175/pgcb+hourly+generation+dataset+(bangladesh)"
+DEFAULT_RUN_ID = "run_b160db1a"
 
 FAVICON_SVG = (
     "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'>"
@@ -291,6 +292,18 @@ def _compute_family_breakdown(results_df: pd.DataFrame) -> list[dict[str, Any]]:
     return out
 
 
+def _fmt_tldr_bdt(val: float) -> str:
+    """Format rounded BDT delta with typographic minus sign for TL;DR chips."""
+    rounded = round(val)
+    return f"−{abs(rounded)}" if rounded < 0 else f"+{rounded}"
+
+
+def default_run_dir() -> Path:
+    """Return the pinned primary benchmark run directory (falling back to latest)."""
+    pinned = REPO_ROOT / "reports" / "experiment_results" / DEFAULT_RUN_ID
+    return pinned if pinned.exists() else _latest_run_dir()
+
+
 def _latest_run_dir() -> Path:
     runs = list((REPO_ROOT / "reports" / "experiment_results").glob("run_*"))
     if not runs:
@@ -301,11 +314,12 @@ def _latest_run_dir() -> Path:
     def _run_utc(d: Path) -> datetime:
         meta_path = d / "metadata.json"
         if not meta_path.exists():
-            return datetime.min
+            return datetime.min.replace(tzinfo=UTC)
         raw = str(json.loads(meta_path.read_text(encoding="utf-8")).get("run_utc", ""))
         if not raw:
-            return datetime.min
-        return datetime.fromisoformat(raw.replace("Z", "+00:00"))
+            return datetime.min.replace(tzinfo=UTC)
+        dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        return dt if dt.tzinfo is not None else dt.replace(tzinfo=UTC)
 
     return max(runs, key=_run_utc)
 
@@ -652,8 +666,10 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
             "h2_badge_cls": h2_badge_cls,
             "h2_badge_txt": html.escape(h2_badge_txt),
             "p3_vs_p2_diff": f"{float(p3_vs_p2['mean_diff']):+.2f}",
+            "p3_vs_p2_tldr": _fmt_tldr_bdt(float(p3_vs_p2["mean_diff"])),
             "p3_vs_p2_win": f"{float(p3_vs_p2['pct_a_better']):.1f}",
             "p3_vs_p1b_diff": f"{float(p3_vs_p1b['mean_diff']):+.2f}",
+            "p3_vs_p1b_tldr": _fmt_tldr_bdt(float(p3_vs_p1b["mean_diff"])),
             "p3_vs_p1b_op_diff": f"{float(p3_vs_p1b_op['mean_diff']):+.2f}",
             "p3_vs_p1b_win": f"{float(p3_vs_p1b['pct_a_better']):.1f}",
             "ens_badge_cls": ens_badge_cls,

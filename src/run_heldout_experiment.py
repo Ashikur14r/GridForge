@@ -15,7 +15,7 @@ import json
 import platform
 import subprocess
 from dataclasses import asdict, replace
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -468,7 +468,7 @@ def main() -> None:
 
     # Save provenance metadata (clean committed SHA + dynamic baseline name)
     metadata = {
-        "run_utc": datetime.now(timezone.utc).isoformat(),
+        "run_utc": datetime.now(UTC).isoformat(),
         "physics_version": base_cfg.get("config_version", "1.1.0"),
         "config_sha256": cfg_hash,
         "git_commit": _git_commit_sha(),

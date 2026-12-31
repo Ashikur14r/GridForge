@@ -13,7 +13,7 @@ import ssl
 import urllib.parse
 import urllib.request
 import zipfile
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import certifi
@@ -105,7 +105,7 @@ def main() -> None:
         "archive_url": zip_url,
         "dataset_doi": meta.get("dataset_doi"),
         "last_updated": meta.get("last_updated"),
-        "download_utc": datetime.now(timezone.utc).isoformat(),
+        "download_utc": datetime.now(UTC).isoformat(),
         "files": files_record,
     }
     with manifest_json.open("w", encoding="utf-8") as handle:

@@ -3,9 +3,14 @@
 All notable changes to GridForge are documented in this file.
 Every phase gate sign-off and assumption change is recorded here alongside config and doc updates.
 
-## [Unreleased]
+## [1.4.0] - 2026-12-31
 
 ### Added
+- **CI quality gates (`.github/workflows/ci.yml`):**
+  - Added least-privilege `permissions: contents: read`.
+  - Added `build-freshness` job running `build_dashboard.py` + `build_styleguide.py` and asserting `git diff --exit-code` on generated text artifacts.
+  - Added in-repo Playwright + `@axe-core/playwright` browser audit (`tests/browser_audit.mjs`) covering desktop `1440×900` & mobile `390×844` overflow, axe light+dark scans, compare mode, lightbox focus/Escape, Dark Mode reload persistence, and `file://` offline loading.
+- **Dashboard & styleguide guardrails (`tests/test_dashboard.py`):** Added tests for pinned `default_run_dir()` (`run_b160db1a`), timezone-aware `_latest_run_dir()`, `build_styleguide()` data parity, `pillow` declaration, and `requires-python = ">=3.12"`.
 - **"Quiet Precision" UI redesign (minimal editorial design system):**
   - Self-hosted **Geist Sans variable font** (latin subset, `woff2`, 28 KB, SIL OFL 1.1 license at `assets/fonts/Geist-OFL.txt`) with `preload`, content-hashed filename, and base64 inlining inside the single-file offline backup. No third-party font requests; stays within strict `font-src 'self'` CSP and performance budgets.
   - **Design guidance:** `docs/DESIGN_SYSTEM.md` (principles, light/dark token tables, type/spacing/radius/elevation/motion scales, component anatomy, accessibility contract, voice, do/don't, implementation map) plus a standalone visual gallery `docs/styleguide.html`, generated from the live stylesheet by `src/build_styleguide.py`.
@@ -26,6 +31,9 @@ Every phase gate sign-off and assumption change is recorded here alongside confi
 - **Table total-row contrast:** `.sub-code`/`.unit` inside `.row-total` now step up to `--muted` on `--accent-soft`, keeping axe-core at 0 violations in both themes.
 - **Amber badge contrast & borderless fallbacks:** light `--warn` darkened to `#a64b07` so 12 px `.badge-warn` text clears 4.5:1 on `--warn-soft`; `forced-colors` and print modes restore 1 px `CanvasText`/grey boundaries on borderless cards so separation survives without shadows.
 - **Sensitivity layout:** the tornado chart now spans the full card width above the results table instead of sharing a row with it (it was rendered at ~477 px wide on desktop with unreadably small labels and a stretched empty tile). At full width the labels are legible, the table fits its seven columns without horizontal scroll at desktop widths, and the mobile layout is unchanged.
+- **Python compatibility & direct dependencies:** Aligned `requires-python = ">=3.12"`, Ruff `target-version = "py312"`, README badge, and CI matrix (`3.12`, `3.14`) with pinned `requirements-dev.txt`; CI now installs `requirements-dev.txt` directly, and `pillow>=10.0` is declared explicitly in `pyproject.toml`.
+- **Single source of truth & `datetime` safety:** Pinned dashboard default builder to `run_b160db1a` (`DEFAULT_RUN_ID` with CLI override), replaced hardcoded `#tldr` numbers with CSV-computed template values, and made `_latest_run_dir()` timezone-aware (`timezone.utc`).
+- **PR #1 review polish:** Read `geist-sans-latin-variable.woff2` as raw binary (no `_lf()`), marked `*.woff2 binary` and `docs/styleguide.html -text linguist-generated=true` in `.gitattributes`, parenthesized `ISC004` strings and synced sample metrics in `src/build_styleguide.py`, darkened light `--subtle` to `#5d677a`, and set `aria-current="location"` in nav scrollspy.
 
 ## [1.3.0] - 2026-12-31
 

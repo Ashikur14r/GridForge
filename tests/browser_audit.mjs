@@ -1,0 +1,154 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import http from "node:http";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { chromium } from "playwright";
+import AxeBuilder from "@axe-core/playwright";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = path.resolve(__dirname, "..");
+const REPORTS_DIR = path.join(REPO_ROOT, "reports");
+
+const vercelCfg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "vercel.json"), "utf8"));
+const globalHeaders = Object.fromEntries(
+  (vercelCfg.headers.find((h) => h.source === "/(.*)")?.headers || []).map((kv) => [kv.key, kv.value])
+);
+
+const MIME = {
+  ".html": "text/html; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".woff2": "font/woff2",
+  ".webp": "image/webp",
+  ".png": "image/png",
+  ".svg": "image/svg+xml",
+  ".txt": "text/plain; charset=utf-8",
+  ".xml": "application/xml; charset=utf-8",
+};
+
+function startServer() {
+  return new Promise((resolve) => {
+    const server = http.createServer((req, res) => {
+      const urlPath = (req.url || "/").split("?")[0];
+      const rel = urlPath === "/" ? "index.html" : urlPath.replace(/^\/+/, "");
+      const filePath = path.resolve(REPORTS_DIR, rel);
+      if (!filePath.startsWith(REPORTS_DIR) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+        res.writeHead(404);
+        res.end("Not found");
+        return;
+      }
+      const ext = path.extname(filePath).toLowerCase();
+      res.writeHead(200, {
+        "Content-Type": MIME[ext] || "application/octet-stream",
+        ...globalHeaders,
+      });
+      fs.createReadStream(filePath).pipe(res);
+    });
+    server.listen(0, "127.0.0.1", () => {
+      const addr = server.address();
+      resolve({ server, baseUrl: `http://127.0.0.1:${addr.port}` });
+    });
+  });
+}
+
+async function main() {
+  const { server, baseUrl } = await startServer();
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const page = await context.newPage();
+    const consoleErrors = [];
+    const pageErrors = [];
+    const failedReqs = [];
+
+    page.on("console", (msg) => {
+      if (msg.type() === "error") consoleErrors.push(msg.text());
+    });
+    page.on("pageerror", (err) => pageErrors.push(String(err)));
+    page.on("response", (res) => {
+      if (res.status() >= 400) failedReqs.push(`${res.status()} ${res.url()}`);
+    });
+
+    // 1. Desktop 1440x900 Light Mode + axe
+    await page.goto(baseUrl + "/", { waitUntil: "networkidle" });
+    assert.equal(await page.getAttribute("html", "data-theme"), "light", "Default theme must be light");
+    const deskOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    assert.ok(deskOverflow <= 1, `Desktop horizontal overflow: ${deskOverflow}px`);
+    const svgLen = await page.locator("#timelineSvg").evaluate((el) => el.innerHTML.length);
+    assert.ok(svgLen > 1000, "#timelineSvg did not render timeline paths");
+
+    const lightAxe = await new AxeBuilder({ page }).analyze();
+    assert.equal(
+      lightAxe.violations.length,
+      0,
+      `Light mode axe violations: ${JSON.stringify(lightAxe.violations.map((v) => ({ id: v.id, nodes: v.nodes.length })))}`
+    );
+
+    // 2. Compare mode + lightbox focus/Escape
+    await page.click("#openFailureBtn");
+    await page.locator("#compareChartWrap").waitFor({ state: "visible" });
+    const bannerText = await page.locator("#compareWinnerBanner").innerText();
+    assert.ok(bannerText.includes("+775.0 BDT"), `Unexpected winner banner: ${bannerText}`);
+    assert.ok((await page.locator("#compareSvgLeft").evaluate((el) => el.innerHTML.length)) > 1000);
+    assert.ok((await page.locator("#compareSvgRight").evaluate((el) => el.innerHTML.length)) > 1000);
+
+    const firstZoom = page.locator(".fig-zoom").first();
+    await firstZoom.click();
+    assert.equal(await page.getAttribute("#lightbox", "aria-hidden"), "false");
+    assert.equal(await page.evaluate(() => document.activeElement?.id), "lightboxCloseBtn");
+    await page.keyboard.press("Escape");
+    assert.equal(await page.getAttribute("#lightbox", "aria-hidden"), "true");
+
+    // 3. Dark Mode + axe + reload persistence
+    await page.click("#themeBtn");
+    assert.equal(await page.getAttribute("html", "data-theme"), "dark");
+    assert.equal(await page.getAttribute("#themeBtn", "aria-pressed"), "true");
+    const darkAxe = await new AxeBuilder({ page }).analyze();
+    assert.equal(
+      darkAxe.violations.length,
+      0,
+      `Dark mode axe violations: ${JSON.stringify(darkAxe.violations.map((v) => ({ id: v.id, nodes: v.nodes.length })))}`
+    );
+    await page.reload({ waitUntil: "networkidle" });
+    assert.equal(await page.getAttribute("html", "data-theme"), "dark", "Dark theme must persist across reload");
+    await page.click("#themeBtn");
+    assert.equal(await page.getAttribute("html", "data-theme"), "light");
+
+    // 4. Mobile 390x844 overflow + chart touch-action
+    await page.setViewportSize({ width: 390, height: 844 });
+    const mobOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    assert.ok(mobOverflow <= 1, `Mobile horizontal overflow: ${mobOverflow}px`);
+    const touchAction = await page.locator("#singleChartWrap").evaluate((el) => getComputedStyle(el).touchAction);
+    assert.ok(touchAction.includes("pan-x"), `Expected pan-x in touch-action, got: ${touchAction}`);
+
+    assert.deepEqual(consoleErrors, [], `Console errors: ${consoleErrors.join(" | ")}`);
+    assert.deepEqual(pageErrors, [], `Page errors: ${pageErrors.join(" | ")}`);
+    assert.deepEqual(failedReqs, [], `Failed HTTP requests: ${failedReqs.join(" | ")}`);
+
+    // 5. Offline single-file file:// load
+    const offPage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    const offErrors = [];
+    offPage.on("pageerror", (err) => offErrors.push(String(err)));
+    offPage.on("console", (msg) => {
+      if (msg.type() === "error") offErrors.push(msg.text());
+    });
+    const offUrl = pathToFileURL(path.join(REPORTS_DIR, "gridforge_offline.html")).href;
+    await offPage.goto(offUrl, { waitUntil: "load" });
+    const offSvgLen = await offPage.locator("#timelineSvg").evaluate((el) => el.innerHTML.length);
+    assert.ok(offSvgLen > 1000, "Offline backup #timelineSvg failed to render");
+    assert.deepEqual(offErrors, [], `Offline file errors: ${offErrors.join(" | ")}`);
+    await offPage.close();
+
+    console.log("BROWSER AUDIT PASSED: light/dark axe=0, 1440/390 overflow=0, compare, lightbox, theme persist, file:// offline.");
+  } finally {
+    await browser.close();
+    server.close();
+  }
+}
+
+main().catch((err) => {
+  console.error("BROWSER AUDIT FAILED:", err);
+  process.exit(1);
+});

@@ -2,7 +2,7 @@ cff-version: 1.2.0
 title: "GridForge: Reproducible Backup-Power Dispatch Benchmark for Bangladesh Small Businesses"
 message: "If you use GridForge or its synthetic outage benchmark in research or teaching, please cite it using this metadata."
 type: software
-version: "1.3.0"
+version: "1.4.0"
 date-released: "2026-12-31"
 license: "MIT"
 url: "https://gridforge-flax.vercel.app"

@@ -24,7 +24,7 @@ import subprocess
 import time
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict, replace
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -516,7 +516,7 @@ def main() -> None:
     total_wall = time.perf_counter() - t_start
 
     meta = {
-        "run_utc": datetime.now(timezone.utc).isoformat(),
+        "run_utc": datetime.now(UTC).isoformat(),
         "prereg_git_commit": _git_commit_sha(),
         "python_version": platform.python_version(),
         "scipy_version": scipy.__version__,

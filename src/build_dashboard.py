@@ -6,24 +6,28 @@ import sys
 from pathlib import Path
 
 from dashboard.build import (
+    DEFAULT_RUN_ID,
     PRACTICAL_THRESHOLD_BDT,
     REPO_ROOT,
     SITE_URL,
     _latest_run_dir,
     build_dashboard,
+    default_run_dir,
 )
 
 __all__ = [
+    "DEFAULT_RUN_ID",
     "PRACTICAL_THRESHOLD_BDT",
     "SITE_URL",
     "_latest_run_dir",
     "build_dashboard",
+    "default_run_dir",
     "main",
 ]
 
 
 def main() -> None:
-    run_dir = Path(sys.argv[1]) if len(sys.argv) > 1 else _latest_run_dir()
+    run_dir = Path(sys.argv[1]) if len(sys.argv) > 1 else default_run_dir()
     out_path = build_dashboard(run_dir, REPO_ROOT / "reports" / "index.html")
     offline_path = out_path.with_name("gridforge_offline.html")
     print(

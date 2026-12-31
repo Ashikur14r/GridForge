@@ -6,13 +6,16 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   lint-and-test:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.10", "3.12", "3.14"]
+        python-version: ["3.12", "3.14"]
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -23,10 +26,11 @@ jobs:
           python-version: ${{ matrix.python-version }}
           allow-prereleases: true
 
-      - name: Install GridForge (editable + dev tools)
+      - name: Install GridForge (matching README quickstart)
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[dev]"
+          pip install -r requirements-dev.txt
+          pip install -e . --no-deps
 
       - name: Lint and check formatting with Ruff
         run: |
@@ -35,3 +39,59 @@ jobs:
 
       - name: Run pytest suite
         run: pytest -v
+
+  build-freshness:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.14
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+          pip install -e . --no-deps
+
+      - name: Rebuild dashboard and styleguide
+        run: |
+          python src/build_dashboard.py
+          python src/build_styleguide.py
+
+      - name: Verify committed generated text artifacts are fresh
+        run: |
+          git diff --exit-code -- \
+            reports/index.html \
+            reports/gridforge_offline.html \
+            reports/assets/dashboard.*.css \
+            reports/assets/app.*.js \
+            reports/assets/theme-init.*.js \
+            reports/assets/timelines.*.json \
+            reports/robots.txt \
+            reports/sitemap.xml \
+            reports/favicon.svg \
+            docs/styleguide.html
+
+  browser-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Playwright and axe-core (ephemeral)
+        run: |
+          mkdir -p /tmp/gf-audit
+          npm --prefix /tmp/gf-audit install --no-save playwright @axe-core/playwright
+          /tmp/gf-audit/node_modules/.bin/playwright install chromium --with-deps
+
+      - name: Run Playwright + axe-core smoke audit
+        run: NODE_PATH=/tmp/gf-audit/node_modules node tests/browser_audit.mjs
