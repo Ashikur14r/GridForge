@@ -475,8 +475,8 @@
     const readout = document.getElementById("chartLiveReadout");
 
     if (compareMode && sc.policies[BASELINE_NAME] && sc.policies.P3_stoch_mpc) {
-      singleWrap.style.display = "none";
-      compareWrap.style.display = "grid";
+      singleWrap.classList.add("hidden");
+      compareWrap.classList.remove("hidden");
       const pL = sc.policies[BASELINE_NAME];
       const pR = sc.policies.P3_stoch_mpc;
       const sharedMax = Math.max(
@@ -525,9 +525,9 @@
         readout.textContent = formatHourReadout(sc, focusedHourIdx, [BASELINE_NAME, "P3_stoch_mpc"]);
       }
     } else {
-      compareWrap.style.display = "none";
+      compareWrap.classList.add("hidden");
       winnerBanner.style.display = "none";
-      singleWrap.style.display = "block";
+      singleWrap.classList.remove("hidden");
       const p = sc.policies[activePolicy];
       drawSvgInto(document.getElementById("timelineSvg"), sc, activePolicy, p, null);
       const socList = computePreOutageSocs(sc, p);

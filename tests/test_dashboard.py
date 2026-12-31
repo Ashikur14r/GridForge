@@ -226,6 +226,13 @@ def test_dashboard_data_parity_and_kpi_units(tmp_path: Path) -> None:
     tl_data = json.loads(tl_path.read_text(encoding="utf-8"))
     assert "p3_failure_case" in tl_data and "example_high_stress" in tl_data
 
+    # Compare-mode wrapper must toggle .hidden class (not inline style fighting !important)
+    js_files = list((tmp_path / "assets").glob("app.*.js"))
+    assert len(js_files) == 1
+    js_text = js_files[0].read_text(encoding="utf-8")
+    assert 'compareWrap.classList.remove("hidden")' in js_text
+    assert 'singleWrap.classList.add("hidden")' in js_text
+
 
 def test_dashboard_build_is_byte_reproducible(tmp_path: Path) -> None:
     """Consecutive builds must emit byte-identical HTML, offline backup, and hashed assets."""
