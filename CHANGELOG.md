@@ -3,6 +3,14 @@
 All notable changes to GridForge are documented in this file.
 Every phase gate sign-off and assumption change is recorded here alongside config and doc updates.
 
+## [1.4.1] - 2026-12-31
+
+### Fixed
+- **Cross-OS build-freshness determinism (`src/dashboard/build.py`, `.gitattributes`):** Stopped re-encoding `apple-touch-icon.png` with Pillow/zlib on every build (now copies the checked-in static `src/dashboard/assets/apple-touch-icon.png`), omitted the unused base64 `apple-touch-icon` tag from `gridforge_offline.html`, marked `*.png`/`*.webp`/`*.woff2` as `binary`, and extended `build-freshness` in `.github/workflows/ci.yml` to check `reports/apple-touch-icon.png` and untracked generated files.
+- **Playwright ESM resolution (`tests/audit/`):** Added pinned `tests/audit/package.json` + `tests/audit/package-lock.json`, moved `tests/browser_audit.mjs` to `tests/audit/browser_audit.mjs`, ignored `node_modules/`, and replaced `NODE_PATH` with `npm --prefix tests/audit ci` in CI.
+- **Dark-mode axe transition race:** Enabled `reducedMotion: "reduce"` + double `requestAnimationFrame` settling before axe scans, added a mobile (`390×844`) axe scan, and enforced zero external requests during `file://` offline load.
+- **Docs & test hardening:** Updated `CHANGELOG.md` Geist OFL path (`src/dashboard/assets/fonts/OFL.txt`, published to `reports/assets/fonts/Geist-OFL.txt`), added `pip check` and switched Ruff to `.` in CI, switched reproducibility test to `default_run_dir()`, and added an explicit naive-vs-aware fixture test for `_latest_run_dir()`.
+
 ## [1.4.0] - 2026-12-31
 
 ### Added
@@ -12,7 +20,7 @@ Every phase gate sign-off and assumption change is recorded here alongside confi
   - Added in-repo Playwright + `@axe-core/playwright` browser audit (`tests/browser_audit.mjs`) covering desktop `1440×900` & mobile `390×844` overflow, axe light+dark scans, compare mode, lightbox focus/Escape, Dark Mode reload persistence, and `file://` offline loading.
 - **Dashboard & styleguide guardrails (`tests/test_dashboard.py`):** Added tests for pinned `default_run_dir()` (`run_b160db1a`), timezone-aware `_latest_run_dir()`, `build_styleguide()` data parity, `pillow` declaration, and `requires-python = ">=3.12"`.
 - **"Quiet Precision" UI redesign (minimal editorial design system):**
-  - Self-hosted **Geist Sans variable font** (latin subset, `woff2`, 28 KB, SIL OFL 1.1 license at `assets/fonts/Geist-OFL.txt`) with `preload`, content-hashed filename, and base64 inlining inside the single-file offline backup. No third-party font requests; stays within strict `font-src 'self'` CSP and performance budgets.
+  - Self-hosted **Geist Sans variable font** (latin subset, `woff2`, 28 KB, SIL OFL 1.1 license at `src/dashboard/assets/fonts/OFL.txt`, published to `reports/assets/fonts/Geist-OFL.txt`) with `preload`, content-hashed filename, and base64 inlining inside the single-file offline backup. No third-party font requests; stays within strict `font-src 'self'` CSP and performance budgets.
   - **Design guidance:** `docs/DESIGN_SYSTEM.md` (principles, light/dark token tables, type/spacing/radius/elevation/motion scales, component anatomy, accessibility contract, voice, do/don't, implementation map) plus a standalone visual gallery `docs/styleguide.html`, generated from the live stylesheet by `src/build_styleguide.py`.
   - Sticky full-width **top bar** with a translucent wash, section navigation with IntersectionObserver scrollspy (`aria-current`), and CSS mask icons for theme/actions (no emoji, no icon font), plus custom select/`<details>` chevrons, figure "Zoom" pill, dark blurred lightbox scrim, and a theme-aware chart palette.
 - `tests/test_dashboard.py`: assertions for font preload, hashed font asset, bundled OFL license, resolved CSS URL, and inlined offline data URI.

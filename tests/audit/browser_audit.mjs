@@ -7,7 +7,7 @@ import { chromium } from "playwright";
 import AxeBuilder from "@axe-core/playwright";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const REPO_ROOT = path.resolve(__dirname, "..");
+const REPO_ROOT = path.resolve(__dirname, "..", "..");
 const REPORTS_DIR = path.join(REPO_ROOT, "reports");
 
 const vercelCfg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "vercel.json"), "utf8"));
@@ -34,7 +34,11 @@ function startServer() {
       const urlPath = (req.url || "/").split("?")[0];
       const rel = urlPath === "/" ? "index.html" : urlPath.replace(/^\/+/, "");
       const filePath = path.resolve(REPORTS_DIR, rel);
-      if (!filePath.startsWith(REPORTS_DIR) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+      if (
+        !filePath.startsWith(REPORTS_DIR) ||
+        !fs.existsSync(filePath) ||
+        fs.statSync(filePath).isDirectory()
+      ) {
         res.writeHead(404);
         res.end("Not found");
         return;
@@ -53,12 +57,24 @@ function startServer() {
   });
 }
 
+async function settleFrames(page) {
+  await page.evaluate(
+    () =>
+      new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve))
+      )
+  );
+}
+
 async function main() {
   const { server, baseUrl } = await startServer();
   const browser = await chromium.launch();
   try {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
+    // Collapse CSS transitions so theme-toggle axe scans never read mid-transition colours.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+
     const consoleErrors = [];
     const pageErrors = [];
     const failedReqs = [];
@@ -73,6 +89,7 @@ async function main() {
 
     // 1. Desktop 1440x900 Light Mode + axe
     await page.goto(baseUrl + "/", { waitUntil: "networkidle" });
+    await settleFrames(page);
     assert.equal(await page.getAttribute("html", "data-theme"), "light", "Default theme must be light");
     const deskOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     assert.ok(deskOverflow <= 1, `Desktop horizontal overflow: ${deskOverflow}px`);
@@ -103,6 +120,7 @@ async function main() {
 
     // 3. Dark Mode + axe + reload persistence
     await page.click("#themeBtn");
+    await settleFrames(page);
     assert.equal(await page.getAttribute("html", "data-theme"), "dark");
     assert.equal(await page.getAttribute("#themeBtn", "aria-pressed"), "true");
     const darkAxe = await new AxeBuilder({ page }).analyze();
@@ -112,36 +130,55 @@ async function main() {
       `Dark mode axe violations: ${JSON.stringify(darkAxe.violations.map((v) => ({ id: v.id, nodes: v.nodes.length })))}`
     );
     await page.reload({ waitUntil: "networkidle" });
+    await settleFrames(page);
     assert.equal(await page.getAttribute("html", "data-theme"), "dark", "Dark theme must persist across reload");
     await page.click("#themeBtn");
+    await settleFrames(page);
     assert.equal(await page.getAttribute("html", "data-theme"), "light");
 
-    // 4. Mobile 390x844 overflow + chart touch-action
+    // 4. Mobile 390x844 overflow + chart touch-action + mobile axe
     await page.setViewportSize({ width: 390, height: 844 });
+    await settleFrames(page);
     const mobOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     assert.ok(mobOverflow <= 1, `Mobile horizontal overflow: ${mobOverflow}px`);
     const touchAction = await page.locator("#singleChartWrap").evaluate((el) => getComputedStyle(el).touchAction);
     assert.ok(touchAction.includes("pan-x"), `Expected pan-x in touch-action, got: ${touchAction}`);
+    const mobileAxe = await new AxeBuilder({ page }).analyze();
+    assert.equal(
+      mobileAxe.violations.length,
+      0,
+      `Mobile axe violations: ${JSON.stringify(mobileAxe.violations.map((v) => ({ id: v.id, nodes: v.nodes.length })))}`
+    );
 
     assert.deepEqual(consoleErrors, [], `Console errors: ${consoleErrors.join(" | ")}`);
     assert.deepEqual(pageErrors, [], `Page errors: ${pageErrors.join(" | ")}`);
     assert.deepEqual(failedReqs, [], `Failed HTTP requests: ${failedReqs.join(" | ")}`);
 
-    // 5. Offline single-file file:// load
+    // 5. Offline single-file file:// load with zero external requests
     const offPage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     const offErrors = [];
+    const extReqs = [];
     offPage.on("pageerror", (err) => offErrors.push(String(err)));
     offPage.on("console", (msg) => {
       if (msg.type() === "error") offErrors.push(msg.text());
+    });
+    offPage.on("request", (req) => {
+      const url = req.url();
+      if (!url.startsWith("file:") && !url.startsWith("data:") && !url.startsWith("blob:")) {
+        extReqs.push(url);
+      }
     });
     const offUrl = pathToFileURL(path.join(REPORTS_DIR, "gridforge_offline.html")).href;
     await offPage.goto(offUrl, { waitUntil: "load" });
     const offSvgLen = await offPage.locator("#timelineSvg").evaluate((el) => el.innerHTML.length);
     assert.ok(offSvgLen > 1000, "Offline backup #timelineSvg failed to render");
     assert.deepEqual(offErrors, [], `Offline file errors: ${offErrors.join(" | ")}`);
+    assert.deepEqual(extReqs, [], `Offline file made external requests: ${extReqs.join(" | ")}`);
     await offPage.close();
 
-    console.log("BROWSER AUDIT PASSED: light/dark axe=0, 1440/390 overflow=0, compare, lightbox, theme persist, file:// offline.");
+    console.log(
+      "BROWSER AUDIT PASSED: light/dark/mobile axe=0, 1440/390 overflow=0, compare, lightbox, theme persist, file:// offline (0 external reqs)."
+    );
   } finally {
     await browser.close();
     server.close();

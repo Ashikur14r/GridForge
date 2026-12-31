@@ -253,7 +253,7 @@ def test_dashboard_data_parity_and_kpi_units(tmp_path: Path) -> None:
 
 def test_dashboard_build_is_byte_reproducible(tmp_path: Path) -> None:
     """Consecutive builds must emit byte-identical HTML, offline backup, and hashed assets."""
-    run_dir = _latest_run_dir()
+    run_dir = default_run_dir()
     dir_a = tmp_path / "a"
     dir_b = tmp_path / "b"
     build_dashboard(run_dir, dir_a / "index.html")
@@ -317,9 +317,30 @@ def test_docs_and_ops_consistency() -> None:
     assert "lowest P95 (`3535.71`" not in addendum
     assert 'requires-python = ">=3.12"' in pyproject
     assert "pillow>=" in pyproject
-    assert (REPO_ROOT / "tests" / "browser_audit.mjs").exists()
+    assert (REPO_ROOT / "tests" / "audit" / "browser_audit.mjs").exists()
+    assert (REPO_ROOT / "tests" / "audit" / "package-lock.json").exists()
     ci_yml = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     assert "permissions:" in ci_yml and "contents: read" in ci_yml
+
+
+def test_latest_run_dir_handles_missing_naive_and_aware_timestamps(
+    tmp_path: Path, monkeypatch: object
+) -> None:
+    """_latest_run_dir must safely compare missing, naive, and timezone-aware run_utc values."""
+    import dashboard.build as db_build
+
+    exp = tmp_path / "reports" / "experiment_results"
+    for name, payload in (
+        ("run_missing", {}),
+        ("run_naive", {"run_utc": "2026-01-01T00:00:00"}),
+        ("run_aware_newer", {"run_utc": "2026-06-01T12:00:00Z"}),
+    ):
+        d = exp / name
+        d.mkdir(parents=True)
+        (d / "metadata.json").write_text(json.dumps(payload), encoding="utf-8")
+
+    monkeypatch.setattr(db_build, "REPO_ROOT", tmp_path)  # type: ignore[attr-defined]
+    assert _latest_run_dir().name == "run_aware_newer"
 
 
 def test_default_run_pinned_and_styleguide_data_parity(tmp_path: Path) -> None:

@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 import pandas as pd
-from PIL import Image, ImageDraw
+from PIL import Image
 
 from dashboard.tables import (
     FAMILY_FRIENDLY,
@@ -113,22 +113,10 @@ def _png_to_webp_bytes(png_path: Path, quality: int = 82) -> tuple[bytes, int, i
 
 
 def _build_apple_touch_icon(out_path: Path) -> Path:
-    """Create a crisp, byte-deterministic 180x180 PNG apple-touch-icon."""
-    size = 180
-    # Flat brand tile (matches docs/DESIGN_SYSTEM.md: flat cobalt, white bolt, no gradients)
-    img = Image.new("RGB", (size, size), (29, 78, 216))
-    draw = ImageDraw.Draw(img)
-    pts = [
-        (101, 22),
-        (39, 101),
-        (81, 101),
-        (73, 158),
-        (141, 79),
-        (98, 79),
-    ]
-    draw.polygon(pts, fill=(255, 255, 255))
+    """Copy the checked-in static 180x180 PNG apple-touch-icon for cross-OS determinism."""
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    img.save(out_path, format="PNG", optimize=True)
+    src = PKG_ASSETS / "apple-touch-icon.png"
+    out_path.write_bytes(src.read_bytes())
     return out_path
 
 
@@ -616,10 +604,7 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
             app_js_tag = f"<script>{app_js_bytes.decode('utf-8')}</script>"
             fav_b64 = base64.b64encode(FAVICON_SVG.encode("utf-8")).decode("ascii")
             favicon_href = f"data:image/svg+xml;base64,{fav_b64}"
-            apple_b64 = base64.b64encode((out_dir / "apple-touch-icon.png").read_bytes()).decode(
-                "ascii"
-            )
-            apple_icon_href = f"data:image/png;base64,{apple_b64}"
+            apple_icon_tag = ""
         else:
             bootstrap_payload["timelinesUrl"] = f"./assets/{timelines_name}"
             theme_init_tag = f'<script src="./assets/{theme_js_name}"></script>'
@@ -630,7 +615,9 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
             )
             app_js_tag = f'<script src="./assets/{app_js_name}" defer></script>'
             favicon_href = "./favicon.svg"
-            apple_icon_href = "./apple-touch-icon.png"
+            apple_icon_tag = (
+                '<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />'
+            )
 
         mapping = {
             "site_url": SITE_URL,
@@ -643,7 +630,7 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
             "og_desc": html.escape(og_desc),
             "json_ld": json_ld,
             "favicon_href": favicon_href,
-            "apple_icon_href": apple_icon_href,
+            "apple_icon_tag": apple_icon_tag,
             "theme_init_tag": theme_init_tag,
             "css_tag": css_tag,
             "font_preload_tag": font_preload_tag,

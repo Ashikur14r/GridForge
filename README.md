@@ -9,7 +9,7 @@ Open-source Python simulation benchmark for backup-power scheduling (utility gri
 
 ![GridForge Benchmark Overview](reports/og_card.png)
 
-## 10-Second Summary (`run_b160db1a`, `v1.4.0`)
+## 10-Second Summary (`run_b160db1a`, frozen `v1.1` physics · `v1.4.1` release)
 - **`−189.21 BDT`** vs. Single-Forecast Planner (`P2`) — **Confirmed** (block-aware 95% CI `[-237.15, -130.96]`, Full CI ≥ 25 BDT).
 - **`+32.74 BDT`** vs. Tuned Threshold Rule (`P1b`) — **Honest null on mean** (`+32.74 BDT` total objective, block-aware CI `[+19.12, +45.79]`; `+25.20 BDT` adjusted operating cost, block-aware CI `[+11.41, +37.58]`; mean ≥ 25 BDT, CI straddles), despite `P3` winning `55.6%` of individual scenarios.
 - **`135` unseen scenarios · `0` solver failures** (drawn from `200` distinct days out of `338` eligible held-out PGCB 24h blocks, `2024-07-01` to `2025-06-17`).

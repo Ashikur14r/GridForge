@@ -24,7 +24,8 @@ data/synthetic/*
 *_Handover_Pack/
 *Project Handover Note.md
 
-# OS / IDE
+# OS / IDE / Node
+node_modules/
 .DS_Store
 Thumbs.db
 .vscode/
