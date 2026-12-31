@@ -320,7 +320,7 @@ def _components_html() -> str:
   <div class="guide-card">
     <span class="guide-pick val-good">Uncertainty-aware (P3) edges ahead</span>
     <h3>Short or Moderate Outages</h3>
-    <p><strong>2–5 h outages / 72 h (12 kWh battery):</strong> P3 beats P1b by <strong>−15.81 BDT</strong> (86.7% wins) on <code>short_outages</code> and <strong>−3.27 BDT</strong> (80.0% wins) on <code>moderate_stress</code>.</p>
+    <p><strong>2–5 h outages / 72 h (12 kWh battery):</strong> P3 beats P1b by <strong>−15.81 BDT</strong> (86.7% wins) on <code>short_outages</code> and <strong>−3.27 BDT</strong> (60.0% wins) on <code>moderate_stress</code>.</p>
   </div>
   <div class="guide-card">
     <span class="guide-pick val-warn">Pick tuned rule (P1b)</span>
@@ -338,7 +338,7 @@ def _components_html() -> str:
     <div class="strat-top"><span class="strat-dot" style="background:var(--c-load)"></span><span class="badge badge-neutral">P1</span><span class="strat-tag">heuristic</span></div>
     <h3>Basic Fixed Rule (25%)</h3>
     <p>Starts the generator whenever battery state of charge drops below a fixed threshold.</p>
-    <div class="strat-stats"><div>Mean objective: <strong>2,534.02 BDT</strong></div><div>Unmet runs: <strong>41 / 135</strong></div></div>
+    <div class="strat-stats"><div>Mean objective: <strong>2,534.02 BDT</strong></div><div>Unmet runs: <strong>18 / 135</strong></div></div>
   </div>
   <div class="strat-card strat-featured">
     <div class="strat-top"><span class="strat-dot" style="background:var(--c-gen)"></span><span class="badge badge-accent">P1b</span><span class="strat-tag">tuned</span></div>
@@ -494,22 +494,28 @@ def build_styleguide() -> Path:
     sections = [
         (
             "Colour tokens",
-            "Each swatch shows the light value (left) and dark value (right). Raw hex values live only in "
-            "the token blocks of <code>dashboard.css</code>; components reference the variables.",
+            (
+                "Each swatch shows the light value (left) and dark value (right). Raw hex values live only in "
+                "the token blocks of <code>dashboard.css</code>; components reference the variables."
+            ),
             "tokens",
             _build_tokens_html(light, dark),
         ),
         (
             "Typography",
-            "Self-hosted Geist variable (100–900). Headings use weight 650 with tight tracking; every "
-            "value uses tabular lining numerals.",
+            (
+                "Self-hosted Geist variable (100–900). Headings use weight 650 with tight tracking; every "
+                "value uses tabular lining numerals."
+            ),
             "type",
             _build_type_html(),
         ),
         (
             "Components",
-            "Real markup rendered by the production stylesheet. Copy the classes from "
-            "<code>template.html</code> / <code>tables.py</code> rather than inventing new ones.",
+            (
+                "Real markup rendered by the production stylesheet. Copy the classes from "
+                "<code>template.html</code> / <code>tables.py</code> rather than inventing new ones."
+            ),
             "components",
             _components_html(),
         ),

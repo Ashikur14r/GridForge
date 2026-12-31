@@ -378,8 +378,8 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
     slim_timelines = _compact_timelines(timelines)
     timelines_bytes = json.dumps(slim_timelines, separators=(",", ":")).encode("utf-8")
 
-    # Self-hosted Geist Sans variable font (latin subset, SIL OFL 1.1)
-    font_bytes = _lf((PKG_ASSETS / "fonts" / "geist-sans-latin-variable.woff2").read_bytes())
+    # Self-hosted Geist Sans variable font (latin subset, SIL OFL 1.1) — read raw binary
+    font_bytes = (PKG_ASSETS / "fonts" / "geist-sans-latin-variable.woff2").read_bytes()
     font_name = f"geist-sans.{_sha8(font_bytes)}.woff2"
     fonts_dir = assets_dir / "fonts"
     fonts_dir.mkdir(parents=True, exist_ok=True)

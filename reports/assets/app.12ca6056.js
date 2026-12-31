@@ -750,7 +750,7 @@
       links.forEach((a) => {
         const on = a.getAttribute("href") === "#" + id;
         a.classList.toggle("is-active", on);
-        if (on) a.setAttribute("aria-current", "true");
+        if (on) a.setAttribute("aria-current", "location");
         else a.removeAttribute("aria-current");
       });
     };

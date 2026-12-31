@@ -1,5 +1,7 @@
 # Source UI assets are always checked out LF so asset hashes match CI on every OS.
 src/dashboard/assets/** text eol=lf
+*.woff2 binary
+docs/styleguide.html -text linguist-generated=true
 
 # Generated web artifacts are byte-reproducible (LF written by build_dashboard).
 reports/assets/** -text linguist-generated=true
