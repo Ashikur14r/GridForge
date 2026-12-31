@@ -59,8 +59,13 @@ class ForecastModel:
                 diurnal_total[h] = 0.55
                 diurnal_crit[h] = 0.35
 
-        raw_map = stress_cfg["scenario_generation"]["outage_markov_mappings"]["value"][mapping_level]
-        markov = {int(k): {"p_fail": float(v["p_fail"]), "p_persist": float(v["p_persist"])} for k, v in raw_map.items()}
+        raw_map = stress_cfg["scenario_generation"]["outage_markov_mappings"]["value"][
+            mapping_level
+        ]
+        markov = {
+            int(k): {"p_fail": float(v["p_fail"]), "p_persist": float(v["p_persist"])}
+            for k, v in raw_map.items()
+        }
 
         return cls(
             diurnal_total_kw=diurnal_total,
@@ -107,7 +112,9 @@ class ForecastModel:
             hod = (current_hour_of_day + k) % 24
             rel_dev *= self.load_ar1_phi
             tot_k = float(
-                np.clip(self.diurnal_total_kw[hod] * (1.0 + rel_dev), 0.20, self.peak_load_cap_kw * 1.25)
+                np.clip(
+                    self.diurnal_total_kw[hod] * (1.0 + rel_dev), 0.20, self.peak_load_cap_kw * 1.25
+                )
             )
             crit_k = float(np.clip(self.diurnal_crit_kw[hod], 0.10, tot_k))
             crit[k] = crit_k
@@ -167,7 +174,9 @@ class ForecastModel:
                         self.peak_load_cap_kw * 1.25,
                     )
                 )
-                crit_k = float(np.clip(self.diurnal_crit_kw[hod] * float(rng.normal(1.0, 0.04)), 0.10, tot_k))
+                crit_k = float(
+                    np.clip(self.diurnal_crit_kw[hod] * float(rng.normal(1.0, 0.04)), 0.10, tot_k)
+                )
                 crit[s, k] = crit_k
                 nc[s, k] = max(0.0, tot_k - crit_k)
 

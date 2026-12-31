@@ -1,3 +1,10 @@
-reports/*.html linguist-generated=true
+# Source UI assets are always checked out LF so asset hashes match CI on every OS.
+src/dashboard/assets/** text eol=lf
+
+# Generated web artifacts are byte-reproducible (LF written by build_dashboard).
+reports/assets/** -text linguist-generated=true
+reports/*.html -text linguist-generated=true
 reports/figures/** linguist-generated=true
 reports/experiment_results/** linguist-generated=true
+reports/robots.txt linguist-generated=true
+reports/sitemap.xml linguist-generated=true

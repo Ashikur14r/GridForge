@@ -25,12 +25,18 @@ def main() -> None:
     else:
         runs = list((REPO_ROOT / "reports" / "experiment_results").glob("run_*"))
         if not runs:
-            raise FileNotFoundError("No saved run_* directories found under reports/experiment_results/")
+            raise FileNotFoundError(
+                "No saved run_* directories found under reports/experiment_results/"
+            )
         run_dir = max(
             runs,
-            key=lambda d: str(json.loads((d / "metadata.json").read_text(encoding="utf-8")).get("run_utc", ""))
-            if (d / "metadata.json").exists()
-            else "",
+            key=lambda d: (
+                str(
+                    json.loads((d / "metadata.json").read_text(encoding="utf-8")).get("run_utc", "")
+                )
+                if (d / "metadata.json").exists()
+                else ""
+            ),
         )
 
     fig_dir = REPO_ROOT / "reports" / "figures"
@@ -58,7 +64,9 @@ def main() -> None:
     plot_cost_vs_ens_pareto(summary_df, fig_dir / "06_cost_vs_ens_pareto.png")
     plot_metric_distributions(results_df, fig_dir / "07_policy_metric_distributions.png")
     plot_regret_distributions(results_df, fig_dir / "08_regret_distributions.png")
-    plot_sensitivity_tornado(sens_df, fig_dir / "09_sensitivity_tornado.png", baseline_name=baseline_name)
+    plot_sensitivity_tornado(
+        sens_df, fig_dir / "09_sensitivity_tornado.png", baseline_name=baseline_name
+    )
     plot_dispatch_timeline(
         _subset_policies(tl["p3_failure_case"]),
         fig_dir / "10_p3_failure_case_timeline.png",

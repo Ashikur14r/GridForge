@@ -122,7 +122,11 @@ class SimParams:
             raise ValueError("initial_soc_fraction must lie within [soc_min, soc_max].")
         if not (0.0 < self.eta_ch <= 1.0 and 0.0 < self.eta_dis <= 1.0):
             raise ValueError("Battery efficiencies must lie in (0, 1].")
-        if self.inverter_power_kw < 0 or self.gen_rated_power_kw < 0 or self.grid_import_limit_kw < 0:
+        if (
+            self.inverter_power_kw < 0
+            or self.gen_rated_power_kw < 0
+            or self.grid_import_limit_kw < 0
+        ):
             raise ValueError("Power limits must be non-negative.")
         if self.gen_min_on_time_hours < 1:
             raise ValueError("gen_min_on_time_hours must be >= 1.")

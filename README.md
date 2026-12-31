@@ -11,9 +11,9 @@ Open-source Python simulation benchmark for backup-power scheduling (utility gri
 
 ## 10-Second Summary (`run_b160db1a`, `v1.3.0`)
 - **`−189.21 BDT`** vs. Single-Forecast Planner (`P2`) — **Confirmed** (block-aware 95% CI `[-237.15, -130.96]`, Full CI ≥ 25 BDT).
-- **`+32.74 BDT`** vs. Tuned Threshold Rule (`P1b`) — **Honest null on mean** (`+25.20 BDT` adjusted operating cost, block-aware CI `[+19.12, +45.79]`), despite `P3` winning `55.6%` of individual scenarios.
+- **`+32.74 BDT`** vs. Tuned Threshold Rule (`P1b`) — **Honest null on mean** (`+32.74 BDT` total objective, block-aware CI `[+19.12, +45.79]`; `+25.20 BDT` adjusted operating cost, block-aware CI `[+11.41, +37.58]`; mean ≥ 25 BDT, CI straddles), despite `P3` winning `55.6%` of individual scenarios.
 - **`135` unseen scenarios · `0` solver failures** (drawn from `200` distinct days out of `338` eligible held-out PGCB 24h blocks, `2024-07-01` to `2025-06-17`).
-- **24 kWh Sensitivity Caveat (`N = 18`):** Observed `+17.02 BDT` advantage for `P3` sat below `25 BDT`; **re-tested at `N = 54` with 95% CIs in `v1.3` below and refuted** (`+32.91 BDT` in `P1b`'s favor, 95% CI `[+8.63, +61.42]`).
+- **24 kWh Sensitivity Caveat (`N = 18`):** Observed `+17.02 BDT` advantage for `P3` sat below `25 BDT`; **direction reversed and statistically significant at `N = 54` in `v1.3` Exp C** (`+32.91 BDT` in `P1b`'s favor, 95% CI `[+8.63, +61.42]` — refuted the `N = 18` flip, while the lower CI bound remains below the `25 BDT` practical threshold).
 
 ## v1.3 Exploratory Addendum (Pre-Registered at `c52e236`, Fresh Seeds)
 Kept strictly separate from frozen `run_b160db1a` (`seed = 202699`). See [reports/V1_3_ADDENDUM_REPORT.md](reports/V1_3_ADDENDUM_REPORT.md) and [docs/PRICE_AND_EQUIPMENT_SOURCES.md](docs/PRICE_AND_EQUIPMENT_SOURCES.md):
@@ -41,7 +41,7 @@ Under identical demand, equipment, tariff, fuel-cost, and grid-availability scen
 - **Synthetic site outages:** [PGCB hourly data (UCI ID 1175)](https://archive.ics.uci.edu/dataset/1175/pgcb+hourly+generation+dataset+(bangladesh)) provides historical grid-stress context. BPDB daily data is a supporting cross-check reference and was not fed into `run_b160db1a`. All site-level outages are synthetic scenarios. No result may be described as a measured outage or real-world savings at a real shop.
 - **Not a controller or predictor:** GridForge is not a national digital twin, not a real-time controller, and not a feeder-level outage predictor. It must never be connected to real electrical equipment.
 - **Total Objective vs. Operating Cost:** Headline comparisons evaluate operating cost (grid + diesel + battery wear + generator starts) + terminal battery valuation + unserved-energy penalties for fixed equipment — not capital payback.
-- **Evidence labels:** Every number, table, and chart carries one explicit label: `observed source data`, `derived feature`, `engineering assumption`, `scenario parameter`, or `simulation result`.
+- **Evidence labels:** Every assumption, parameter, and headline metric carries an explicit evidence label (`observed source data`, `derived feature`, `engineering assumption`, `scenario parameter`, or `simulation result`); all benchmark figures and tables are labeled `simulation_result` evaluated on `scenario_parameter` inputs anchored to `observed_source_data`.
 
 ## Quickstart & Clean Installation
 
@@ -74,19 +74,22 @@ ruff check src tests
 | Frozen Held-Out Run + Figures `05`–`10` | `python src/run_heldout_experiment.py` | `reports/experiment_results/run_b160db1a/`, `reports/figures/06`–`10` |
 | Re-render Figures `06`–`10` from Saved CSVs | `python src/replot_results.py` | `reports/figures/06_*.png` – `10_*.png` |
 | Block-Aware Bootstrap Check | `python src/block_bootstrap_check.py` | `reports/experiment_results/run_b160db1a/block_bootstrap_check.csv` |
-| Offline Dashboard & Social Preview Card | `python src/build_dashboard.py` | `reports/index.html`, `reports/og_card.png` |
+| Offline & Production Dashboard + Social Preview Card | `python src/build_dashboard.py` | `reports/index.html`, `reports/assets/`, `reports/gridforge_offline.html`, `reports/og_card.png` |
+| Visual Design System Gallery | `python src/build_styleguide.py` | `docs/styleguide.html` (standalone; reuses the dashboard stylesheet) |
 
 ## Repository Layout
 - `configs/` — YAML configuration files (`base_case.yaml`, `stress_scenarios.yaml`, `experiment.yaml`) with units, categories, sources, and sensitivity ranges.
 - `data/` — `raw/` (read-only downloaded datasets, excluded from Git), `processed/`, `synthetic/`.
-- `docs/` — [Project Handover Note](docs/GridForge_Project_Handover_Note.md), [Pre-Registration](docs/PREREGISTRATION.md), [Hackathon Pitch](docs/HACKATHON_PITCH.md), and historical `archive/`.
-- `reports/` — Data provenance, PGCB audit reports, `FINAL_REPORT.md`, `index.html`, `og_card.png`, figures, and frozen experiment outputs.
+- `docs/` — [Design System Guide](docs/DESIGN_SYSTEM.md) + [Visual Styleguide](docs/styleguide.html), [Project Handover Note](docs/GridForge_Project_Handover_Note.md), [Pre-Registration](docs/PREREGISTRATION.md), [Hackathon Pitch](docs/HACKATHON_PITCH.md), and historical `archive/`.
+- `reports/` — Data provenance, PGCB audit reports, `FINAL_REPORT.md`, `V1_3_ADDENDUM_REPORT.md`, `index.html`, hashed `assets/`, standalone `gridforge_offline.html`, `og_card.png`, figures, and frozen experiment outputs.
 - `src/gridforge/` — Modular package (`data`, `features`, `scenarios`, `simulation`, `policies`, `evaluation`, `visualization`).
 - `tests/` — Unit, invariant, edge-case, leakage, statistical, and dashboard integrity tests.
 
 ## Key Links & Citation
-- **Primary Live Dashboard (Vercel):** https://gridforge-flax.vercel.app *(100% offline local backup: `reports/index.html`)*
-- **Final Held-Out Report:** [reports/FINAL_REPORT.md](reports/FINAL_REPORT.md)
-- **Pre-Registration:** [docs/PREREGISTRATION.md](docs/PREREGISTRATION.md)
+- **Primary Live Dashboard (Vercel):** https://gridforge-flax.vercel.app *(100% offline single-file backup: `reports/gridforge_offline.html`)*
+- **Final Held-Out Report (`run_b160db1a`):** [reports/FINAL_REPORT.md](reports/FINAL_REPORT.md)
+- **v1.3 Exploratory Addendum Report:** [reports/V1_3_ADDENDUM_REPORT.md](reports/V1_3_ADDENDUM_REPORT.md)
+- **Pre-Registration:** [docs/PREREGISTRATION.md](docs/PREREGISTRATION.md) · [v1.3 Addendum Pre-Registration](docs/PREREGISTRATION_V1_3_ADDENDUM.md)
 - **Hackathon Pitch & 3-Min Demo Script:** [docs/HACKATHON_PITCH.md](docs/HACKATHON_PITCH.md)
+- **Design System:** [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) · [Visual Styleguide](docs/styleguide.html) ("Quiet Precision" — tokens, components, do/don't)
 - **Citation:** See [CITATION.cff](CITATION.cff) · **License:** MIT (`LICENSE`)

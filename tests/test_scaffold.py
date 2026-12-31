@@ -16,7 +16,8 @@ CONFIG_FILES = [
 
 def test_package_importable() -> None:
     """Core package and all architectural layers must be importable."""
-    assert gridforge.__version__ == "0.1.0"
+    pyproject_text = (REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    assert f'version = "{gridforge.__version__}"' in pyproject_text
     for layer in (
         "data",
         "features",

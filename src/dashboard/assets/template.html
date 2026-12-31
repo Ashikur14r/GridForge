@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>GridForge — Small-Business Backup-Power Benchmark</title>
+<meta name="description" content="$og_desc" />
+<meta name="robots" content="index,follow" />
+<link rel="canonical" href="$site_url/" />
+<meta name="theme-color" content="#f2f4f7" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#08090c" media="(prefers-color-scheme: dark)" />
+<meta name="color-scheme" content="light dark" />
+<meta property="og:title" content="GridForge — Small-Business Backup-Power Benchmark" />
+<meta property="og:description" content="$og_desc" />
+<meta property="og:type" content="website" />
+<meta property="og:locale" content="en_US" />
+<meta property="og:url" content="$site_url/" />
+<meta property="og:image" content="$site_url/og_card.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="GridForge benchmark summary card showing P3 vs P2, P3 vs P1b, and solver reliability" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="GridForge — Small-Business Backup-Power Benchmark" />
+<meta name="twitter:description" content="$og_desc" />
+<meta name="twitter:image" content="$site_url/og_card.png" />
+<link rel="icon" type="image/svg+xml" href="$favicon_href" />
+<link rel="apple-touch-icon" sizes="180x180" href="$apple_icon_href" />
+<script type="application/ld+json">$json_ld</script>
+$font_preload_tag
+$theme_init_tag
+$css_tag
+</head>
+<body>
+
+<a class="skip-link" href="#main">Skip to main content</a>
+
+<nav class="topbar" aria-label="Primary navigation">
+  <a href="#overview" class="brand">
+    <span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" focusable="false"><path d="M13.6 1.8 4.8 13.4h5.3L8.6 22.2 19.2 10.2h-5.7l.1-8.4Z" /></svg></span>
+    <span>GridForge</span>
+  </a>
+  <div class="nav-links">
+    <a href="#overview">Overview</a>
+    <a href="#explorer">Explorer</a>
+    <a href="#guide">Guide</a>
+    <a href="#benchmark">Results</a>
+    <a href="#sensitivity">Sensitivity</a>
+    <a href="#failure">Failure</a>
+    <a href="#addendum">v1.3</a>
+  </div>
+  <div class="top-actions">
+    <a class="btn-link" href="$github_url" target="_blank" rel="noopener">GitHub</a>
+    <a class="btn-link" href="$report_url" target="_blank" rel="noopener">Report</a>
+    <button type="button" id="themeBtn" aria-pressed="false" title="Switch to dark theme">Dark</button>
+    <button type="button" id="downloadCsvBtn" class="primary"><span class="btn-ico ico-download" aria-hidden="true"></span>CSV</button>
+  </div>
+</nav>
+
+<main id="main">
+  <section class="hero" id="overview" aria-labelledby="hero-title">
+    <div class="hero-box">
+      <span class="eyebrow">Open-Source Backup-Power Benchmark · Bangladesh Small Business</span>
+      <h1 id="hero-title">How Should a Small Shop Manage Grid, Battery &amp; Diesel Backup?</h1>
+      <p class="hero-lead">
+        GridForge compares 7 backup-power strategies across <strong>$n_sc unseen 3-day synthetic outage scenarios</strong> built on <a href="$uci_url" target="_blank" rel="noopener">92,650 hours of PGCB national grid records (UCI ID 1175)</a>.
+      </p>
+      <div class="tldr-bar" id="tldr" aria-label="10-second summary">
+        <strong>In short</strong>
+        <div class="tldr-facts">
+          <span class="tldr-chip tldr-good">−189 BDT vs single-forecast (P2)</span>
+          <span class="tldr-chip tldr-warn">+33 BDT vs tuned rule (P1b) (on mean)</span>
+          <span class="tldr-chip tldr-neutral">$n_sc scenarios · $p3_fails solver failures</span>
+        </div>
+      </div>
+      <div class="hero-actions">
+        <a href="#explorer" class="cta-primary">Explore an Outage <span class="btn-ico ico-arrow-right" aria-hidden="true"></span></a>
+        <button type="button" id="openFailureBtn" class="cta-secondary"><span class="btn-ico ico-activity" aria-hidden="true"></span>Inspect Failure Case (P1b vs P3)</button>
+      </div>
+
+      <div class="kpi-grid" id="findings" aria-label="Top three main findings">
+        <div class="kpi-card">
+          <div class="kpi-top"><span class="kpi-label">$h2_title</span><span class="badge $h2_badge_cls">$h2_badge_txt</span></div>
+          <div class="kpi-val $h2_val_cls">$p3_vs_p2_diff BDT</div>
+          <p class="kpi-sub"><strong>P3 − P2</strong> average total objective (negative = P3 lower; <strong>Full CI ≥ 25 BDT</strong>; P3 won <strong>$p3_vs_p2_win%</strong> of runs).</p>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top"><span class="kpi-label">$h1_title</span><span class="badge $h1_badge_cls">$h1_badge_txt</span></div>
+          <div class="kpi-val $h1_val_cls">$p3_vs_p1b_diff BDT</div>
+          <p class="kpi-sub"><strong>P3 − $p1b_code</strong> average total objective (positive = $p1b_code lower; $p3_vs_p1b_op_diff BDT adj. op cost), despite P3 winning <strong>$p3_vs_p1b_win%</strong> of individual runs.</p>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top"><span class="kpi-label">Mean Unmet Critical Load (P3)</span><span class="badge $ens_badge_cls">$ens_badge_txt affected</span></div>
+          <div class="kpi-val">$p3_ens_mean <span class="kpi-unit">kWh / run</span></div>
+          <p class="kpi-sub">Tuned rule $p1b_code: <strong>$p1b_ens_mean kWh / run</strong> ($p1b_ens_pos / $n_sc runs). $p3_fails solver failures across $n_sc runs.</p>
+        </div>
+      </div>
+
+      <div class="banner">
+        <strong>Scope &amp; Metric Notice:</strong> All shop-level outages are <strong>synthetic scenarios</strong> (national PGCB data gives stress context only). The headline <strong>Total Objective</strong> combines <strong>operating cost</strong> (grid, diesel, battery wear, generator starts) + <strong>terminal battery valuation</strong> + <strong>unserved-energy penalties</strong> — fixed equipment only, not verified real-world savings or payback.
+      </div>
+
+      <details class="prov-details">
+        <summary>Run Provenance &amp; Data Sampling Details (<code>$run_id</code> · $distinct_blocks / 338 held-out days)</summary>
+        <div class="meta-pills">
+          <span class="meta-pill">Run: $run_id</span>
+          <span class="meta-pill">Commit: $git_commit</span>
+          <span class="meta-pill">Physics: v$physics_ver</span>
+          <span class="meta-pill">$n_sc Scenarios (9 families × $n_per_fam)</span>
+          <span class="meta-pill">$distinct_blocks / 338 Held-Out Days Sampled</span>
+        </div>
+        <p class="prov-note">
+          <strong>Config Hash &amp; Sampling:</strong> <code>$run_id</code> is the prefix of SHA-256 <code>$config_sha_prefix…</code>; commit <code>$git_commit</code> identifies the exact code snapshot. From <strong>338 eligible held-out 24h PGCB days</strong> (2024-07-01 to 2025-06-17: 199 normal, 127 moderate, 12 high-stress), 135 × 3 = 405 draws with replacement touched <strong>$distinct_blocks distinct days</strong>. Primary source: <a href="$uci_url" target="_blank" rel="noopener">PGCB Hourly Generation Dataset (UCI ID 1175, DOI 10.24432/C59P6V)</a>. BPDB daily data was reserved as a supporting cross-check reference only and was <strong>not</strong> used in <code>$run_id</code>.
+        </p>
+        <div class="how-grid">
+          <div class="how-step">
+            <div class="how-num" aria-hidden="true">1</div>
+            <div><div class="how-title">Real National Context</div><p>92,650 hours of PGCB national grid records (2015–2025) anchor calm vs. high-stress periods.</p></div>
+          </div>
+          <div class="how-step">
+            <div class="how-num" aria-hidden="true">2</div>
+            <div><div class="how-title">One Hypothetical Shop</div><p>12 kWh battery, 5 kW inverter, 5 kW diesel generator, open 9 AM–10 PM.</p></div>
+          </div>
+          <div class="how-step">
+            <div class="how-num" aria-hidden="true">3</div>
+            <div><div class="how-title">Fair Head-to-Head Test</div><p>Identical $n_sc scenarios, fuel curve ($gen_idle L/h idle + $gen_slope L/kWh), and prices.</p></div>
+          </div>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- 1. Interactive Dual-Panel Dispatch Explorer -->
+  <section class="card" id="explorer">
+    <div class="sec-head">
+      <div>
+        <h2>Interactive 3-Day Outage Explorer</h2>
+        <p class="sec-desc">Hover, touch, or focus a chart and press Left/Right arrow keys to compare grid import, diesel output, and battery state of charge on identical synthetic outages.</p>
+      </div>
+      <span class="ev-tag">simulation_result · demo</span>
+    </div>
+    <div class="demo-tip"><strong>Start here:</strong> Choose <em>"Failure Case: Back-to-Back Outages"</em>, then click <strong>Compare: P1b vs P3</strong> — or use the preset button at the top.</div>
+    <div class="controls">
+      <label class="ctrl-label" for="scenarioSelect">Scenario:</label>
+      <select id="scenarioSelect">
+        $scenario_options_html
+      </select>
+      <button type="button" id="compareToggleBtn" aria-pressed="false">Compare: Tuned Rule (P1b) vs. Uncertainty-Aware Planner (P3)</button>
+      <button type="button" id="resetExplorerBtn"><span class="btn-ico ico-undo" aria-hidden="true"></span>Reset</button>
+    </div>
+
+    <div id="compareWinnerBanner" class="winner-banner" role="status" aria-live="polite"></div>
+    <div id="outageMetricsStrip" class="metrics-strip"></div>
+
+    <div id="singleChartWrap" class="chart-shell">
+      <svg id="timelineSvg" class="timeline-svg" viewBox="0 0 1000 390" preserveAspectRatio="xMidYMid meet" role="img" tabindex="0" aria-label="Hourly dispatch and battery state of charge timeline"></svg>
+    </div>
+
+    <div id="compareChartWrap" class="compare-grid hidden">
+      <div class="compare-pane">
+        <div class="compare-head" id="compareHeadLeft"></div>
+        <div class="chart-shell">
+          <svg id="compareSvgLeft" class="timeline-svg" viewBox="0 0 1000 390" preserveAspectRatio="xMidYMid meet" role="img" tabindex="0" aria-label="Tuned Threshold Rule P1b timeline"></svg>
+        </div>
+      </div>
+      <div class="compare-pane">
+        <div class="compare-head" id="compareHeadRight"></div>
+        <div class="chart-shell">
+          <svg id="compareSvgRight" class="timeline-svg" viewBox="0 0 1000 390" preserveAspectRatio="xMidYMid meet" role="img" tabindex="0" aria-label="Uncertainty-Aware Planner P3 timeline"></svg>
+        </div>
+      </div>
+    </div>
+
+    <p id="chartLiveReadout" class="chart-live" aria-live="polite"></p>
+
+    <div class="legend-bar" id="legendBar" role="group" aria-label="Toggle chart series">
+      <button type="button" class="legend-item" aria-pressed="true" data-series="outage"><span class="swatch swatch-outage" aria-hidden="true"></span>Hatched Band = Grid Outage</button>
+      <button type="button" class="legend-item" aria-pressed="true" data-series="total"><span class="swatch swatch-total" aria-hidden="true"></span>Dotted = Shop Demand (kW)</button>
+      <button type="button" class="legend-item" aria-pressed="true" data-series="grid"><span class="swatch swatch-grid" aria-hidden="true"></span>Solid = Utility Grid (kW)</button>
+      <button type="button" class="legend-item" aria-pressed="true" data-series="gen"><span class="swatch swatch-gen" aria-hidden="true"></span>Dashed = Diesel Output (kW)</button>
+      <button type="button" class="legend-item" aria-pressed="true" data-series="unmet"><span class="swatch swatch-unmet" aria-hidden="true"></span>Bar = Unmet Load (kWh)</button>
+      <button type="button" class="legend-item" aria-pressed="true" data-series="soc"><span class="swatch swatch-soc" aria-hidden="true"></span>Line + Dots = Battery SOC %</button>
+    </div>
+
+    <div class="ctrl-label mt-4">Select a strategy card to inspect it on this scenario:</div>
+    <div id="policyCompareCards" class="pol-cards"></div>
+
+    <div class="glossary" aria-label="Glossary of technical terms">
+      <div class="gloss-item"><strong>SOC (State of Charge)</strong>Battery charge level as a % of 12 kWh capacity (operating bounds: 20%–90%).</div>
+      <div class="gloss-item"><strong>ENS (Energy Not Served)</strong>Electricity demand that could not be supplied during an hour, measured in kWh.</div>
+      <div class="gloss-item"><strong>MPC (Model Predictive Control)</strong>Rolling-horizon planner that re-optimizes the next 12 hours at every time step.</div>
+      <div class="gloss-item"><strong>P95 (95th Percentile)</strong>Value that 95% of runs fall at or below — shows tail severity without hiding outliers.</div>
+      <div class="gloss-item"><strong>Battery Throughput</strong>Total energy moved <em>into plus out of</em> the battery (charge + discharge kWh); wear is billed on this total.</div>
+    </div>
+  </section>
+
+  <!-- Actionable Decision Guide -->
+  <section class="card card-lazy" id="guide">
+    <div class="sec-head">
+      <div>
+        <h2>Which Strategy Should a Shop Actually Pick?</h2>
+        <p class="sec-desc">Actionable guidance derived strictly from saved <code>$run_id</code> per-family and sensitivity results (synthetic scenarios — validate locally before real deployment).</p>
+      </div>
+      <span class="ev-tag">Decision Guide</span>
+    </div>
+    <div class="guide-grid">
+      <div class="guide-card pick-p1b">
+        <div class="guide-pick val-warn">Pick Tuned Rule (P1b)</div>
+        <h3>Severe, Long, or Back-to-Back Outages</h3>
+        <p><strong>15–25 h outages / 72 h (12 kWh battery):</strong> P1b beats P3 by <strong>+39.9 to +120.5 BDT</strong> on mean objective (<code>high_stress</code> +39.9, <code>long_persistent</code> +88.1, <code>combined_worst</code> +120.5) AND delivers <strong>0.0000 kWh</strong> critical ENS (vs 0.016–0.024 kWh for P3). Zero forecasting hardware needed.</p>
+      </div>
+      <div class="guide-card pick-p3">
+        <div class="guide-pick val-good">Uncertainty-Aware (P3) Edges Ahead</div>
+        <h3>Short or Moderate Outages</h3>
+        <p><strong>2–5 h outages / 72 h (12 kWh battery):</strong> P3 beats P1b by <strong>−15.81 BDT</strong> (86.7% wins) on <code>short_outages</code> and <strong>−3.27 BDT</strong> (60.0% wins) on <code>moderate_stress</code>, with <strong>0.0000 kWh</strong> critical ENS for both. Small margin — below 25 BDT practical bar.</p>
+      </div>
+      <div class="guide-card pick-p3">
+        <div class="guide-pick val-good">Reliability Advantage for P3</div>
+        <h3>Undersized Battery (6 kWh Sweep, N=18)</h3>
+        <p>When storage is tight, P3 cuts P1b's unmet critical energy by <strong>97%</strong> (<code>0.0980 → 0.0032 kWh</code>) at near-identical objective (<code>+0.14 BDT</code>). At 24 kWh, the small N=18 hint (+17.02 BDT) reversed and became statistically significant at N=54 in <a href="#addendum">v1.3 Exp C</a>: P1b led by <strong>+32.91 BDT</strong> (95% CI <code>[+8.63, +61.42]</code>; lower bound below the 25 BDT practical bar).</p>
+      </div>
+      <div class="guide-card pick-avoid">
+        <div class="guide-pick val-bad">Avoid Deploying</div>
+        <h3>Single-Forecast Planner (P2)</h3>
+        <p>Worst policy overall: loses <strong>−189.21 BDT</strong> to P3 on mean objective (<strong>−417 to −469 BDT</strong> in severe regimes) and suffers the most runs with unmet critical load (<strong>29 / 135</strong> vs 12 for P3 and 2 for P1b).</p>
+      </div>
+    </div>
+    <div class="caveat-box mt-3">
+      <strong>Cost vs. Reliability Honesty Note:</strong> On the 12 kWh base case, P3's <strong>+32.74 BDT</strong> mean objective deficit vs. P1b is <em>not</em> buying extra reliability — P1b had <strong>fewer</strong> runs with unmet critical load (<strong>2/135</strong>, <code>0.0006 kWh</code> vs <strong>12/135</strong>, <code>0.0080 kWh</code> for P3). P3's reliability advantage appears against untuned <code>P1</code> (18/135), deterministic <code>P2</code> (29/135), and in the small-battery <code>6 kWh</code> sweep.
+    </div>
+  </section>
+
+  <!-- Plain-English Guide to the 7 Strategies -->
+  <section class="card card-lazy" id="strategies">
+    <div class="sec-head">
+      <div>
+        <h2>Meet the 7 Backup Strategies Tested</h2>
+        <p class="sec-desc">Codes like <code>P1b</code> or <code>P3</code> are short labels for these 7 approaches. Every strategy faces identical outage traces and physics.</p>
+      </div>
+      <span class="ev-tag">Strategy Guide</span>
+    </div>
+    <div class="strat-grid">
+      $strategy_guide_html
+    </div>
+  </section>
+
+  <!-- 2. Performance Across All 9 Outage Scenario Types -->
+  <section class="card card-lazy" id="families">
+    <div class="sec-head">
+      <div>
+        <h2>Average Total Objective Across All 9 Outage Types ($n_per_fam Runs Each)</h2>
+        <p class="sec-desc">Shorter bars are lower average total objective (BDT, incl. penalties). <em>Scale note:</em> bars use a zoomed baseline starting at 85% of each family's minimum value so small gaps are visible; exact BDT figures are printed on every bar.</p>
+      </div>
+      <span class="ev-tag">simulation_result</span>
+    </div>
+    <div id="familyGrid" class="fam-grid"></div>
+  </section>
+
+  <!-- 3. Full Benchmark Table & Statistical Confidence -->
+  <section class="card card-lazy" id="benchmark">
+    <div class="sec-head">
+      <div>
+        <h2>Full Head-to-Head Results &amp; Statistical Checks</h2>
+        <p class="sec-desc">Averages across all $n_sc unseen 72-hour test scenarios. <strong>Hindsight Theoretical Best (P4)</strong> knows the future and is strictly a lower-bound reference.</p>
+      </div>
+      <span class="ev-tag">simulation_result · N=$n_sc</span>
+    </div>
+
+    <div class="formula-box">
+      <strong>Operating Cost vs. Total Objective — What Is Included?</strong>
+      <ul>
+        <li><strong>Raw Operating Cost:</strong> Grid electricity + Diesel fuel + Battery wear ($batt_deg BDT/kWh on charge + discharge throughput) + Generator start fees ($gen_start_fee BDT/start).</li>
+        <li><strong>Adjusted Operating Cost:</strong> Raw Operating Cost <em>plus</em> <strong>Terminal Battery Valuation</strong> (values ending battery energy relative to $init_soc_pct% starting SOC so policies cannot cheat by draining the battery at hour 72).</li>
+        <li><strong>Total Objective:</strong> Adjusted Operating Cost <em>plus</em> <strong>Unserved-Energy Penalties</strong> ($crit_pen BDT/kWh critical load, $nc_pen BDT/kWh non-critical load).</li>
+      </ul>
+    </div>
+
+    $summary_table_html
+
+    <details class="repro-box">
+      <summary>Reproduce This Result (Frozen Run <code>$run_id</code> · Commit <code>$git_commit</code>)</summary>
+      <pre>pip install -e ".[dev]"
+python src/download_pgcb.py
+python src/audit_pgcb.py
+python src/run_heldout_experiment.py
+python src/block_bootstrap_check.py
+python src/build_dashboard.py</pre>
+      <p class="kpi-sub mt-2">Verify artifacts: <a href="$prereg_url" target="_blank" rel="noopener">PREREGISTRATION.md</a> · <a href="$report_url" target="_blank" rel="noopener">FINAL_REPORT.md</a> · <a href="$addendum_report_url" target="_blank" rel="noopener">V1_3_ADDENDUM_REPORT.md</a> · <a href="$github_url/blob/main/reports/experiment_results/$run_id/metadata.json" target="_blank" rel="noopener">metadata.json</a></p>
+    </details>
+
+    <h3 class="subhead">Paired Comparisons: Statistical vs. Practical Significance (2,000 Bootstrap Resamples)</h3>
+    <p class="kpi-sub mb-2">Negative <strong>Avg Diff (A − B)</strong> means Strategy A had lower objective/cost/ENS than Strategy B. Pre-registered practical threshold: <strong>≥ 25 BDT</strong> per 3-day episode.</p>
+    $paired_table_html
+
+    $block_boot_html
+    $solver_timing_html
+  </section>
+
+  <!-- 4. Visual Trade-off & Gap vs Best -->
+  <section class="card card-lazy" id="tradeoff">
+    <div class="sec-head">
+      <div>
+        <h2>Objective vs. Reliability Trade-off &amp; Score Distributions</h2>
+        <p class="sec-desc">Click or press Enter on any chart to zoom full screen. Closer to the bottom-left means lower average total objective and less unmet critical load.</p>
+      </div>
+      <span class="ev-tag">simulation_result</span>
+    </div>
+    <div class="img-grid">
+      <figure>
+        <button type="button" class="fig-zoom" data-action="zoom" aria-label="Zoom chart: Total Objective vs Unmet Critical Energy Pareto">
+          <img src="$fig_pareto_src" alt="Total Objective vs Unmet Critical Energy Pareto" width="$fig_pareto_w" height="$fig_pareto_h" loading="lazy" decoding="async" />
+        </button>
+        <figcaption>Average total objective vs. unmet critical energy across all 7 strategies (bottom-left is best). <span class="fig-ev">simulation_result</span></figcaption>
+      </figure>
+      <figure>
+        <button type="button" class="fig-zoom" data-action="zoom" aria-label="Zoom chart: Regret vs Hindsight Theoretical Best">
+          <img src="$fig_regret_src" alt="Regret vs Hindsight Theoretical Best" width="$fig_regret_w" height="$fig_regret_h" loading="lazy" decoding="async" />
+        </button>
+        <figcaption>Extra total objective above the hindsight theoretical lower bound (0 = perfect). <span class="fig-ev">simulation_result</span></figcaption>
+      </figure>
+    </div>
+    <figure class="mt-4">
+      <button type="button" class="fig-zoom" data-action="zoom" aria-label="Zoom chart: Full Objective and Operating Cost Distributions">
+        <img src="$fig_dist_src" alt="Full Objective and Operating Cost Distributions" width="$fig_dist_w" height="$fig_dist_h" loading="lazy" decoding="async" />
+      </button>
+      <figcaption>Spread of total objective and adjusted operating cost across all $n_sc unseen scenarios. <span class="fig-ev">simulation_result</span></figcaption>
+    </figure>
+  </section>
+
+  <!-- 5. What-If Sensitivity Tests -->
+  <section class="card card-lazy" id="sensitivity">
+    <div class="sec-head">
+      <div>
+        <h2>What-If Sensitivity Tests (Small 18-Run Sweeps)</h2>
+        <p class="sec-desc">Varying outage frequency, diesel price (85–140 BDT/L), battery size (6–24 kWh), and critical penalty (3×) on a smaller paired subset (<code>N = $sens_24_n</code> scenarios per sweep).</p>
+      </div>
+      <span class="ev-tag">simulation_result · sensitivity</span>
+    </div>
+    <div class="img-grid sens-grid">
+      <figure>
+        <button type="button" class="fig-zoom" data-action="zoom" aria-label="Zoom chart: What-If Sensitivity Tornado Chart">
+          <img src="$fig_tornado_src" alt="What-If Sensitivity Chart" width="$fig_tornado_w" height="$fig_tornado_h" loading="lazy" decoding="async" />
+        </button>
+        <figcaption>Positive values show P3 below P1b on average total objective; negative values show P1b ahead (click to zoom). <span class="fig-ev">simulation_result</span></figcaption>
+      </figure>
+      <div>$sensitivity_table_html</div>
+    </div>
+    <div class="caveat-box">
+      <strong>24 kWh Battery Sensitivity Qualification (Small Sample, Reversed at N = 54):</strong> At 24 kWh battery capacity, the original <code>N = 18</code> sweep showed <strong>$sens_24_val BDT</strong> — <strong>below the pre-registered 25 BDT practical threshold</strong> with no saved CI. <strong>Direction reversed and statistically significant at N = 54 in <a href="#addendum">v1.3 Exp C</a>:</strong> P1b led P3 by <strong>+32.91 BDT</strong> (95% CI <code>[+8.63, +61.42]</code> — refuted the N=18 flip, while the lower CI bound remains below 25 BDT).
+    </div>
+  </section>
+
+  <!-- 6. Honest Failure Case -->
+  <section class="card card-lazy" id="failure">
+    <div class="sec-head">
+      <div>
+        <h2>Where the Uncertainty-Aware Planner Lost (Full Transparency)</h2>
+        <p class="sec-desc">Worst single scenario for P3 (<code>$fail_scenario_id</code>): P3 finished <strong class="val-bad">$fail_diff BDT higher</strong> in total objective than <strong>$fail_ref_friendly</strong>.</p>
+      </div>
+      <span class="ev-tag">simulation_result · failure case</span>
+    </div>
+    <figure>
+      <button type="button" class="fig-zoom" data-action="zoom" aria-label="Zoom chart: Uncertainty-Aware Planner Failure Case Timeline">
+        <img src="$fig_failure_src" alt="Uncertainty-Aware Planner Failure Case Timeline" width="$fig_failure_w" height="$fig_failure_h" loading="lazy" decoding="async" />
+      </button>
+      <figcaption>Side-by-side timeline of the worst single scenario for the Uncertainty-Aware Planner (click to zoom). <span class="fig-ev">simulation_result</span></figcaption>
+    </figure>
+    $fail_breakdown_html
+  </section>
+
+  $v13_addendum_html
+
+  <!-- 7. Limits, Judge Q&A & Assumptions -->
+  <section class="card card-lazy" id="assumptions">
+    <div class="sec-head">
+      <div>
+        <h2>Assumptions, Honest Limits &amp; Common Questions</h2>
+        <p class="sec-desc">Every modeling choice is labeled to separate observed national data from engineering assumptions and synthetic scenario parameters.</p>
+      </div>
+      <span class="ev-tag">Transparency &amp; FAQ</span>
+    </div>
+    <div class="limits">
+      <div class="limit-box">
+        <strong class="val-good">What This Benchmark Shows</strong>
+        <p class="kpi-sub mt-2">Under Willans-line diesel idling ($gen_idle L/h + $gen_slope L/kWh), $gen_min_on-hour minimum run time, and $batt_deg BDT/kWh battery wear, P3 <strong>lost to tuned rule P1b by $p3_vs_p1b_diff BDT on average total objective</strong> (despite winning $p3_vs_p1b_win% of individual runs), while decisively beating single-forecast P2 ($p3_vs_p2_diff BDT, Full CI ≥ 25 BDT).</p>
+      </div>
+      <div class="limit-box">
+        <strong class="val-bad">What This Does NOT Claim</strong>
+        <p class="kpi-sub mt-2">GridForge does <strong>not</strong> predict real feeder outages, does <strong>not</strong> use measured shop blackout logs, does <strong>not</strong> evaluate equipment payback, and does <strong>not</strong> claim verified real-world savings for any business.</p>
+      </div>
+    </div>
+
+    <h3 class="subhead-sm">Quick Answers for Judges &amp; Reviewers</h3>
+    <details><summary>Is the outage data real?</summary><p>The national Bangladesh grid-stress context (PGCB, UCI ID 1175) is real observed data (92,650 hours from 2015–2025). The individual shop outage traces are synthetic scenarios conditioned on those stress levels and tested across low, medium, and high severity.</p></details>
+    <details><summary>Why did you update the physics in v1.1?</summary><p>During our own self-audit of v1.0, we caught an unrealistic shortcut: zero idling fuel let smart planners leave the diesel generator running at 0 kW for 20+ hours to avoid restart fees. In v1.1 we added a real Willans-line idling burn ($gen_idle L/h), a binding $gen_min_on-hour minimum run time, and realistic LFP battery wear ($batt_deg BDT/kWh) — and published the honest new results even though the simple rule became harder to beat.</p></details>
+    <details><summary>Is the comparison fair and original?</summary><p>GridForge does not claim to invent stochastic MPC. Its contribution is benchmarking rigor: identical physics simulator, identical causal <code>ForecastModel</code> for P2 and P3, identical $n_sc held-out scenarios, pre-registered thresholds, block-aware CIs, and mandatory failure-case reporting.</p></details>
+    <details><summary>Why are real-world savings still unverified?</summary><p>Because tariffs (13 BDT/kWh) and diesel price (105 BDT/L) are illustrative placeholders, site outages are synthetic, and resolution is hourly. Real-world validation requires collecting anonymized 15-minute meter and outage records from a volunteer shop in Bangladesh.</p></details>
+
+    <div class="controls mt-4">
+      <span class="ctrl-label">Filter Model Parameters:</span>
+      <div class="toggle-group" id="catFilters">
+        <button type="button" class="pill-btn active" data-cat="all">All</button>
+        <button type="button" class="pill-btn" data-cat="engineering_assumption">Engineering Assumptions</button>
+        <button type="button" class="pill-btn" data-cat="scenario_parameter">Scenario Parameters</button>
+        <button type="button" class="pill-btn" data-cat="derived_feature">Derived from Data</button>
+      </div>
+    </div>
+    <div class="scroll-hint" aria-hidden="true">← Scroll / swipe table horizontally to view all columns →</div>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Model assumptions and parameters">
+      <table id="assumptionsTable">
+        <caption class="sr-only">Model assumptions, scenario parameters, units, and evidence categories</caption>
+        <thead><tr><th scope="col">Setting</th><th scope="col">Value &amp; Unit</th><th scope="col">Evidence Type</th><th scope="col">Why This Value Was Chosen</th></tr></thead>
+        <tbody>$assumptions_rows_html</tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <strong>GridForge</strong> · MIT Open-Source Benchmark · Run <code>$run_id</code> · Commit <code>$git_commit</code> · Held-Out Window: <code>2024-07-01</code> to <code>2025-06-17</code> (PGCB UCI ID 1175)<br />
+  <a href="$github_url" target="_blank" rel="noopener">GitHub Repo</a> ·
+  <a href="$report_url" target="_blank" rel="noopener">FINAL_REPORT.md</a> ·
+  <a href="$addendum_report_url" target="_blank" rel="noopener">V1_3_ADDENDUM_REPORT.md</a> ·
+  <a href="$prereg_url" target="_blank" rel="noopener">PREREGISTRATION.md</a> ·
+  <a href="$sources_url" target="_blank" rel="noopener">Price Sources</a> ·
+  <a href="$uci_url" target="_blank" rel="noopener">PGCB Dataset</a>
+</footer>
+
+<button type="button" id="backToTopBtn" class="back-to-top" aria-label="Back to top"><span class="btn-ico ico-arrow-up" aria-hidden="true"></span>Top</button>
+
+<div id="chartTooltip" class="tooltip" role="tooltip"></div>
+<div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Zoomed chart preview">
+  <button type="button" id="lightboxCloseBtn" class="lightbox-close" aria-label="Close zoomed chart"><span class="btn-ico ico-close" aria-hidden="true"></span>Close</button>
+  <img id="lightboxImg" src="" alt="Zoomed chart" />
+</div>
+
+<script type="application/json" id="gf-bootstrap">$bootstrap_json</script>
+$app_js_tag
+</body>
+</html>

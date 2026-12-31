@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Disallow: /experiment_results/
+Sitemap: https://gridforge-flax.vercel.app/sitemap.xml

@@ -294,7 +294,9 @@ def generate_overview_plot(
         .resample("D")
         .mean()
     )
-    axes[0].plot(daily.index, daily["demand_mw"], label="Demand (MW, daily mean)", lw=0.9, alpha=0.9)
+    axes[0].plot(
+        daily.index, daily["demand_mw"], label="Demand (MW, daily mean)", lw=0.9, alpha=0.9
+    )
     axes[0].plot(
         daily.index,
         daily["generation_mw"],
@@ -433,8 +435,12 @@ def main() -> None:
         else np.nan
     )
     ls_pos_valid_gap = ls_pos[ls_pos["demand_minus_gen_mw"] > 0]
-    ls_to_shortfall_ratio = ls_pos_valid_gap["load_shedding"] / ls_pos_valid_gap["demand_minus_gen_mw"]
-    median_ls_to_shortfall = float(ls_to_shortfall_ratio.median()) if len(ls_to_shortfall_ratio) else np.nan
+    ls_to_shortfall_ratio = (
+        ls_pos_valid_gap["load_shedding"] / ls_pos_valid_gap["demand_minus_gen_mw"]
+    )
+    median_ls_to_shortfall = (
+        float(ls_to_shortfall_ratio.median()) if len(ls_to_shortfall_ratio) else np.nan
+    )
     ls_pos_median_res = float(ls_pos["balance_residual_mw"].median()) if len(ls_pos) else np.nan
     ls_pos_p95_abs_res = (
         float(ls_pos["balance_residual_mw"].abs().quantile(0.95)) if len(ls_pos) else np.nan
@@ -612,8 +618,12 @@ Across all `{observed_unique_hours:,}` unique exact-hour rows, evaluating the re
     (REPORTS_DIR / "pgcb_audit.md").write_text(audit_md, encoding="utf-8")
 
     print("Phase 1 PGCB audit complete!")
-    print(f"  Rows: {len(df_raw):,}, Exact-hour unique: {observed_unique_hours:,} ({overall_completeness_pct:.2f}%)")
-    print(f"  Demand balance within +/-5 MW: {pct_within_5mw:.2f}% (all), {ls_pos_pct_within_5mw:.2f}% (when LS > 0)")
+    print(
+        f"  Rows: {len(df_raw):,}, Exact-hour unique: {observed_unique_hours:,} ({overall_completeness_pct:.2f}%)"
+    )
+    print(
+        f"  Demand balance within +/-5 MW: {pct_within_5mw:.2f}% (all), {ls_pos_pct_within_5mw:.2f}% (when LS > 0)"
+    )
     print(f"  Reports written to: {REPORTS_DIR}")
 
 

@@ -54,7 +54,10 @@ def main() -> None:
 
     regime_counts = {
         int(k): int(v)
-        for k, v in pd.Series([b.dominant_regime for b in test_blocks]).value_counts().sort_index().items()
+        for k, v in pd.Series([b.dominant_regime for b in test_blocks])
+        .value_counts()
+        .sort_index()
+        .items()
     }
 
     families = stress_cfg["scenario_generation"]["scenario_families"]["value"]

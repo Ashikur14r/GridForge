@@ -92,15 +92,20 @@ def main() -> None:
 
     print(
         f"\nP4 Oracle (HiGHS) on {len(val_scenarios)} 72h scenarios: "
-        f"mean solve time = {np.mean(solve_times)*1000:.1f} ms, "
-        f"max = {np.max(solve_times)*1000:.1f} ms"
+        f"mean solve time = {np.mean(solve_times) * 1000:.1f} ms, "
+        f"max = {np.max(solve_times) * 1000:.1f} ms"
     )
 
     print("\nValidation Benchmark Summary [Evidence: Simulation Result — Validation Only]:")
-    print(f"{'Policy':<18} {'Mean Obj (BDT)':>15} {'Adj OpCost':>12} {'Crit ENS (kWh)':>15} {'Mean Regret':>13} {'Min Regret':>12}")
+    print(
+        f"{'Policy':<18} {'Mean Obj (BDT)':>15} {'Adj OpCost':>12} {'Crit ENS (kWh)':>15} {'Mean Regret':>13} {'Min Regret':>12}"
+    )
     for name, fn in policies:
         eps = [run_episode(sc, name, fn, params) for sc in val_scenarios]
-        regrets = [e.total_objective_bdt - o.total_objective_bdt for e, o in zip(eps, oracle_eps, strict=True)]
+        regrets = [
+            e.total_objective_bdt - o.total_objective_bdt
+            for e, o in zip(eps, oracle_eps, strict=True)
+        ]
         print(
             f"{name:<18} {np.mean([e.total_objective_bdt for e in eps]):15.2f} "
             f"{np.mean([e.adjusted_operating_cost_bdt for e in eps]):12.2f} "

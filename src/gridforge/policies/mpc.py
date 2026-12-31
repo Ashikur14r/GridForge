@@ -41,7 +41,9 @@ class MPCConfig:
     n_scenarios: int = 6  # used by P3 only
     cvar_weight: float = 0.0  # convex risk weight beta in [0, 1] (P3 only)
     cvar_alpha: float = 0.80  # CVaR confidence level (P3 only)
-    terminal_soc_value_bdt_per_kwh: float | None = 24.0  # shared backup value-to-go on truncated horizons
+    terminal_soc_value_bdt_per_kwh: float | None = (
+        24.0  # shared backup value-to-go on truncated horizons
+    )
     relax_recourse_binaries: bool = True  # exact binaries at k=0, relaxed recourse k>=1
     time_limit_seconds: float = 2.0
     fallback_p1b_threshold: float = 0.30
@@ -203,9 +205,7 @@ def solve_stochastic_milp_step(
     # --- Recourse stages k=1..H-1 for each scenario s ---
     rec_int = 0 if relax_recourse_binaries else 1
     rem_init_min = (
-        max(0, params.gen_min_on_time_hours - init_state.gen_hours_on)
-        if init_state.gen_on
-        else 0
+        max(0, params.gen_min_on_time_hours - init_state.gen_hours_on) if init_state.gen_on else 0
     )
 
     for s in range(n_scen):
@@ -325,7 +325,9 @@ def solve_stochastic_milp_step(
         if use_cvar:
             lb[v_scost(s)] = -np.inf
             # scost[s] - sum(recourse costs) == 0
-            add_row([(v_scost(s), 1.0), *[(idx_v, -val) for idx_v, val in scen_cost_terms]], 0.0, 0.0)
+            add_row(
+                [(v_scost(s), 1.0), *[(idx_v, -val) for idx_v, val in scen_cost_terms]], 0.0, 0.0
+            )
             # z[s] >= scost[s] - eta  =>  z[s] - scost[s] + eta >= 0
             add_row([(v_z(s), 1.0), (v_scost(s), -1.0), (idx_eta, 1.0)], 0.0, np.inf)
 
