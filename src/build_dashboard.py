@@ -41,7 +41,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 GITHUB_URL = "https://github.com/Ashikur14r/GridForge"
 REPORT_URL = "https://github.com/Ashikur14r/GridForge/blob/main/reports/FINAL_REPORT.md"
 PREREG_URL = "https://github.com/Ashikur14r/GridForge/blob/main/docs/PREREGISTRATION.md"
-SITE_URL = "https://gridforge-ashikur3.vercel.app"
+SITE_URL = "https://gridforge-flax.vercel.app"
 UCI_URL = "https://archive.ics.uci.edu/dataset/1175/pgcb+hourly+generation+dataset+(bangladesh)"
 PRACTICAL_THRESHOLD_BDT = 25.0
 SOLVER_TIME_LIMIT_MS = 2000
@@ -135,7 +135,7 @@ def _build_og_card(
         ax.text(cx + 26, 186, sub, fontsize=12, color="#334155", va="center")
 
     # Footer
-    ax.text(82, 88, "gridforge-ashikur3.vercel.app   ·   github.com/Ashikur14r/GridForge",
+    ax.text(82, 88, "gridforge-flax.vercel.app   ·   github.com/Ashikur14r/GridForge",
             fontsize=14, fontweight="bold", color="#0284c7", va="center")
     ax.text(1118, 88, "Synthetic site outages · Observed PGCB context",
             fontsize=12, color="#64748b", va="center", ha="right")

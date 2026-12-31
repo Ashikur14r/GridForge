@@ -2,7 +2,7 @@
 
 *All numbers trace strictly to frozen v1.1 held-out run `run_b160db1a` (git commit `f8ab08d`, 135 synthetic 72-hour scenarios, 200 distinct sampled days out of 338 eligible PGCB held-out 24h blocks, seed `202699`, HiGHS MILP) and additive `block_bootstrap_check.csv`.*
 
-**Live URLs:** https://gridforge-ashikur3.vercel.app (Vercel primary) · https://ashikur14r.github.io/GridForge/ (GitHub Pages mirror) · Offline backup: `reports/index.html`.
+**Live URLs:** https://gridforge-flax.vercel.app (Vercel primary) · https://ashikur14r.github.io/GridForge/ (GitHub Pages mirror) · Offline backup: `reports/index.html`.
 
 ---
 

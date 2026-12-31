@@ -3,7 +3,7 @@
 [![CI](https://github.com/Ashikur14r/GridForge/actions/workflows/ci.yml/badge.svg)](https://github.com/Ashikur14r/GridForge/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.10 | 3.12 | 3.14](https://img.shields.io/badge/python-3.10%20%7C%203.12%20%7C%203.14-3776AB.svg)](pyproject.toml)
-[![Live Dashboard](https://img.shields.io/badge/demo-live%20dashboard-0284c7.svg)](https://gridforge-ashikur3.vercel.app)
+[![Live Dashboard](https://img.shields.io/badge/demo-live%20dashboard-0284c7.svg)](https://gridforge-flax.vercel.app)
 
 Open-source Python simulation benchmark for backup-power scheduling (utility grid, battery energy storage, and diesel generator) at a **hypothetical** small business in Bangladesh.
 
@@ -78,7 +78,7 @@ ruff check src tests
 - `tests/` — Unit, invariant, edge-case, leakage, statistical, and dashboard integrity tests.
 
 ## Key Links & Citation
-- **Primary Live Dashboard (Vercel):** https://gridforge-ashikur3.vercel.app
+- **Primary Live Dashboard (Vercel):** https://gridforge-flax.vercel.app
 - **GitHub Pages Mirror:** https://ashikur14r.github.io/GridForge/
 - **Final Held-Out Report:** [reports/FINAL_REPORT.md](reports/FINAL_REPORT.md)
 - **Pre-Registration:** [docs/PREREGISTRATION.md](docs/PREREGISTRATION.md)

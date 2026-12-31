@@ -5,7 +5,7 @@ type: software
 version: "1.2.0"
 date-released: "2026-12-31"
 license: "MIT"
-url: "https://gridforge-ashikur3.vercel.app"
+url: "https://gridforge-flax.vercel.app"
 repository-code: "https://github.com/Ashikur14r/GridForge"
 authors:
   - alias: "Ashikur14r"
