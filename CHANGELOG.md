@@ -25,6 +25,7 @@ Every phase gate sign-off and assumption change is recorded here alongside confi
 - **Cross-OS byte reproducibility (`R3`):** `src/dashboard/build.py` LF-normalizes CSS/JS/font/text assets before hashing and writes HTML/SEO text with `newline="\n"`; `.gitattributes` pins `src/dashboard/assets/**` to `text eol=lf`.
 - **Table total-row contrast:** `.sub-code`/`.unit` inside `.row-total` now step up to `--muted` on `--accent-soft`, keeping axe-core at 0 violations in both themes.
 - **Amber badge contrast & borderless fallbacks:** light `--warn` darkened to `#a64b07` so 12 px `.badge-warn` text clears 4.5:1 on `--warn-soft`; `forced-colors` and print modes restore 1 px `CanvasText`/grey boundaries on borderless cards so separation survives without shadows.
+- **Sensitivity layout:** the tornado chart now spans the full card width above the results table instead of sharing a row with it (it was rendered at ~477 px wide on desktop with unreadably small labels and a stretched empty tile). At full width the labels are legible, the table fits its seven columns without horizontal scroll at desktop widths, and the mobile layout is unchanged.
 
 ## [1.3.0] - 2026-12-31
 

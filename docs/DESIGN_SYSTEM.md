@@ -175,6 +175,10 @@ padding and gaps; avoid arbitrary values unless optically correcting an icon.
   - KPI cards: 3 columns → 1 column ≤ 980 px, 20 px gap (16 px mobile).
   - Guide / strategy / family cards: `auto-fit, minmax(230–310px, 1fr)`, 20 px gap.
   - Figures: `auto-fit, minmax(360px, 1fr)` → single column ≤ 760 px.
+  - Sensitivity (`.sens-grid`): always one column — the tornado chart spans the
+    card width above the results table so its labels stay legible, and the
+    table's cell padding tightens to 12 px to fit all seven columns at desktop
+    width without scrolling.
   - Limits / compare panes: 2 columns → 1 column ≤ 980 px.
 - **Breakpoints:** 1080 px (tighter nav links, tighter strategy grid), 980 px
   (compact two-row top bar + pill nav, stack KPI/compare/limits), 760 px

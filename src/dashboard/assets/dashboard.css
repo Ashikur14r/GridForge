@@ -1957,6 +1957,16 @@ button.back-to-top:active {
   grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
   gap: var(--space-5);
 }
+/* Sensitivity: full-width chart above the results table so labels stay legible */
+.img-grid.sens-grid {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+.sens-grid .table-wrap th,
+.sens-grid .table-wrap td {
+  padding-left: 12px;
+  padding-right: 12px;
+}
 .img-grid > *,
 .limits > *,
 .compare-grid > *,
