@@ -1379,6 +1379,11 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
   .cta-secondary:hover {{ filter: brightness(0.97); }}
   @media (max-width: 760px) {{
     .scroll-hint {{ display: block; }}
+    .table-wrap table th:first-child,
+    .table-wrap table td:first-child {{
+      max-width: 142px; min-width: 112px; white-space: normal;
+      line-height: 1.28; font-size: 0.74rem; padding: 8px 8px;
+    }}
     .limits, .img-grid {{ grid-template-columns: minmax(0, 1fr); }}
     .topbar {{ padding: 8px 12px; }}
     .nav-links {{ display: none; }}
