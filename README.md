@@ -13,7 +13,14 @@ Open-source Python simulation benchmark for backup-power scheduling (utility gri
 - **`−189.21 BDT`** vs. Single-Forecast Planner (`P2`) — **Confirmed** (block-aware 95% CI `[-237.15, -130.96]`, Full CI ≥ 25 BDT).
 - **`+32.74 BDT`** vs. Tuned Threshold Rule (`P1b`) — **Honest null on mean** (`+25.20 BDT` adjusted operating cost, block-aware CI `[+19.12, +45.79]`), despite `P3` winning `55.6%` of individual scenarios.
 - **`135` unseen scenarios · `0` solver failures** (drawn from `200` distinct days out of `338` eligible held-out PGCB 24h blocks, `2024-07-01` to `2025-06-17`).
-- **24 kWh Sensitivity Caveat (`N = 18`):** Observed `+17.02 BDT` advantage for `P3` sits below the pre-registered `25 BDT` practical bar with no saved CI; directional clue only.
+- **24 kWh Sensitivity Caveat (`N = 18`):** Observed `+17.02 BDT` advantage for `P3` sat below `25 BDT`; **re-tested at `N = 54` with 95% CIs in `v1.3` below and refuted** (`+32.91 BDT` in `P1b`'s favor, 95% CI `[+8.63, +61.42]`).
+
+## v1.3 Exploratory Addendum (Pre-Registered at `c52e236`, Fresh Seeds)
+Kept strictly separate from frozen `run_b160db1a` (`seed = 202699`). See [reports/V1_3_ADDENDUM_REPORT.md](reports/V1_3_ADDENDUM_REPORT.md) and [docs/PRICE_AND_EQUIPMENT_SOURCES.md](docs/PRICE_AND_EQUIPMENT_SOURCES.md):
+- **Val Tuning (`N = 27`, `val_seed = 202701`):** `P3_base` selected by pre-registered guardrail (`P3_h24_cvar25` had lower obj. `2518.27` vs `2525.25` but missed `crit_ens ≤ base + 0.005` by `0.0015 kWh`, so it ran as a secondary exploratory arm).
+- **Exp A (`N = 54`, `seed = 202703`, v1.1 prices):** Replicates frozen null (`P3_base − P1b = +38.65 BDT`, CI `[+14.19, +65.83]`); `P3_h24_cvar25 − P3_base = −2.06 BDT` (CI `[−21.08, +15.39]`, n.s.).
+- **Exp B (`N = 54`, cited Dec 2026 Bangladesh prices: `16.13 BDT/kWh` incl. 5% VAT + `135.00 BDT/L` diesel):** `P1b`'s lead **widens** (`P3_base − P1b = +45.22 BDT`, CI `[+18.29, +75.00]`).
+- **Exp C (`N = 54`, `seed = 202704`, `24 kWh` battery):** **Refutes** the `N = 18` apparent flip (`P3_base − P1b = +32.91 BDT`, CI `[+8.63, +61.42]`; `P3_h24_cvar25 − P1b = +63.07 BDT`, Full CI ≥ 25 BDT). **0 solver failures** across all 4 stages.
 
 ## Architecture Overview
 ```mermaid

@@ -1,0 +1,32 @@
+{
+  "run_utc": "2026-12-31T10:33:19.995745+00:00",
+  "prereg_git_commit": "c52e236",
+  "python_version": "3.14.10",
+  "scipy_version": "1.18.1",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "logical_cpus": 12,
+  "val_seed": 202701,
+  "exp_ab_seed": 202703,
+  "exp_c_seed": 202704,
+  "n_val_scenarios": 27,
+  "n_test_scenarios_per_exp": 54,
+  "selected_variant": {
+    "name": "P3_base",
+    "horizon_hours": 12,
+    "cvar_weight": 0.0
+  },
+  "secondary_exploratory_variant": {
+    "name": "P3_h24_cvar25",
+    "horizon_hours": 24,
+    "cvar_weight": 0.25
+  },
+  "cited_prices_dec_2026": {
+    "grid_tariff_bdt_per_kwh": 16.13,
+    "grid_tariff_note": "BERC mid-2026 LT-E Commercial 15.36 BDT/kWh + 5% VAT",
+    "diesel_price_bdt_per_litre": 135.0,
+    "diesel_price_note": "BPC / MPEMR Sept 20, 2026 extraordinary gazette (extended through Dec 2026)"
+  },
+  "total_solver_failures": 0,
+  "wall_seconds": 227.2,
+  "separate_from_frozen_run": "run_b160db1a"
+}

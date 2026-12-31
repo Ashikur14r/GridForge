@@ -41,6 +41,8 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 GITHUB_URL = "https://github.com/Ashikur14r/GridForge"
 REPORT_URL = "https://github.com/Ashikur14r/GridForge/blob/main/reports/FINAL_REPORT.md"
 PREREG_URL = "https://github.com/Ashikur14r/GridForge/blob/main/docs/PREREGISTRATION.md"
+PREREG_V13_URL = "https://github.com/Ashikur14r/GridForge/blob/main/docs/PREREGISTRATION_V1_3_ADDENDUM.md"
+SOURCES_URL = "https://github.com/Ashikur14r/GridForge/blob/main/docs/PRICE_AND_EQUIPMENT_SOURCES.md"
 SITE_URL = "https://gridforge-flax.vercel.app"
 UCI_URL = "https://archive.ics.uci.edu/dataset/1175/pgcb+hourly+generation+dataset+(bangladesh)"
 PRACTICAL_THRESHOLD_BDT = 25.0
@@ -663,6 +665,97 @@ def _build_scenario_options(timelines: dict[str, Any]) -> str:
     return "\n".join(opts)
 
 
+def _build_v1_3_addendum_html() -> str:
+    """Render the separate v1.3 Exploratory Addendum section if artifacts exist."""
+    v13_dir = REPO_ROOT / "reports" / "experiment_results" / "v1_3_exploratory"
+    fig_path = REPO_ROOT / "reports" / "figures" / "11_v1_3_exploratory_summary.png"
+    meta_path = v13_dir / "metadata.json"
+    if not (meta_path.exists() and fig_path.exists()):
+        return ""
+    vmeta = json.loads(meta_path.read_text(encoding="utf-8"))
+    val_df = pd.read_csv(v13_dir / "val_tuning_summary.csv")
+    pa = pd.read_csv(v13_dir / "exp_a_paired_cis.csv")
+    pb = pd.read_csv(v13_dir / "exp_b_paired_cis.csv")
+    pc = pd.read_csv(v13_dir / "exp_c_24kwh_54_paired_cis.csv")
+    fig11_uri = _img_data_uri(fig_path)
+
+    def _pair_obj_rows(df: pd.DataFrame, label: str) -> str:
+        sub = df[df["metric"] == "total_objective_bdt"]
+        out_rows = []
+        for _, r in sub.iterrows():
+            md = float(r["mean_diff"])
+            tone = "val-good" if md < 0 else "val-warn"
+            ci_txt = f"[{float(r['ci_low_95']):+.2f}, {float(r['ci_high_95']):+.2f}]"
+            out_rows.append(
+                "<tr>"
+                f"<td><strong>{html.escape(label)}</strong></td>"
+                f"<td>{html.escape(str(r['policy_a']))} − {html.escape(str(r['policy_b']))}</td>"
+                f"<td class='num {tone}'><strong>{md:+.2f}</strong></td>"
+                f"<td class='num'>{html.escape(ci_txt)}</td>"
+                f"<td class='num'>{float(r['pct_a_better']):.1f}%</td>"
+                f"<td class='num'>{html.escape(str(r['practical_label']))}</td>"
+                "</tr>"
+            )
+        return "".join(out_rows)
+
+    val_rows = []
+    for _, r in val_df.iterrows():
+        pn = str(r["policy_name"])
+        cls = " class='row-highlight'" if pn == "P3_base" else ""
+        tag = " (Selected)" if pn == "P3_base" else (" (Lowest obj., missed ENS guardrail by 0.0015 kWh)" if pn == "P3_h24_cvar25" else "")
+        val_rows.append(
+            f"<tr{cls}>"
+            f"<td><strong>{html.escape(pn)}</strong>{html.escape(tag)}</td>"
+            f"<td class='num'>{float(r['mean_total_obj_bdt']):,.2f}</td>"
+            f"<td class='num'>{float(r['p95_total_obj_bdt']):,.2f}</td>"
+            f"<td class='num'>{float(r['mean_crit_ens_kwh']):.4f}</td>"
+            f"<td class='num'>{float(r['mean_gen_starts']):.2f}</td>"
+            f"<td class='num'>{float(r['mean_solve_ms']):.1f} ms</td>"
+            "</tr>"
+        )
+
+    return f"""
+  <!-- v1.3 Exploratory Addendum (Strictly Separate from Frozen run_b160db1a) -->
+  <section class="card" id="addendum">
+    <div class="sec-head">
+      <div>
+        <h2>v1.3 Exploratory Addendum: CVaR/24h Lookahead, Cited Dec 2026 Prices &amp; Larger 24 kWh Sweep</h2>
+        <p class="sec-desc">Pre-registered before execution (commit <code>{html.escape(str(vmeta['prereg_git_commit']))}</code>) using <strong>fresh seeds</strong> (<code>202703</code> / <code>202704</code>) — keeping frozen primary run <code>run_b160db1a</code> (<code>seed 202699</code>) 100% untouched. Total solver failures across all 4 stages: <strong>{int(vmeta['total_solver_failures'])}</strong>.</p>
+      </div>
+      <span class="ev-tag">Fresh-Seed Addendum</span>
+    </div>
+    <div class="banner" style="margin-bottom:14px;">
+      <strong>Three Honest Takeaways from v1.3:</strong>
+      (1) Doubling lookahead + adding risk aversion (<code>P3_h24_cvar25</code>) did <strong>not</strong> close the gap against <code>P1b</code> (<code>−2.06 BDT</code> vs <code>P3_base</code>, 95% CI <code>[−21.08, +15.39]</code>).
+      (2) Under <strong>cited Dec 2026 Bangladesh prices</strong> (<code>16.13 BDT/kWh</code> incl. 5% VAT + <code>135.00 BDT/L</code> diesel), <code>P1b</code>'s lead <strong>widened</strong> to <code>+45.22 BDT</code>.
+      (3) At <strong>3× larger sample (<code>N = 54</code>) for <code>24 kWh</code> battery</strong>, the apparent <code>N = 18</code> flip <strong>disappeared</strong>: <code>P3_base</code> trailed <code>P1b</code> by <code>+32.91 BDT</code> (95% CI <code>[+8.63, +61.42]</code>).
+    </div>
+    <figure role="button" tabindex="0" onclick="openLightbox(this)" onkeydown="if(event.key==='Enter'||event.key===' '){{event.preventDefault();openLightbox(this);}}" style="margin-bottom:16px;"><img src="{fig11_uri}" alt="v1.3 Exploratory Addendum 3-Panel Summary" /><figcaption>Panel A: Validation tuning (N=27). Panel B: Fresh-seed tests under v1.1 vs. cited Dec 2026 Bangladesh prices (N=54). Panel C: Larger 24 kWh sweep with 95% CIs (N=54). Click to zoom.</figcaption></figure>
+
+    <h3 style="margin:12px 0 6px; font-size:1rem;">Fresh-Seed Paired Comparisons (Total Objective, N = 54 Each, 2,000 Bootstrap Resamples)</h3>
+    <div class="scroll-hint">← Swipe table horizontally to view all columns →</div>
+    <div class="table-wrap"><table><thead><tr>
+      <th>Experiment</th><th>Comparison (A − B)</th><th>Mean Diff (BDT)</th><th>95% CI</th><th>A Won (%)</th><th>25 BDT Threshold</th>
+    </tr></thead><tbody>
+      {_pair_obj_rows(pa, 'Exp A · v1.1 Prices (13 BDT, 105 BDT/L)')}
+      {_pair_obj_rows(pb, 'Exp B · Cited Dec 2026 (16.13 BDT, 135 BDT/L)')}
+      {_pair_obj_rows(pc, 'Exp C · 24 kWh Battery (N = 54)')}
+    </tbody></table></div>
+
+    <details class="repro-box" style="margin-top:12px;">
+      <summary>Stage 1 Validation Tuning Table (<code>val</code> split, N = 27, seed 202701)</summary>
+      <div class="scroll-hint">← Swipe table horizontally to view all columns →</div>
+      <div class="table-wrap" style="margin-top:8px;"><table><thead><tr>
+        <th>Candidate Policy</th><th>Mean Total Obj. (BDT)</th><th>P95 (BDT)</th><th>Crit. ENS (kWh)</th><th>Mean Gen Starts</th><th>Mean Solve</th>
+      </tr></thead><tbody>{''.join(val_rows)}</tbody></table></div>
+    </details>
+    <p class="kpi-sub" style="margin:10px 0 0;">
+      <strong>References:</strong> <a href="{PREREG_V13_URL}" target="_blank" rel="noopener">PREREGISTRATION_V1_3_ADDENDUM.md</a> · <a href="{SOURCES_URL}" target="_blank" rel="noopener">PRICE_AND_EQUIPMENT_SOURCES.md</a> (dated BERC LT-E &amp; BPC gazettes, 186F generator curve, LiFePO4 pack cost/cycle-life, VoLL rationale).
+    </p>
+  </section>
+"""
+
+
 def _latest_run_dir() -> Path:
     runs = list((REPO_ROOT / "reports" / "experiment_results").glob("run_*"))
     if not runs:
@@ -705,6 +798,7 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
     strategy_guide_html = _build_strategy_guide_cards(summary_df, n_sc)
     block_boot_html = _build_block_bootstrap_html(run_dir)
     solver_timing_html = _build_solver_timing_html(results_df)
+    v13_addendum_html = _build_v1_3_addendum_html()
 
     fig_dir = REPO_ROOT / "reports" / "figures"
     figs = {
@@ -1702,6 +1796,8 @@ python src/build_dashboard.py</pre>
     {fail_breakdown_html}
   </section>
 
+  {v13_addendum_html}
+
   <!-- 7. Limits, Judge Q&A & Assumptions -->
   <section class="card" id="assumptions">
     <div class="sec-head">
@@ -1748,7 +1844,7 @@ python src/build_dashboard.py</pre>
 
 <footer>
   <strong>GridForge</strong> · MIT Open-Source Benchmark · Run <code>run_{html.escape(meta['config_sha256'][:8])}</code> · Commit <code>{html.escape(str(meta['git_commit']))}</code> · Held-Out Window: <code>2024-07-01</code> to <code>2025-06-17</code> (PGCB UCI ID 1175)<br />
-  <a href="{GITHUB_URL}" target="_blank" rel="noopener">GitHub Repo</a> · <a href="{REPORT_URL}" target="_blank" rel="noopener">FINAL_REPORT.md</a> · <a href="{PREREG_URL}" target="_blank" rel="noopener">PREREGISTRATION.md</a> · <a href="{UCI_URL}" target="_blank" rel="noopener">PGCB Dataset</a>
+  <a href="{GITHUB_URL}" target="_blank" rel="noopener">GitHub Repo</a> · <a href="{REPORT_URL}" target="_blank" rel="noopener">FINAL_REPORT.md</a> · <a href="{PREREG_URL}" target="_blank" rel="noopener">PREREGISTRATION.md</a> · <a href="{SOURCES_URL}" target="_blank" rel="noopener">Price Sources</a> · <a href="{PREREG_V13_URL}" target="_blank" rel="noopener">v1.3 Addendum</a> · <a href="{UCI_URL}" target="_blank" rel="noopener">PGCB Dataset</a>
 </footer>
 
 <button type="button" id="backToTopBtn" class="back-to-top" onclick="window.scrollTo({{top:0, behavior:'smooth'}})" aria-label="Back to top">↑ Top</button>

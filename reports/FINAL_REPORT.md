@@ -130,3 +130,6 @@ python src/run_heldout_experiment.py
 python src/block_bootstrap_check.py
 python src/build_dashboard.py
 ```
+
+## 10. Follow-Up Pointer — `v1.3` Exploratory Addendum (Separate Fresh Seeds)
+Frozen `run_b160db1a` above remains immutable. A pre-registered follow-up testing `H = 24h` / `CVaR > 0`, **dated Dec 2026 Bangladesh prices** (`16.13 BDT/kWh` incl. 5% VAT, `135.00 BDT/L` diesel), and a **larger `N = 54` `24 kWh` sweep with 95% CIs** is published separately in [`reports/V1_3_ADDENDUM_REPORT.md`](V1_3_ADDENDUM_REPORT.md) with citations in [`docs/PRICE_AND_EQUIPMENT_SOURCES.md`](../docs/PRICE_AND_EQUIPMENT_SOURCES.md). Summary: `P3_h24_cvar25` did not close the gap (`−2.06 BDT`, n.s.), cited Dec 2026 prices widened `P1b`'s lead (`+45.22 BDT`), and the `N = 54` `24 kWh` sweep refuted the `N = 18` apparent flip (`+32.91 BDT`, 95% CI `[+8.63, +61.42]`, `0` solver failures).
