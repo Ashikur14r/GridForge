@@ -3,6 +3,12 @@
 All notable changes to GridForge are documented in this file.
 Every phase gate sign-off and assumption change is recorded here alongside config and doc updates.
 
+## [1.4.2] - 2026-12-31
+
+### Fixed
+- **Browser-audit dark-mode axe scan (`tests/audit/browser_audit.mjs`):** Added `renderLazySections()` scroll-warming before dark-mode and mobile axe scans so offscreen `.card-lazy { content-visibility: auto }` sections recompute computed theme colors before axe reads the full DOM.
+- **Windows CRLF noise (`.gitattributes`):** Marked generated `reports/favicon.svg`, `reports/robots.txt`, and `reports/sitemap.xml` as `-text` so local Windows rebuilds leave a clean `git status`.
+
 ## [1.4.1] - 2026-12-31
 
 ### Fixed

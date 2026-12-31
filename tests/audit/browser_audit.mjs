@@ -66,6 +66,20 @@ async function settleFrames(page) {
   );
 }
 
+// Scroll through every viewport slice so offscreen `content-visibility: auto` sections
+// recompute styles under the new theme before axe scans the full DOM.
+async function renderLazySections(page) {
+  await page.evaluate(async () => {
+    const step = Math.max(300, Math.floor(window.innerHeight * 0.8));
+    for (let y = 0; y <= document.documentElement.scrollHeight; y += step) {
+      window.scrollTo(0, y);
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    }
+    window.scrollTo(0, 0);
+  });
+  await settleFrames(page);
+}
+
 async function main() {
   const { server, baseUrl } = await startServer();
   const browser = await chromium.launch();
@@ -120,7 +134,7 @@ async function main() {
 
     // 3. Dark Mode + axe + reload persistence
     await page.click("#themeBtn");
-    await settleFrames(page);
+    await renderLazySections(page);
     assert.equal(await page.getAttribute("html", "data-theme"), "dark");
     assert.equal(await page.getAttribute("#themeBtn", "aria-pressed"), "true");
     const darkAxe = await new AxeBuilder({ page }).analyze();
@@ -138,7 +152,7 @@ async function main() {
 
     // 4. Mobile 390x844 overflow + chart touch-action + mobile axe
     await page.setViewportSize({ width: 390, height: 844 });
-    await settleFrames(page);
+    await renderLazySections(page);
     const mobOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     assert.ok(mobOverflow <= 1, `Mobile horizontal overflow: ${mobOverflow}px`);
     const touchAction = await page.locator("#singleChartWrap").evaluate((el) => getComputedStyle(el).touchAction);
