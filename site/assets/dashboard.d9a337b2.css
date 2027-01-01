@@ -762,6 +762,15 @@ button.compare-active:hover {
 .tldr-good { --chip-c: var(--good); }
 .tldr-warn { --chip-c: var(--warn); }
 .tldr-neutral { --chip-c: var(--accent); }
+a.tldr-link {
+  color: var(--text);
+  text-decoration: none;
+}
+a.tldr-link:hover {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 
 .hero-actions {
   display: flex;

@@ -382,6 +382,25 @@ def _build_claims_dict(
         & (v13_c_df["metric"] == "total_objective_bdt")
     ].iloc[0]
 
+    v15_hyb_path = (
+        REPO_ROOT
+        / "reports"
+        / "experiment_results"
+        / "v1_5_research"
+        / "study5_hybrid_paired_cis.csv"
+    )
+    v15_hyb_dec26 = 0.0
+    if v15_hyb_path.exists():
+        v15_hyb_df = pd.read_csv(v15_hyb_path)
+        v15_hyb_row = v15_hyb_df[
+            (v15_hyb_df["policy_a"] == "P3_hybrid")
+            & (v15_hyb_df["policy_b"] == p1b_name)
+            & (v15_hyb_df["metric"] == "total_objective_bdt")
+            & (v15_hyb_df["price_regime"] == "Dec 2026")
+        ]
+        if not v15_hyb_row.empty:
+            v15_hyb_dec26 = float(v15_hyb_row.iloc[0]["mean_diff"])
+
     fail_diff = float(fail_meta["p3_minus_ref_bdt"])
 
     return {
@@ -422,6 +441,8 @@ def _build_claims_dict(
         "v13_exp_c_ci_low": f"{float(v13_c_row['ci_low_95']):+.2f}",
         "v13_exp_c_ci_high": f"{float(v13_c_row['ci_high_95']):+.2f}",
         "v13_exp_c_n": int(v13_c_row["n_scenarios"]),
+        "v15_hybrid_dec26_diff": f"{v15_hyb_dec26:+.2f}",
+        "v15_hybrid_tldr": _fmt_tldr_bdt(v15_hyb_dec26),
         "fail_scenario_id": str(fail_meta["scenario_id"]),
         "fail_diff": f"{fail_diff:+.2f}",
         "fail_banner_delta": f"{fail_diff:+.1f} BDT",
@@ -860,6 +881,7 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
             "p3_vs_p2_win": f"{float(p3_vs_p2['pct_a_better']):.1f}",
             "p3_vs_p1b_diff": f"{float(p3_vs_p1b['mean_diff']):+.2f}",
             "p3_vs_p1b_tldr": _fmt_tldr_bdt(float(p3_vs_p1b["mean_diff"])),
+            "v15_hybrid_tldr": html.escape(str(claims["v15_hybrid_tldr"])),
             "p3_vs_p1b_op_diff": f"{float(p3_vs_p1b_op['mean_diff']):+.2f}",
             "p3_vs_p1b_win": f"{float(p3_vs_p1b['pct_a_better']):.1f}",
             "ens_badge_cls": ens_badge_cls,

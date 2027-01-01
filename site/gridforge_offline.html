@@ -802,6 +802,15 @@ button.compare-active:hover {
 .tldr-good { --chip-c: var(--good); }
 .tldr-warn { --chip-c: var(--warn); }
 .tldr-neutral { --chip-c: var(--accent); }
+a.tldr-link {
+  color: var(--text);
+  text-decoration: none;
+}
+a.tldr-link:hover {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 
 .hero-actions {
   display: flex;
@@ -2619,6 +2628,7 @@ footer a:hover {
           <span class="tldr-chip tldr-good">−189 BDT vs single-forecast (P2)</span>
           <span class="tldr-chip tldr-warn">+33 BDT vs tuned rule (P1b) (on mean)</span>
           <span class="tldr-chip tldr-neutral">135 scenarios · 0 solver failures</span>
+          <a href="#v15" class="tldr-chip tldr-good tldr-link">Hybrid P3_hybrid closes gap to +5 BDT (Dec 2026) →</a>
         </div>
       </div>
       <div class="hero-actions">
