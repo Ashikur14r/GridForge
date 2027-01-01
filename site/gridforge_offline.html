@@ -824,7 +824,7 @@ a.tldr-link:hover {
 }
 .shop-box-warn {
   background: var(--warn-soft);
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
   padding: 12px 14px;
   font-size: var(--text-sm);
   color: var(--text);
@@ -2531,6 +2531,7 @@ footer a:hover {
   }
   .card,
   .kpi-card,
+  .shop-box,
   .how-step,
   .guide-card,
   .strat-card,
@@ -2576,7 +2577,8 @@ footer a:hover {
     content-visibility: visible !important;
     background: #ffffff !important;
   }
-  .kpi-card {
+  .kpi-card,
+  .shop-box {
     box-shadow: none !important;
     border: 1px solid #cbd5e1 !important;
   }
@@ -2985,8 +2987,8 @@ footer a:hover {
     }
     if (TIMELINES) {
       renderTimeline();
-      renderFamilies();
     }
+    renderFamilies();
   }
 
   function toggleTheme() {

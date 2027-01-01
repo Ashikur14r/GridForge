@@ -7,6 +7,19 @@
 <meta name="description" content="$og_desc" />
 <meta name="robots" content="index,follow" />
 <link rel="canonical" href="$site_url/research.html" />
+<meta property="og:title" content="GridForge — Research Details, Tables &amp; Provenance" />
+<meta property="og:description" content="$og_desc" />
+<meta property="og:type" content="website" />
+<meta property="og:locale" content="en_US" />
+<meta property="og:url" content="$site_url/research.html" />
+<meta property="og:image" content="$site_url/og_card.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="GridForge benchmark summary card showing P3 vs P1b, P3 vs P2, and solver reliability" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="GridForge — Research Details, Tables &amp; Provenance" />
+<meta name="twitter:description" content="$og_desc" />
+<meta name="twitter:image" content="$site_url/og_card.png" />
 <meta name="theme-color" content="#f2f4f7" media="(prefers-color-scheme: light)" />
 <meta name="theme-color" content="#08090c" media="(prefers-color-scheme: dark)" />
 <meta name="color-scheme" content="light dark" />
@@ -48,7 +61,7 @@ $css_tag
       <span class="eyebrow">Full Research Details · Tables, CIs &amp; Provenance</span>
       <h1 id="research-title">Research Details &amp; Reproducibility</h1>
       <p class="hero-lead">
-        Complete benchmark tables, paired and block-aware confidence intervals, solver timing, sensitivity sweeps, follow-up studies, illustrative hardware payback screening, and full parameter assumptions behind the <a href="./index.html">GridForge Overview</a>.
+        Complete benchmark tables, paired and block-aware confidence intervals, solver timing, sensitivity sweeps, follow-up studies, analytical payback formula estimate (not simulator output), and full parameter assumptions behind the <a href="./index.html">GridForge Overview</a>.
       </p>
       <div class="meta-pills">
         <span class="meta-pill">Run: $run_id</span>
@@ -117,7 +130,8 @@ $css_tag
     <details class="repro-box">
       <summary>Reproduce This Result (Commands, Run ID &amp; Artifacts)</summary>
       <p class="kpi-sub mt-2">Frozen primary run <code>$run_id</code> · Commit <code>$git_commit</code> · Config SHA-256 <code>$config_sha_prefix…</code></p>
-      <pre>pip install -e ".[dev]"
+      <pre>pip install -r requirements-dev.txt
+pip install -e . --no-deps
 python src/download_pgcb.py
 python src/audit_pgcb.py
 python src/run_heldout_experiment.py

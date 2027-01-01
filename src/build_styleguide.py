@@ -189,6 +189,7 @@ def _table_html() -> str:
         '<p class="scroll-hint has-overflow">Scroll horizontally to view all columns</p>'
         '<div class="table-wrap" tabindex="0" role="region" aria-label="Example results table">'
         "<table>"
+        '<caption class="sr-only">Example benchmark results table</caption>'
         "<thead><tr>"
         '<th scope="col">Strategy</th><th scope="col" class="num">Mean objective (BDT)</th>'
         '<th scope="col" class="num">Adjusted op. cost (BDT)</th>'

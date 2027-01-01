@@ -25,9 +25,9 @@ Kept strictly separate from frozen `run_b160db1a` (`seed = 202699`). See [report
 ## v1.5 Research & Modeling Cycle (Fresh Seeds `202801–202815`)
 See [reports/V1_5_RESEARCH_REPORT.md](reports/V1_5_RESEARCH_REPORT.md) and [docs/PREREGISTRATION_V1_5_RESEARCH.md](docs/PREREGISTRATION_V1_5_RESEARCH.md) — frozen `run_b160db1a` and `v1_3_exploratory` remain untouched (`0` core and `0` exact-recourse solver failures):
 - **Recourse Integrality Gap (Study 2):** Relaxing recourse binaries (`k ≥ 1`) added **`+32.19 BDT`** mean gap vs. exact-recourse MILP (`3.5×` faster) — explaining a major share of the frozen `P3 − P1b` deficit.
-- **Causal Tail-Guarded Hybrid `P3_hybrid` (Study 5, `SOC ≤ 0.30`):** Beat `P3_base` by **`−25.54 BDT`** (v1.1) and **`−34.59 BDT`** (Dec 2026) on fresh `N = 54` test sets, bringing the gap vs `P1b` down to `+5.45` / `+4.58 BDT` (CIs include `0`).
+- **Post-Hoc Tail-Guarded Hybrid `P3_hybrid` (Study 5, `SOC ≤ 0.30`):** Designed after seeing `P3_base` lose to `P1b` in `run_b160db1a`, then tested on fresh `N = 54` sets — beat `P3_base` by **`−25.54 BDT`** (v1.1) and **`−34.59 BDT`** (Dec 2026), narrowing the gap vs `P1b` to `+5.45` / `+4.58 BDT` (CIs include `0`; close to `P1b`, not better).
 - **5-Seed `P1b` Stability (Study 4):** `0.30` ranked #1 across `5 × 27 = 135` validation runs (`2,550.07 BDT`, `0.0000 kWh` crit ENS).
-- **Upgraded `N = 54` Sweeps, Archetypes & CAPEX (Studies 6–8):** `6 kWh` cut `P1b` crit ENS `0.0936 → 0.0004 kWh` (`−11.65 BDT`); `P1b` led `Pharmacy` (`+76.17`), `Restaurant` (`+44.66`), and `168h` (`+162.04`); illustrative Dec 2026 BESS+Diesel payback is `3.25 yr` (`+192k BDT` 10-yr NPV) at `3 h/day` outages.
+- **Upgraded `N = 54` Sweeps, Archetypes & Payback Formula Estimate (Studies 6–8):** `6 kWh` cut `P1b` crit ENS `0.0936 → 0.0004 kWh` (`99.6%`, obj `−11.65 BDT`, CI crosses `0`); `P1b` led `Pharmacy` (`+76.17`), `Restaurant` (`+44.66`), and `168h` (`+162.04`, `+23.15 BDT/day` as the initial `70%` SOC buffer wears off across multi-day cycling). Study 8 is an **analytical formula estimate (not simulator output)** using hand-set battery-coverage shares (`3.25 yr` base → `4.22 yr` at `−20 pp` share for `3 h/day` outages).
 
 ## Architecture Overview
 ```mermaid
@@ -38,7 +38,7 @@ flowchart LR
     D --> E["Hourly Physics Simulator\nGrid + BESS + Diesel"]
     F["7 Dispatch Policies\nP1/P1b/P1c, P2, P3, P3-Mis, P4(LB)"] --> E
     E --> G["Evaluation & Block-Aware CIs\nrun_b160db1a CSVs + Check"]
-    G --> H["Interactive Dashboard\nsite/index.html (Light default + Dark toggle)"]
+    G --> H["Interactive Dashboard\nsite/index.html + research.html"]
 ```
 
 ## Research Question
@@ -47,7 +47,7 @@ Under identical demand, equipment, tariff, fuel-cost, and grid-availability scen
 ## Scope and Honest Limits
 - **Synthetic site outages:** [PGCB hourly data (UCI ID 1175)](https://archive.ics.uci.edu/dataset/1175/pgcb+hourly+generation+dataset+(bangladesh)) provides historical grid-stress context. BPDB daily data is a supporting cross-check reference and was not fed into `run_b160db1a`. All site-level outages are synthetic scenarios. No result may be described as a measured outage or real-world savings at a real shop.
 - **Not a controller or predictor:** GridForge is not a national digital twin, not a real-time controller, and not a feeder-level outage predictor. It must never be connected to real electrical equipment.
-- **Total Objective vs. Operating Cost:** Headline comparisons evaluate operating cost (grid + diesel + battery wear + generator starts) + terminal battery valuation + unserved-energy penalties for fixed equipment — not capital payback.
+- **Total Objective vs. Operating Cost:** Headline comparisons evaluate operating cost (grid + diesel + battery wear + generator starts) + terminal battery valuation + unserved-energy penalties for fixed equipment; Study 8's 10-year CAPEX/payback table is an **analytical formula estimate (not simulator output)** using hand-set battery-coverage shares, not verified shop payback.
 - **Evidence labels:** Every assumption, parameter, and headline metric carries an explicit evidence label (`observed source data`, `derived feature`, `engineering assumption`, `scenario parameter`, or `simulation result`); all benchmark figures and tables are labeled `simulation_result` evaluated on `scenario_parameter` inputs anchored to `observed_source_data`.
 
 ## Quickstart & Clean Installation
@@ -81,14 +81,17 @@ ruff check src tests
 | Frozen Held-Out Run + Figures `05`–`10` | `python src/run_heldout_experiment.py` | `reports/experiment_results/run_b160db1a/`, `reports/figures/06`–`10` |
 | Re-render Figures `06`–`10` from Saved CSVs | `python src/replot_results.py` | `reports/figures/06_*.png` – `10_*.png` |
 | Block-Aware Bootstrap Check | `python src/block_bootstrap_check.py` | `reports/experiment_results/run_b160db1a/block_bootstrap_check.csv` |
-| Offline & Production Dashboard + Social Preview Card | `python src/build_dashboard.py` | `site/index.html`, `site/assets/`, `site/gridforge_offline.html`, `site/og_card.png` |
+| v1.3 Exploratory Addendum | `python src/run_v1_3_exploratory.py` | `reports/experiment_results/v1_3_exploratory/`, `reports/V1_3_ADDENDUM_REPORT.md`, `reports/figures/11_*.png` |
+| v1.5 Research Cycle (Studies 1–8) | `python src/run_v1_5_research.py` | `reports/experiment_results/v1_5_research/`, `reports/V1_5_RESEARCH_REPORT.md`, `reports/figures/12_*.png` |
+| Offline & Production Dashboard + Social Preview Card | `python src/build_dashboard.py` | `site/index.html`, `site/research.html`, `site/assets/`, `site/gridforge_offline.html`, `site/og_card.png` |
 | Visual Design System Gallery | `python src/build_styleguide.py` | `docs/styleguide.html` (standalone; reuses the dashboard stylesheet) |
+| A-to-Z Bangla Master Guide PDF | `python src/build_bangla_guide.py` | `docs/GridForge_Complete_Guide_Bangla.pdf` |
 
 ## Repository Layout
-- `configs/` — YAML configuration files (`base_case.yaml`, `stress_scenarios.yaml`, `experiment.yaml`) with units, categories, sources, and sensitivity ranges.
+- `configs/` — YAML configuration files (`base_case.yaml`, `stress_scenarios.yaml`, `experiment.yaml`, `v1_5_research.yaml`) with units, categories, sources, and sensitivity ranges.
 - `data/` — `raw/` (read-only downloaded datasets, excluded from Git), `processed/`, `synthetic/`.
-- `docs/` — [Design System Guide](docs/DESIGN_SYSTEM.md) + [Visual Styleguide](docs/styleguide.html), [Project Handover Note](docs/GridForge_Project_Handover_Note.md), [Pre-Registration](docs/PREREGISTRATION.md), [Hackathon Pitch](docs/HACKATHON_PITCH.md), and historical `archive/`.
-- `site/` — Whitelisted public Vercel deployment directory (`index.html`, hashed `assets/`, standalone `gridforge_offline.html`, `og_card.png`, SEO files). Raw experiment data in `reports/experiment_results/` is tracked in Git for reproducibility and not served by Vercel.
+- `docs/` — [Design System Guide](docs/DESIGN_SYSTEM.md) + [Visual Styleguide](docs/styleguide.html), [Bangla Master Guide PDF](docs/GridForge_Complete_Guide_Bangla.pdf), [Project Handover Note](docs/GridForge_Project_Handover_Note.md), [Pre-Registration](docs/PREREGISTRATION.md), [Hackathon Pitch](docs/HACKATHON_PITCH.md), and historical `archive/`.
+- `site/` — Whitelisted public Vercel deployment directory (`index.html`, `research.html`, hashed `assets/`, standalone `gridforge_offline.html`, `og_card.png`, SEO files). Raw experiment data in `reports/experiment_results/` is tracked in Git for reproducibility and not served by Vercel.
 - `src/gridforge/` — Modular package (`data`, `features`, `scenarios`, `simulation`, `policies`, `evaluation`, `visualization`).
 - `tests/` — Unit, invariant, edge-case, leakage, statistical, and dashboard integrity tests.
 
@@ -96,7 +99,9 @@ ruff check src tests
 - **Primary Live Dashboard (Vercel):** https://gridforge-flax.vercel.app *(100% offline single-file backup: `site/gridforge_offline.html`)*
 - **Final Held-Out Report (`run_b160db1a`):** [reports/FINAL_REPORT.md](reports/FINAL_REPORT.md)
 - **v1.3 Exploratory Addendum Report:** [reports/V1_3_ADDENDUM_REPORT.md](reports/V1_3_ADDENDUM_REPORT.md)
-- **Pre-Registration:** [docs/PREREGISTRATION.md](docs/PREREGISTRATION.md) · [v1.3 Addendum Pre-Registration](docs/PREREGISTRATION_V1_3_ADDENDUM.md)
+- **v1.5 Research Cycle Report:** [reports/V1_5_RESEARCH_REPORT.md](reports/V1_5_RESEARCH_REPORT.md)
+- **Pre-Registration:** [docs/PREREGISTRATION.md](docs/PREREGISTRATION.md) · [v1.3 Addendum Pre-Registration](docs/PREREGISTRATION_V1_3_ADDENDUM.md) · [v1.5 Research Pre-Registration](docs/PREREGISTRATION_V1_5_RESEARCH.md)
+- **Bangla Master Guide (A-to-Z PDF):** [docs/GridForge_Complete_Guide_Bangla.pdf](docs/GridForge_Complete_Guide_Bangla.pdf)
 - **Hackathon Pitch & 3-Min Demo Script:** [docs/HACKATHON_PITCH.md](docs/HACKATHON_PITCH.md)
 - **Design System:** [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) · [Visual Styleguide](docs/styleguide.html) ("Quiet Precision" — tokens, components, do/don't)
 - **Citation:** See [CITATION.cff](CITATION.cff) · **License:** MIT (`LICENSE`) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Code of Conduct](CODE_OF_CONDUCT.md)

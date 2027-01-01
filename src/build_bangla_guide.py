@@ -78,7 +78,7 @@ def _capture_ui_screenshots(shot_dir: Path, *, force_refresh: bool = True) -> di
         ("explorer", "ui_02_explorer.png", "index.html", "explorer", "1280,980"),
         ("guide", "ui_03_guide.png", "index.html", "guide", "1280,860"),
         ("benchmark", "ui_04_benchmark.png", "research.html", "benchmark", "1280,900"),
-        ("v15", "ui_05_v15.png", "index.html", "v15", "1280,960"),
+        ("v15", "ui_05_v15.png", "index.html", "v15", "1280,1320"),
     ]
     paths: dict[str, Path] = {}
     to_capture = (
@@ -1207,10 +1207,10 @@ def _build_html(shots: dict[str, Path]) -> str:
     এর নিচে আছে <strong>৯টি আউটেজ টাইপের বার চার্ট</strong> (<code>#families</code> — ছোট পার্থক্য স্পষ্ট করতে ৮৫% বেসলাইন জুম ব্যবহার করা হয়েছে, প্রতিটি বারের ওপর আসল BDT মান লেখা আছে), <strong>২,০০০ বুটস্ট্র্যাপ Paired Comparison টেবিল</strong>, <strong>Block-Aware Cluster Bootstrap</strong>, এবং <strong>Solver Runtime</strong> টেবিল।
   </p>
 
-  <h3>৬.৫ এক্সটেন্ডেড সেকশন (<code>#v15</code> — Hybrid &amp; Payback), FAQ ও Footer</h3>
+  <h3>৬.৫ হাইব্রিড ও রিয়েল-প্রাইস হাইলাইট (<code>#v15</code>), FAQ ও Footer</h3>
   <figure>
-    <img src="{ui["v15"]}" alt="Hybrid Controller ও Payback সেকশন স্ক্রিনশট" />
-    <figcaption>চিত্র ৬.৫ — এক্সটেন্ডেড গবেষণা সেকশন: ৪-প্যানেল সারসংক্ষেপ চার্ট, হাইব্রিড কন্ট্রোলার তুলনা এবং নিচে ১০-বছরের হার্ডওয়্যার পেব্যাক ড্রয়ার।</figcaption>
+    <img src="{ui["v15"]}" alt="Hybrid Controller ও 6 kWh হাইলাইট সেকশন স্ক্রিনশট" />
+    <figcaption>চিত্র ৬.৫ — মূল পেজের সংক্ষিপ্ত <code>#v15</code> হাইলাইট কার্ড: পোস্ট-হক হাইব্রিড কন্ট্রোলার ও 6 kWh ফলাফল, ৪-প্যানেল সারসংক্ষেপ চার্ট, এবং <code>research.html#v15</code>-এ যাওয়ার লিংক (যেখানে সব ৮টি স্টাডি ও ফর্মুলা-এস্টিমেট পেব্যাক ড্রয়ার রয়েছে)।</figcaption>
   </figure>
   <p>
     ওয়েবসাইটের একদম নিচে রয়েছে <strong>Assumptions &amp; FAQ</strong> সেকশন (যেখানে বাটন ক্লিক করে Engineering Assumptions, Scenario Parameters ও Derived Features আলাদা ফিল্টার করা যায়), এবং <strong>Footer</strong>-এ সরাসরি GitHub, রিপোর্টসমূহ, প্রি-রেজিস্ট্রেশন, দামের উৎস এবং PGCB ডেটাসেটের লিংক।
@@ -1339,7 +1339,7 @@ source .venv/bin/activate        # Windows PowerShell: .\\.venv\\Scripts\\Activa
 pip install -r requirements-dev.txt
 pip install -e . --no-deps
 
-# ২. টেস্ট ও কোড কোয়ালিটি যাচাই (৩৬টি টেস্ট, ৫টি CI গেট)
+# ২. টেস্ট ও কোড কোয়ালিটি যাচাই (সম্পূর্ণ Pytest স্যুট, ৫টি CI গেট)
 ruff check .
 ruff format --check .
 pytest -v

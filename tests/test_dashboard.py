@@ -465,3 +465,55 @@ def test_review_disclosures_and_erratum_present() -> None:
 
     assert "Erratum" in prereg
     assert "225,000" in prereg
+
+
+def test_css_tokens_links_packaging_and_styleguide_a11y() -> None:
+    """Prevent undefined CSS custom properties, stale placeholders, broken cross-page anchors, and packaging gaps."""
+    css = (REPO_ROOT / "src" / "dashboard" / "assets" / "dashboard.css").read_text(encoding="utf-8")
+    js = (REPO_ROOT / "src" / "dashboard" / "assets" / "dashboard.js").read_text(encoding="utf-8")
+    defined_vars = set(re.findall(r"(--[a-z0-9-]+)\s*:", css))
+    used_css_vars = set(re.findall(r"var\((--[a-z0-9-]+)", css))
+    used_js_vars = set(re.findall(r'get\("(--[a-z0-9-]+)"', js))
+    assert not (used_css_vars - defined_vars), (
+        f"Undefined CSS vars in dashboard.css: {sorted(used_css_vars - defined_vars)}"
+    )
+    assert not (used_js_vars - defined_vars), (
+        f"Undefined CSS vars in dashboard.js: {sorted(used_js_vars - defined_vars)}"
+    )
+
+    site_dir = REPO_ROOT / "site"
+    page_ids: dict[str, set[str]] = {}
+    for fname in ("index.html", "research.html", "gridforge_offline.html"):
+        raw = (site_dir / fname).read_text(encoding="utf-8")
+        no_script = re.sub(r"<script[^>]*>.*?</script>", "", raw, flags=re.S)
+        unreplaced = re.findall(r"\$[a-z][a-z0-9_]{2,}", no_script)
+        assert not unreplaced, f"Unreplaced template tokens in {fname}: {unreplaced}"
+        parsed = _parse_html(raw)
+        page_ids[fname] = set(parsed.ids)
+
+    research_html = (site_dir / "research.html").read_text(encoding="utf-8")
+    for tag in ('property="og:title"', 'property="og:image"', 'name="twitter:card"'):
+        assert tag in research_html, f"Missing social meta tag on research.html: {tag}"
+    assert "pip install -r requirements-dev.txt" in research_html
+
+    for fname in ("index.html", "research.html"):
+        parsed = _parse_html((site_dir / fname).read_text(encoding="utf-8"))
+        for href in parsed.hrefs:
+            if href.startswith("./") and ".html#" in href:
+                target_name, frag = href[2:].split("#", 1)
+                assert frag in page_ids.get(target_name, set()), (
+                    f"Broken cross-page anchor in {fname}: {href}"
+                )
+
+    sg_parsed = _parse_html((REPO_ROOT / "docs" / "styleguide.html").read_text(encoding="utf-8"))
+    assert sg_parsed.table_count >= 1
+    assert sg_parsed.tables_with_caption == sg_parsed.table_count, (
+        "Every styleguide table must have a <caption>"
+    )
+
+    pyproject = (REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    assert "py-modules" in pyproject
+    assert '"build_dashboard"' in pyproject and '"audit_pgcb"' in pyproject
+
+    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    assert "not capital payback" not in readme

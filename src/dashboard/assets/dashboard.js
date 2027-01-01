@@ -62,8 +62,8 @@
     }
     if (TIMELINES) {
       renderTimeline();
-      renderFamilies();
     }
+    renderFamilies();
   }
 
   function toggleTheme() {

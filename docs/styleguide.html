@@ -810,7 +810,7 @@ a.tldr-link:hover {
 }
 .shop-box-warn {
   background: var(--warn-soft);
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
   padding: 12px 14px;
   font-size: var(--text-sm);
   color: var(--text);
@@ -2517,6 +2517,7 @@ footer a:hover {
   }
   .card,
   .kpi-card,
+  .shop-box,
   .how-step,
   .guide-card,
   .strat-card,
@@ -2562,7 +2563,8 @@ footer a:hover {
     content-visibility: visible !important;
     background: #ffffff !important;
   }
-  .kpi-card {
+  .kpi-card,
+  .shop-box {
     box-shadow: none !important;
     border: 1px solid #cbd5e1 !important;
   }
@@ -2840,7 +2842,7 @@ footer a:hover {
 </div>
 
 <h3 class="sg-sub">Tables</h3>
-<p class="scroll-hint has-overflow">Scroll horizontally to view all columns</p><div class="table-wrap" tabindex="0" role="region" aria-label="Example results table"><table><thead><tr><th scope="col">Strategy</th><th scope="col" class="num">Mean objective (BDT)</th><th scope="col" class="num">Adjusted op. cost (BDT)</th><th scope="col">Verdict</th></tr></thead><tbody><tr class="row-highlight"><td>Uncertainty-Aware Planner <span class="badge badge-accent">P3</span><div class="sub-code">p3_base</div></td><td class="num">2,553.27</td><td class="num">2,493.35</td><td><span class="badge badge-good">Featured</span></td></tr><tr class="row-oracle"><td>Hindsight Theoretical Best <span class="badge badge-bound">P4</span></td><td class="num">2,445.54</td><td class="num">2,379.20</td><td><span class="badge badge-neutral">Lower bound</span></td></tr><tr class="row-subtotal"><td>Total (all strategies, mean)</td><td class="num">2,591.50</td><td class="num">2,529.60</td><td><span class="badge badge-neutral">Subtotal</span></td></tr><tr><td><span class="sr-only">Note</span><span class="sub-code">unit: BDT / 72h run</span></td><td class="num">—</td><td class="num">—</td><td><span class="badge badge-warn">Mixed</span></td></tr><tr class="row-total"><td>Headline comparison <span class="sub-code">p3_vs_p1b</span></td><td class="num">+32.74</td><td class="num">+25.20</td><td><span class="badge badge-accent">Total</span></td></tr></tbody></table></div>
+<p class="scroll-hint has-overflow">Scroll horizontally to view all columns</p><div class="table-wrap" tabindex="0" role="region" aria-label="Example results table"><table><caption class="sr-only">Example benchmark results table</caption><thead><tr><th scope="col">Strategy</th><th scope="col" class="num">Mean objective (BDT)</th><th scope="col" class="num">Adjusted op. cost (BDT)</th><th scope="col">Verdict</th></tr></thead><tbody><tr class="row-highlight"><td>Uncertainty-Aware Planner <span class="badge badge-accent">P3</span><div class="sub-code">p3_base</div></td><td class="num">2,553.27</td><td class="num">2,493.35</td><td><span class="badge badge-good">Featured</span></td></tr><tr class="row-oracle"><td>Hindsight Theoretical Best <span class="badge badge-bound">P4</span></td><td class="num">2,445.54</td><td class="num">2,379.20</td><td><span class="badge badge-neutral">Lower bound</span></td></tr><tr class="row-subtotal"><td>Total (all strategies, mean)</td><td class="num">2,591.50</td><td class="num">2,529.60</td><td><span class="badge badge-neutral">Subtotal</span></td></tr><tr><td><span class="sr-only">Note</span><span class="sub-code">unit: BDT / 72h run</span></td><td class="num">—</td><td class="num">—</td><td><span class="badge badge-warn">Mixed</span></td></tr><tr class="row-total"><td>Headline comparison <span class="sub-code">p3_vs_p1b</span></td><td class="num">+32.74</td><td class="num">+25.20</td><td><span class="badge badge-accent">Total</span></td></tr></tbody></table></div>
 </section>
 <section class="card" id="dark"><div class="sec-head"><div><h2>Dark theme</h2><p class="sec-desc">Ink canvas, soft white text, the same cobalt accent and semantic hues. Compare one to one with the light previews above.</p></div><span class="ev-tag">theme · dark</span></div>
 <h3 class="sg-sub" style="margin-top:34px">Dark theme preview</h3>

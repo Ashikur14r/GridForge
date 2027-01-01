@@ -45,6 +45,10 @@ Changelog = "https://github.com/Ashikur14r/GridForge/blob/main/CHANGELOG.md"
 gridforge-build-dashboard = "build_dashboard:main"
 gridforge-audit-pgcb = "audit_pgcb:main"
 
+[tool.setuptools]
+package-dir = { "" = "src" }
+py-modules = ["build_dashboard", "audit_pgcb"]
+
 [tool.setuptools.packages.find]
 where = ["src"]
 
