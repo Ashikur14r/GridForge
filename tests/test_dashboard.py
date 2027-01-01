@@ -443,3 +443,25 @@ def test_default_run_pinned_and_styleguide_data_parity(tmp_path: Path) -> None:
         "60.0%",
     ):
         assert expected in sg_text, f"Styleguide drifted — missing {expected}"
+
+
+def test_review_disclosures_and_erratum_present() -> None:
+    """Guard against regressions on payback formula label, 7-day breakdown, hybrid disclosure & erratum."""
+    index_html = (REPO_ROOT / "site" / "index.html").read_text(encoding="utf-8")
+    research_html = (REPO_ROOT / "site" / "research.html").read_text(encoding="utf-8")
+    offline_html = (REPO_ROOT / "site" / "gridforge_offline.html").read_text(encoding="utf-8")
+    prereg = (REPO_ROOT / "docs" / "PREREGISTRATION.md").read_text(encoding="utf-8")
+
+    assert "not simulator output" in index_html
+    assert "designed after" in index_html
+    assert "post-hoc" in index_html
+
+    for name, txt in (("research.html", research_html), ("gridforge_offline.html", offline_html)):
+        assert "Formula Estimate" in txt, f"Missing Formula Estimate label in {name}"
+        assert "not simulator output" in txt, f"Missing non-simulator note in {name}"
+        assert "3.23 h/day" in txt, f"Missing recharge note in {name}"
+        assert "+23.15 BDT/day" in txt, f"Missing 7-day diagnostic in {name}"
+        assert "designed after" in txt, f"Missing post-hoc hybrid disclosure in {name}"
+
+    assert "Erratum" in prereg
+    assert "225,000" in prereg

@@ -44,3 +44,8 @@ A difference between two policies is declared **meaningful** only if:
 - At least one concrete failure case where `P3_stoch_mpc` loses to a simpler policy will be plotted and analyzed.
 - Code and configs are committed to Git **before** running `src/run_heldout_experiment.py` so `metadata.json` records the exact reproducible commit SHA.
 - All results are operating-cost comparisons under **synthetic** site outage scenarios for fixed equipment; no claim of measured shop outages or guaranteed real-world savings will be made.
+
+## 5. Dated Erratum (2027-01-01) — Battery Wear Rationale Shorthand
+- **Frozen file preserved:** `configs/base_case.yaml` (`SHA-256 b160db1a998e...`) is intentionally left byte-immutable so the frozen run hash and `SHA256SUMS` manifests remain valid.
+- **Numerical parameter unchanged:** `degradation_cost_bdt_per_kwh = 4.0` BDT/kWh (charge + discharge throughput) is unchanged across `run_b160db1a`.
+- **Rationale arithmetic correction:** The original inline comment in `configs/base_case.yaml` wrote `~120k BDT 12 kWh pack over ~3,000 cycles => ~8 BDT/kWh round-trip`, which misstates the arithmetic (`120,000 / (3,000 × 12) = 3.33 BDT/kWh` discharge-only, or `~2.08 BDT/kWh` on charge + discharge throughput at 80% DoD). The verified Bangladesh LiFePO4 basis supporting `4.0 BDT/kWh` is **`~225,000 BDT / (3,000 × 19.2 kWh charge+discharge) = 3.91 ≈ 4.0 BDT/kWh`** (see `docs/PRICE_AND_EQUIPMENT_SOURCES.md`). Note that a lower wear rate would favor `P1b_tuned_30` even further because `P1b` cycles more battery energy (`30.64 kWh`) than `P3_stoch_mpc` (`23.18 kWh`).

@@ -100,7 +100,7 @@
         <div class="kpi-card">
           <div class="kpi-top"><span class="kpi-label">Hybrid Tracked Close to P1b</span><span class="badge badge-neutral">Close · Not Better</span></div>
           <div class="kpi-val val-good">+4.58 BDT</div>
-          <p class="kpi-sub"><strong>P3_hybrid − P1b</strong> under real Dec 2026 prices (N=54, 95% CI <code>[-3.89, +15.14]</code>). Adding a causal guard trimmed P3_base's loss by <strong>-34.59 BDT</strong>.</p>
+          <p class="kpi-sub"><strong>P3_hybrid − P1b</strong> (Dec 2026 prices, N=54, 95% CI <code>[-3.89, +15.14]</code>) — post-hoc follow-up designed after seeing P3 lose (fresh seeds). Trimmed P3_base's loss by <strong>-34.59 BDT</strong>.</p>
         </div>
         <div class="kpi-card">
           <div class="kpi-top"><span class="kpi-label">Mean Unmet Critical Load (P3)</span><span class="badge badge-warn">12 / 135 runs affected</span></div>
@@ -110,7 +110,7 @@
       </div>
 
       <div class="banner">
-        <strong>Scope &amp; Metric Notice:</strong> All shop-level outages are <strong>synthetic scenarios</strong> (national PGCB data gives stress context only). <strong>Total Objective</strong> combines <strong>operating cost</strong> (grid, diesel, battery wear, generator starts) + <strong>terminal battery valuation</strong> + <strong>unserved-energy penalties</strong>. Primary dispatch tests use fixed equipment; the <a href="./research.html#v15">10-year CAPEX &amp; payback table</a> on Research Details is an <strong>illustrative assumption-based screening only</strong>, not verified real-world payback.
+        <strong>Scope &amp; Metric Notice:</strong> All shop-level outages are <strong>synthetic scenarios</strong> (national PGCB data gives stress context only). <strong>Total Objective</strong> combines <strong>operating cost</strong> (grid, diesel, battery wear, generator starts) + <strong>terminal battery valuation</strong> + <strong>unserved-energy penalties</strong>. Primary dispatch tests use fixed equipment; the <a href="./research.html#v15">10-year CAPEX &amp; payback table</a> on Research Details is an <strong>analytical formula estimate (not simulator output)</strong> using hand-set battery-coverage shares, not verified real-world payback.
       </div>
     </div>
   </section>
@@ -272,15 +272,15 @@
     <div class="sec-head">
       <div>
         <h2>Hybrid Controller &amp; Real-Price Highlights</h2>
-        <p class="sec-desc">Adding a simple causal guard (switch to <code>P1b</code> during high grid stress or SOC ≤ 30%) keeps <code>P3_hybrid</code> <strong>close to P1b, not better</strong>: <strong>+4.58 BDT</strong> (95% CI <code>[-3.89, +15.14]</code>) under real Dec 2026 prices.</p>
+        <p class="sec-desc">A <strong>post-hoc follow-up designed after seeing <code>P3_base</code> lose to <code>P1b</code></strong>: adding a causal guard (switch to <code>P1b</code> during high grid stress or SOC ≤ 30%) keeps <code>P3_hybrid</code> <strong>close to P1b, not better</strong> — <strong>+4.58 BDT</strong> (95% CI <code>[-3.89, +15.14]</code>) on fresh Dec 2026 scenarios (N=54).</p>
       </div>
       <span class="ev-tag">simulation_result · extended</span>
     </div>
     <div class="guide-grid">
       <div class="guide-card pick-p3">
         <div class="guide-pick val-good">Close to P1b (Not Better)</div>
-        <h3>Tail-Guarded Hybrid (P3_hybrid)</h3>
-        <p>Under Dec 2026 prices (N=54), <code>P3_hybrid</code> trimmed <code>P3_base</code>'s loss by <strong>-34.59 BDT</strong>, narrowing the gap vs. <code>P1b</code> to <strong>+4.58 BDT</strong> (CI includes zero).</p>
+        <h3>Post-Hoc Hybrid (P3_hybrid)</h3>
+        <p>Designed after diagnosing <code>P3_base</code>'s loss and tested on fresh seeds (N=54, Dec 2026 prices): <code>P3_hybrid</code> trimmed <code>P3_base</code>'s loss by <strong>-34.59 BDT</strong>, narrowing the gap vs. <code>P1b</code> to <strong>+4.58 BDT</strong> (CI includes zero).</p>
       </div>
       <div class="guide-card pick-p1b">
         <div class="guide-pick val-warn">6 kWh Small Battery (N = 54)</div>
@@ -292,10 +292,10 @@
       <button type="button" class="fig-zoom" data-action="zoom" aria-label="Zoom chart: Extended Research Summary 4-Panel Figure">
         <img src="./assets/figures/12_v1_5_research_summary.ae711f3f.webp" alt="Extended Research Summary 4-Panel Figure" width="1674" height="1107" loading="lazy" decoding="async" />
       </button>
-      <figcaption>Summary of terminal SOC check, 5-seed P1b stability, hybrid &amp; 54-run sweeps, and illustrative 10-year hardware payback screening. <span class="fig-ev">simulation_result</span></figcaption>
+      <figcaption>Summary of terminal SOC check, 5-seed P1b stability, post-hoc hybrid &amp; 54-run sweeps, and an analytical payback formula estimate (hand-set BESS shares, not simulator output). <span class="fig-ev">simulation_result</span></figcaption>
     </figure>
     <div class="details-cta-row">
-      <a class="cta-secondary" href="./research.html#v15">View all 8 studies, diagnostics &amp; illustrative payback →</a>
+      <a class="cta-secondary" href="./research.html#v15">View all 8 studies, 7-day breakdown &amp; payback formula estimate →</a>
     </div>
   </section>
 
@@ -316,7 +316,7 @@
       </div>
       <div class="limit-box">
         <strong class="val-bad">What This Does NOT Claim</strong>
-        <p class="kpi-sub mt-2">GridForge does <strong>not</strong> predict real feeder outages, does <strong>not</strong> use measured shop blackout logs, and does <strong>not</strong> claim verified real-world savings. The 10-year CAPEX/payback table in Research Details is an <strong>illustrative assumption-based screening only</strong>, not a field payback guarantee.</p>
+        <p class="kpi-sub mt-2">GridForge does <strong>not</strong> predict real feeder outages, does <strong>not</strong> use measured shop blackout logs, and does <strong>not</strong> claim verified real-world savings. The 10-year CAPEX/payback table in Research Details is an <strong>analytical formula estimate (not simulator output)</strong> based on hand-set battery-coverage shares, not a field payback guarantee.</p>
       </div>
     </div>
 
@@ -324,7 +324,7 @@
     <details><summary>Is the outage data real?</summary><p>The national Bangladesh grid-stress context (PGCB, UCI ID 1175) is real observed data (92,650 hours from 2015–2025). The individual shop outage traces are synthetic scenarios conditioned on those stress levels and tested across low, medium, and high severity.</p></details>
     <details><summary>How did you catch and fix unrealistic generator idling?</summary><p>During our self-audit of the initial v1.0 model, we caught an unrealistic shortcut: zero idling fuel let smart planners leave the diesel generator running at 0 kW for 20+ hours to avoid restart fees. In v1.1 we added a real Willans-line idling burn (0.35 L/h), a binding 2-hour minimum run time, and realistic LFP battery wear (4.0 BDT/kWh) — and published the honest new results even though the simple rule became harder to beat.</p></details>
     <details><summary>Is the comparison fair and original?</summary><p>GridForge does not claim to invent stochastic MPC. Its contribution is benchmarking rigor: identical physics simulator, identical causal <code>ForecastModel</code> for P2 and P3, identical 135 held-out scenarios, pre-registered thresholds, block-aware CIs, and mandatory failure-case reporting.</p></details>
-    <details><summary>Why are real-world savings still unverified?</summary><p>Because the frozen benchmark uses fixed illustrative prices (13 BDT/kWh, 105 BDT/L), site outages are synthetic, and resolution is hourly. Even our Dec 2026 price follow-up and 10-year payback table remain illustrative until validated with anonymized 15-minute meter and outage records from a volunteer shop in Bangladesh.</p></details>
+    <details><summary>Why are real-world savings still unverified?</summary><p>Because the frozen benchmark uses fixed illustrative prices (13 BDT/kWh, 105 BDT/L), site outages are synthetic, and resolution is hourly. Even our Dec 2026 price follow-up and 10-year payback table (an analytical formula estimate, not simulator output) remain illustrative until validated with anonymized 15-minute meter and outage records from a volunteer shop in Bangladesh.</p></details>
 
     <div class="details-cta-row">
       <a class="cta-secondary" href="./research.html#assumptions">View Full Parameter Table &amp; Provenance →</a>

@@ -10,10 +10,10 @@
 2. **Integrality gap (Study 2):** Relaxing recourse binaries (`k ≥ 1`) changed mean objective by **`+32.19 BDT`** vs. exact-recourse MILP (`3.5×` faster, `0` exact time-limit fallbacks).
 3. **Ensemble size `K` & seeds (Study 3):** Across `K ∈ {3, 6, 12}` and 3 independent RNG seeds, mean objective stabilizes while runtime scales with `K`.
 4. **5-seed `P1b` validation stability (Study 4):** Evaluating `0.20–0.50` across 5 fresh validation seeds (`135` runs) quantifies threshold-selection uncertainty.
-5. **Tail-guarded hybrid `P3_hybrid` (Study 5, selected guard `SOC ≤ 0.30`):** Evaluated on fresh held-out `test` seed `202805` (`N = 54`) under both `v1.1` and `Dec 2026` prices with full tail metrics (`mean`, `median`, `P90`, `P95`, `CVaR95`, `worst`).
+5. **Post-hoc tail-guarded hybrid `P3_hybrid` (Study 5, selected guard `SOC ≤ 0.30`):** Designed after seeing `P3_base` lose to `P1b` in `run_b160db1a`, then pre-registered and evaluated on fresh held-out `test` seed `202805` (`N = 54`) under both `v1.1` and `Dec 2026` prices with full tail metrics (`mean`, `median`, `P90`, `P95`, `CVaR95`, `worst`).
 6. **Upgraded `N = 54` sweeps (Study 6):** Replaces small `N = 18` caveats for `6 kWh`, `Dec 2026 prices`, and `3× critical penalty` with paired 95% CIs.
-7. **Archetypes & horizons (Study 7):** Tests `Pharmacy` (24h cold-chain), `Restaurant` (evening peak), `24h`, and `168h` (7-day) episodes.
-8. **Illustrative CAPEX / payback / 10-yr NPV (Study 8, `engineering_assumption`):** Screens BESS+Diesel vs. Diesel-Only across outage intensities at Dec 2026 cited prices.
+7. **Archetypes & horizons (Study 7):** Tests `Pharmacy` (24h cold-chain), `Restaurant` (evening peak), `24h`, and `168h` (7-day) episodes (with verified `168h` vs. `72h` diagnostic breakdown below).
+8. **Formula estimate — CAPEX / payback / 10-yr NPV (Study 8, `engineering_assumption`, not simulator output):** Analytical screening formula using hand-set battery-coverage shares (`95%` down to `50%`) plus `−20 pp` conservative sensitivity across outage intensities at Dec 2026 cited prices.
 
 ## Study 1 — Terminal SOC Value Sensitivity (val, N = 27)
 | terminal_soc_bdt_per_kwh | p3_mean_obj_bdt | mean_diff | ci_low_95 | ci_high_95 | mean_crit_ens_kwh | mean_gen_starts | solver_failures |
@@ -44,7 +44,9 @@ Mean relaxed − exact gap: **`+32.19 BDT`**, exact runtime multiplier: **`3.5×
 | 0.45 | 2569.69 | 75.88 | 0.00 | 0.82 |
 | 0.50 | 2586.55 | 83.67 | 0.00 | 0.92 |
 
-## Study 5 — Hybrid `P3_hybrid` Test Summary & Paired CIs (N = 54)
+## Study 5 — Post-Hoc Hybrid `P3_hybrid` Test Summary & Paired CIs (N = 54)
+> **Provenance note:** `P3_hybrid` is a **post-hoc follow-up design** created **after observing `P3_base` lose to `P1b_tuned_30`** on `run_b160db1a`. Tuning the guard (`SOC ≤ 0.30`) strictly on `val` and evaluating on fresh held-out `test` seed `202805` prevents overfitting to `run_b160db1a`, but it remains a follow-up finding (`close to P1b, not better`).
+
 | price_regime | policy_name | n_scenarios | mean_total_obj_bdt | median_total_obj_bdt | p90_total_obj_bdt | p95_total_obj_bdt | cvar95_total_obj_bdt | worst_total_obj_bdt | mean_adj_op_cost_bdt | mean_crit_ens_kwh | crit_ens_pos_scenarios | mean_gen_starts | mean_solve_ms | solver_failures |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | v1.1 | P1b_tuned_30 | 54 | 2618.00 | 2216.97 | 3674.96 | 4512.12 | 5287.28 | 5706.03 | 2567.18 | 0.0020 | 2 | 0.69 | 0.00 | 0 |
@@ -87,8 +89,15 @@ Mean relaxed − exact gap: **`+32.19 BDT`**, exact runtime multiplier: **`3.5×
 | Base Shop (24h Horizon) | 24 | 27 | 834.38 | 829.01 | -5.37 | -14.71 | 6.07 | 0.00 | 0.00 |
 | Base Shop (168h / 7-Day) | 168 | 27 | 5974.27 | 6136.31 | 162.04 | 87.07 | 241.81 | 0.00 | 0.0120 |
 
-## Study 8 — Illustrative CAPEX / Payback / 10-Year NPV (`engineering_assumption`)
-> All financial metrics below are illustrative engineering screening estimates using `configs/v1_5_research.yaml` cost & 10% discount-rate assumptions — **not** measured shop payback.
+### Why the 7-Day (`168h`) Gap Widens (`+162.04 BDT` vs. `+32.74 BDT` in Frozen 3-Day)
+Re-running the exact Study 7 suites (`168h` seed `202809` vs. `72h` seed `202807`, `N = 27` each) alongside frozen `run_b160db1a` (`72h`, `N = 135`) isolates the cause:
+- **Not harsher outage frequency:** Mean outage exposure is nearly identical (`3.74 h/day` in `168h` vs. `3.58 h/day` in Study 7 `72h`).
+- **Per-day loss nearly doubles:** `P3 − P1b` rises from **`+10.91 BDT/day`** (frozen `72h`) and **`+13.76 BDT/day`** (Study 7 `72h`) to **`+23.15 BDT/day`** over `168h`. `P3`'s win rate drops from `55.6%` (frozen `72h`) / `40.7%` (Study 7 `72h`) to **`29.6%`**, and the median diff flips from `−4.88 BDT` to **`+96.64 BDT`**.
+- **Physical cost breakdown (`168h`):** `P3` incurs **`+0.93` extra generator starts (`+46.30 BDT`)**, **`+2.52 h` extra diesel runtime** (driving most of the remaining `~+103 BDT` net operating gap), and **`+12.54 BDT` extra unserved penalty**. Worst families are `combined_high_stress_high_demand` (`+391.1 BDT`), `repeated_outages_short_recovery` (`+344.2 BDT`), `long_persistent_outages` (`+220.5 BDT`), and `high_stress` (`+211.9 BDT`).
+- **Mechanism:** Every episode begins at a generous `70%` SOC buffer, which protects `P3` over `24h` (`−5.37 BDT`) and Day 1 of a 3-day episode. Over 7 consecutive days, that initial buffer is dwarfed by multi-day cycling, where `P3`'s reluctance to recharge back to `90%` between outages compounds into repeated avoidable generator starts.
+
+## Study 8 — Formula Estimate: CAPEX / Payback / 10-Year NPV (`engineering_assumption`, Not Simulator Output)
+> **Analytical formula estimate (not simulator output):** Uses hand-set battery-coverage shares (`95%` down to `50%`) at `2.6 kW` average outage load, `configs/v1_5_research.yaml` hardware/10% discount-rate assumptions, and Dec 2026 cited prices (`16.13 BDT/kWh`, `135.00 BDT/L`). One full `20%–90%` battery charge (`8.4 kWh`) covers **`3.23 h/day`**, so *High* (`5.0 × 65% = 3.25 h/day`) and *Severe* (`7.0 × 50% = 3.50 h/day`) assume partial grid recharging between outages. This is **not** measured shop payback.
 
 | regime | outage_hours_per_day | bess_displaced_share | incremental_capex_bdt | diesel_only_capex_bdt | annual_net_savings_bdt | simple_payback_years | npv_10yr_bdt | evidence_label |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -96,3 +105,11 @@ Mean relaxed − exact gap: **`+32.19 BDT`**, exact runtime multiplier: **`3.5×
 | Moderate outage (3.0 h/day) | 3.00 | 0.85 | 310000.00 | 95000.00 | 95326.31 | 3.25 | 191767.56 | engineering_assumption |
 | High outage (5.0 h/day) | 5.00 | 0.65 | 310000.00 | 95000.00 | 120636.47 | 2.57 | 347287.55 | engineering_assumption |
 | Severe outage (7.0 h/day) | 7.00 | 0.50 | 310000.00 | 95000.00 | 129675.81 | 2.39 | 402830.41 | engineering_assumption |
+
+### Conservative Share Sensitivity (`−20 pp` Lower Battery-Coverage Share)
+| regime | assumed_share_base_to_low | displaced_h_per_day_low | annual_net_savings_low_bdt | payback_base_to_low_yr | npv_10yr_base_to_low_bdt |
+| --- | --- | --- | --- | --- | --- |
+| Low outage (1.5 h/day) | 95% → 75% | 1.12 | 39,810 | 5.96 → 7.79 | −74,295 → −149,357 |
+| Moderate outage (3.0 h/day) | 85% → 65% | 1.95 | 73,404 | 3.25 → 4.22 | +191,768 → +57,063 |
+| High outage (5.0 h/day) | 65% → 45% | 2.25 | 84,479 | 2.57 → 3.67 | +347,288 → +125,116 |
+| Severe outage (7.0 h/day) | 50% → 30% | 2.10 | 79,055 | 2.39 → 3.92 | +402,830 → +91,790 |

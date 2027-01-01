@@ -1,32 +1,32 @@
-# GridForge — Hackathon Pitch & 3-Minute Live Demo Guide (v1.3)
+# GridForge — Hackathon Pitch & 60-Second / 3-Minute Demo Guide (v1.5)
 
-*All numbers trace strictly to frozen v1.1 held-out run `run_b160db1a` (git commit `f8ab08d`, 135 synthetic 72-hour scenarios, 200 distinct sampled days out of 338 eligible PGCB held-out 24h blocks, seed `202699`, HiGHS MILP) and additive `block_bootstrap_check.csv`.*
+*All headline numbers trace strictly to frozen v1.1 held-out run `run_b160db1a` (git commit `f8ab08d`, 135 synthetic 72-hour scenarios, 200 distinct sampled days out of 338 eligible PGCB held-out 24h blocks, seed `202699`, HiGHS MILP) and additive `block_bootstrap_check.csv`, with follow-up checks in `v1_3_exploratory` and `v1_5_research`.*
 
-**Live URL:** https://gridforge-flax.vercel.app (Vercel primary) · Offline backup: `site/gridforge_offline.html`.
-
----
-
-## 1. 60-Second Pitch (Lead With the Self-Refutation Hook)
-> "We tried **four ways** to make the AI planner win — risk aversion (`CVaR`), double lookahead (`24 h`), real **December 2026 Bangladesh prices** (`16.13 BDT/kWh`, `135 BDT/L`), and double battery capacity (`24 kWh`, `N = 54`) — and a **30%-threshold rule (`P1b`) still wins on mean**. So we built the benchmark that tells a small shop **exactly which strategy to pick**, and proved it with pre-registered tests.
->
-> GridForge audited **92,650 hours** of real Bangladesh national grid data (PGCB, UCI ID 1175), caught and fixed a phantom-idling diesel bug in our own v1.0 simulator, and found honestly across **135 unseen synthetic 3-day scenarios**: the uncertainty-aware planner (`P3`) **crushes single-forecast planning (`P2`) by `−189.21 BDT`** (block-aware CI `[−237.15, −130.96]`), wins **`55.6%`** of individual runs vs. `P1b`, yet trails `P1b` by **`+32.74 BDT`** on mean — and our `v1.3` addendum (`c52e236`) **refuted** our own `N = 18` `24 kWh` hint at `N = 54` (`+32.91 BDT`, CI `[+8.63, +61.42]`). Zero solver failures, MIT open-source, 100% reproducible."
+**Live URL:** https://gridforge-flax.vercel.app (main overview + `/research.html` full details) · Offline backup: `site/gridforge_offline.html`.
 
 ---
 
-## 2. Three-Minute Live Dashboard Demo (`https://gridforge-flax.vercel.app`)
-1. **0:00–0:35 — Open on the 10-Second TL;DR & Decision Guide (`#tldr` → `#guide`):**
-   - Show the 3 headline chips above the fold (`−189 BDT vs P2 ✅`, `+33 BDT vs P1b ❌ on mean`, `135 scenarios / 0 failures`), then scroll to **"Which Strategy Should a Shop Actually Pick?"** so judges leave with actionable shop guidance first.
-   - State the scope clearly: *"PGCB national stress is real observed data; site-level outages are synthetic scenarios."*
-2. **0:35–1:25 — Jump Straight Into the Failure Case (`Inspect Failure Case (P1b vs P3) →`):**
-   - Click the preset button in the hero — it jumps directly to `#explorer` on `p3_failure_case` in side-by-side compare mode with the Winner Banner (**`+775.0 BDT`**, `0.000 kWh` crit ENS, **`+4 starts, +11 h` diesel**).
-   - Point out the pre-outage SOC chips, colorblind-safe hatched outage bands, dashed amber diesel line, and teal SOC dots.
-3. **1:25–2:05 — Show `P3` Beating `P2` (`−189.21 BDT`) & `P1b` Beating `P3` (`+32.74 BDT`):**
-   - Highlight the fair comparison: `P3` and `P2` share the **exact same causal `ForecastModel`**, differing only in planning for 6 possible outage futures vs. 1 best guess (`Full CI ≥ 25 BDT`).
-   - Show the honest `H1` null: `P1b` leads `P3` by **`32.74 BDT`** on mean objective (`25.20 BDT` adj. op cost) and **`98.5%` vs `91.1%`** of runs serving all critical load.
-4. **2:05–2:35 — Walk Through the `+775.01 BDT` Failure-Case Cost Breakdown:**
-   - Scroll to `#failure` (`+966 BDT` diesel, `+200 BDT` start fees, `+109 BDT` non-critical penalty, `−352 BDT` grid, `−194 BDT` wear; both kept critical ENS at `0.000 kWh`).
-5. **2:35–3:00 — Close on the `v1.3` Self-Refutation (`#addendum`):**
-   - Show **Figure 11**: pre-registered `H=24 / CVaR` (`−2.06 BDT`, n.s.), cited Dec 2026 Bangladesh prices (`16.13 BDT/kWh`, `135 BDT/L` → `P1b` lead widened to **`+45.22 BDT`**), and `N = 54` `24 kWh` sweep **refuting** the `N = 18` hint (**`+32.91 BDT`**, CI `[+8.63, +61.42]`). Close with next real-world step: a volunteer shop's anonymized 15-minute meter & outage log.
+## 1. Memorable Opening Line (Say This First)
+> **"A simple tuned rule beat our stochastic planner on average, and here is the case where the planner failed worst."**
+
+### 60-Second Core Demo (Then Stop for Questions)
+1. **0:00–0:10 — State the honest verdict:** Open `https://gridforge-flax.vercel.app/` and read the opening line above. Point to the shop-owner box (*"Start diesel at 30% battery (`P1b`) and recharge to 90% when grid power returns — simulated setup, synthetic outages"*).
+2. **0:10–0:55 — Click `Inspect Failure Case (P1b vs P3)` and walk the Explorer:** Show the side-by-side timeline (`+775.0 BDT`, `0.000 kWh` critical ENS, **`+4` extra generator starts & `+11 h` diesel** for `P3` because repeated outages arrived beyond its 12-hour lookahead). Hover 1–2 outage bands to show pre-outage SOC.
+3. **0:55–1:00 — Close & stop:** *"Our follow-up hybrid (`P3_hybrid`, designed after seeing `P3` lose) narrows that gap to `+4.58 BDT` — close to `P1b`, not better. Happy to take questions."*
+
+---
+
+## 2. Optional 3-Minute Extended Walkthrough (If Judges Want More)
+1. **0:00–0:35 — Headline & Shop Guidance (`#overview` → `#guide`):**
+   - Show the 10-second chips above the fold (`+33 BDT vs P1b`, `P3_hybrid +5 BDT`, `−189 BDT vs P2`, `135 scenarios / 0 failures`), then note honestly that `P3` trailed **all three rules** (`P1b +32.74`, `P1c +23.95`, `P1 +19.24 BDT`) on mean objective while cutting untuned `P1`'s unmet critical load.
+2. **0:35–1:25 — Failure Case in Explorer (`#explorer`):**
+   - Compare `P1b` vs `P3` side-by-side (`+775.0 BDT`, `+4 starts`, `+11 h` diesel), highlighting colorblind-safe hatched outage bands, dashed amber diesel line, and teal SOC dots.
+3. **1:25–2:05 — Cost Breakdown (`#failure`) & Trade-Off (`#tradeoff`):**
+   - Show the `+775.01 BDT` breakdown (`+966` diesel, `+200` start fees, `+109` non-critical penalty, `−352` grid, `−194` wear) and explain `P3` vs `P2` (`−189.21 BDT`, identical causal `ForecastModel`).
+4. **2:05–2:35 — Post-Hoc Hybrid & `N = 54` Sweeps (`#v15` → `/research.html`):**
+   - Note explicitly that `P3_hybrid` was **designed after seeing `P3` lose** (tested on fresh seeds, `N = 54`, `+4.58 BDT`, CI straddles zero — close to `P1b`, not better). Show `6 kWh` (`99.6%` critical ENS cut, objective CI crosses zero) and `24 kWh` reversal (`+32.91 BDT` for `P1b` at `N = 54`).
+5. **2:35–3:00 — Honest Limits (`#assumptions`):**
+   - Point out that site outages are synthetic, there is no measured shop meter log yet, and the 10-year CAPEX/payback table on `/research.html` is an **analytical formula estimate (not simulator output)** with hand-set battery-coverage shares.
 
 ---
 
@@ -35,16 +35,17 @@
   No. Hybrid battery–diesel SMPC is established literature (Parisio et al. 2014; Sachs & Sawodny 2016). Our contribution is **benchmarking rigor**: auditing 92,650 hours of PGCB data, fixing our own v1.0 phantom-idling bug, enforcing zero future leakage, pre-registering practical thresholds (`25 BDT`), running block-aware cluster bootstrap CIs, and publishing negative and failure-case findings openly.
 - **Fairness — Did every strategy face identical conditions?**  
   Yes. All 7 strategies step through the exact same `simulator.step()`, exact same 135 frozen scenarios, exact same fuel/wear/penalty parameters, and `P2` & `P3` share the exact same causal `ForecastModel`. Only `P4_oracle` sees the future — explicitly labeled as a theoretical lower bound only.
+- **Why is the 7-day (`168h`) loss `+162 BDT` vs. `+33 BDT` in the 3-day test?**  
+  Outage intensity is nearly identical (`3.74 h/day` vs. `3.58 h/day` in Study 7 `72h`), yet `P3 − P1b` nearly doubles per day (`+23.15 BDT/day` vs. `+10.91–13.76 BDT/day`), `P3`'s win rate drops from `55.6%` to `29.6%`, and median diff flips to `+96.64 BDT`. Once the initial `70%` starting SOC buffer wears off across multi-day cycling, `P3` incurs `+0.93` extra starts (`+46.30 BDT`), `+2.52 h` extra diesel runtime, and `+12.54 BDT` extra unserved penalty.
+- **Was `P3_hybrid` truly pre-registered?**  
+  It was pre-registered *before* running its fresh `val`/`test` seeds (`202801` / `202805`), **but** it is honestly labeled a **post-hoc follow-up design** created after seeing `P3_base` lose to `P1b` in `run_b160db1a`.
+- **Is the payback table simulated?**  
+  No — it is clearly labeled an **analytical formula estimate (not simulator output)** using hand-set battery-coverage shares (`95%` down to `50%`, where `High`/`Severe` assume partial grid recharging beyond one `3.23 h/day` charge), accompanied by a `−20 pp` conservative sensitivity range (`3.7–7.8 yr` payback).
 - **Real-world savings — Are these savings verified for a real shop?**  
-  No — and we never claim they are. Site outages are synthetic, electricity/diesel prices (`13 BDT/kWh`, `105 BDT/L`) are illustrative placeholders, and resolution is hourly. Real-world validation requires dated BERC/BPC tariff verification plus anonymized real shop meter and outage records.
+  No — and we never claim they are. Site outages are synthetic and resolution is hourly. Even 1–2 weeks of anonymized meter and outage logs from a volunteer shop would be the next sanity check.
 - **Reliability — Did the optimizer fail or fall back?**  
-  No. Across all 945 policy-scenario runs, HiGHS MILP recorded **0 solver failures** and **0 rule fallbacks** (mean solve time: `24.35 ms` for `P3`, max `45.18 ms`, well under the `2,000 ms` limit).
+  No. Across all 945 frozen policy-scenario runs, HiGHS MILP recorded **0 solver failures** and **0 rule fallbacks** (mean solve time: `24.35 ms` for `P3`, max `45.18 ms`, well under the `2,000 ms` limit).
 
 ## 4. Backup Checklist
 - Keep `site/gridforge_offline.html` open locally in case venue Wi-Fi drops.
 - Keep `pytest -v` (full test suite passing) and `reports/experiment_results/run_b160db1a/metadata.json` (`git_commit: "f8ab08d"`, config SHA-256) ready if asked for reproducibility proof.
-
-## Why use stochastic optimization if the simple rule wins?
-- **`P3` decisively beats deterministic forecasting (`P2`):** `-189.21 BDT` average total objective (block-aware 95% CI `[-237.15, -130.96]`, **Full CI ≥ 25 BDT**), proving that modeling outage uncertainty pays off whenever you use a lookahead planner.
-- **`P3` wins `55.6%` of individual scenarios vs. `P1b`**, even though rare severe tails pull its mean `+32.74 BDT` behind `P1b`.
-- **Strategic honesty + v1.3 follow-through:** We didn't stop at the null — we pre-registered a `v1.3` addendum (`c52e236`) testing `H = 24h` + `CVaR (β = 0.25)`, **dated Dec 2026 Bangladesh tariffs** (`16.13 BDT/kWh`, `135 BDT/L`), and a **3× larger `24 kWh` sweep (`N = 54`)**. All three confirmed the honest conclusion: `P3_h24_cvar25` didn't close the gap (`−2.06 BDT`, n.s.), higher Dec 2026 fuel widened `P1b`'s lead (`+45.22 BDT`), and the `N = 54` `24 kWh` sweep refuted the `N = 18` apparent flip (`+32.91 BDT`, CI `[+8.63, +61.42]`). That scientific-method story is what separates GridForge from hype-driven demos.

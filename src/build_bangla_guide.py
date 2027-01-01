@@ -20,6 +20,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from dashboard.tables import _compute_capex_conservative_row
 from gridforge import __version__
 from gridforge.config import load_yaml_config
 
@@ -253,6 +254,7 @@ def _build_html(shots: dict[str, Path]) -> str:
     s8 = pd.read_csv(v15_dir / "study8_capex_payback.csv")
 
     base_cfg = load_yaml_config(REPO_ROOT / "configs" / "base_case.yaml")
+    v15_cfg = load_yaml_config(REPO_ROOT / "configs" / "v1_5_research.yaml")
     cvar_map = (
         scen_df.groupby("policy_name", sort=False)["total_objective_bdt"].apply(_cvar95).to_dict()
     )
@@ -409,13 +411,18 @@ def _build_html(shots: dict[str, Path]) -> str:
         f"<td class='num'>[{float(r['ci_low_95']):+.2f}, {float(r['ci_high_95']):+.2f}]</td></tr>"
         for _, r in s7.iterrows()
     )
-    s8_rows = "".join(
-        f"<tr><td>{html.escape(str(r['regime']))}</td>"
-        f"<td class='num'>{float(r['annual_net_savings_bdt']):,.0f}</td>"
-        f"<td class='num'>{float(r['simple_payback_years']):.2f} বছর</td>"
-        f"<td class='num'><strong>{float(r['npv_10yr_bdt']):+,.0f}</strong></td></tr>"
-        for _, r in s8.iterrows()
-    )
+    s8_parts = []
+    for _, r in s8.iterrows():
+        cons = _compute_capex_conservative_row(r, v15_cfg, base_cfg)
+        b_sh = int(round(float(r["bess_displaced_share"]) * 100))
+        l_sh = int(round(cons["low_share"] * 100))
+        s8_parts.append(
+            f"<tr><td>{html.escape(str(r['regime']))}</td>"
+            f"<td class='num'>{b_sh}% → {l_sh}%</td>"
+            f"<td class='num'>{float(r['simple_payback_years']):.1f} → {cons['low_payback']:.1f} বছর</td>"
+            f"<td class='num'><strong>{float(r['npv_10yr_bdt']):+,.0f} → {cons['low_npv']:+,.0f}</strong></td></tr>"
+        )
+    s8_rows = "".join(s8_parts)
 
     gen_idle = base_cfg["generator"]["fuel_idle_litres_per_hour"]["value"]
     gen_slope = base_cfg["generator"]["fuel_litres_per_kwh"]["value"]
@@ -1050,7 +1057,8 @@ def _build_html(shots: dict[str, Path]) -> str:
 
   <div class="callout callout-warn">
     <strong>কেন v1.0 থেকে v1.1-এ ফিজিক্স আপডেট করা হয়েছিল?</strong><br/>
-    প্রথম অডিটে একটি অবাস্তব ফাঁক ধরা পড়ে: শূন্য আইডলিং খরচ থাকায় স্মার্ট প্ল্যানার জেনারেটরকে 0 kW লোডে ২০+ ঘণ্টা চালু রেখে স্টার্ট ফি এড়িয়ে যেত! <strong>v1.1</strong>-এ বাস্তব Willans-line আইডলিং খরচ (<code>0.35 L/h</code>), <code>2 ঘণ্টার</code> min-on-time এবং LFP ব্যাটারি ওয়্যার (<code>4 BDT/kWh</code>) যোগ করে সম্পূর্ণ সৎ ফলাফল প্রকাশ করা হয়েছে।
+    প্রথম অডিটে একটি অবাস্তব ফাঁক ধরা পড়ে: শূন্য আইডলিং খরচ থাকায় স্মার্ট প্ল্যানার জেনারেটরকে 0 kW লোডে ২০+ ঘণ্টা চালু রেখে স্টার্ট ফি এড়িয়ে যেত! <strong>v1.1</strong>-এ বাস্তব Willans-line আইডলিং খরচ (<code>0.35 L/h</code>), <code>2 ঘণ্টার</code> min-on-time এবং LFP ব্যাটারি ওয়্যার (<code>4 BDT/kWh</code>) যোগ করে সম্পূর্ণ সৎ ফলাফল প্রকাশ করা হয়েছে।<br/>
+    <strong>Erratum (2027-01-01 — ব্যাটারি ক্ষয়ের হিসাব সংশোধন):</strong> ফ্রোজেন <code>configs/base_case.yaml</code> ফাইলের হ্যাশ অক্ষত রাখতে ফাইলটি অপরিবর্তিত রাখা হয়েছে, আর <code>4.0 BDT/kWh</code> মানও অপরিবর্তিত আছে। মূল কমেন্টের <code>~120k BDT</code> সংক্ষিপ্ত হিসাবটি সংশোধন করে <code>docs/PREREGISTRATION.md</code>-এ নথিভুক্ত করা হয়েছে — সঠিক বাংলাদেশের বাজারভিত্তিক হিসাব হলো <code>~225,000 BDT / (3,000 × 19.2 kWh) = 3.91 ≈ 4.0 BDT/kWh</code>।
   </div>
 
   <h3>সবচেয়ে গুরুত্বপূর্ণ হিসাব: Operating Cost বনাম Total Objective</h3>
@@ -1122,9 +1130,9 @@ def _build_html(shots: dict[str, Path]) -> str:
         <td>শুধুমাত্র তুলনার "সর্বনিম্ন তাত্ত্বিক সীমা" (floor) হিসেবে ব্যবহৃত; বাস্তবে মোতায়েনযোগ্য নয়।</td>
       </tr>
       <tr>
-        <td><strong>P3_hybrid — টেইল-গার্ডেড হাইব্রিড</strong><br/><span class="sub">v1.5 Extended · Causal</span></td>
+        <td><strong>P3_hybrid — টেইল-গার্ডেড হাইব্রিড</strong><br/><span class="sub">Post-hoc Follow-up · Causal</span></td>
         <td>সাধারণ সময়ে <code>P3</code> চালায়, কিন্তু <strong>গ্রিড স্ট্রেস বেশি হলে (<code>regime ≥ 2</code>)</strong> বা <strong>ব্যাটারি ≤ ৩০% হলে</strong> সাথে সাথে <code>P1b</code> রুলে সুইচ করে।</td>
-        <td><strong>সফল সমাধান!</strong> নতুন N=54 টেস্টে মূল P3-কে −25.54 BDT (v1.1) ও −34.59 BDT (Dec 2026) হারায় এবং <code>P1b</code>-এর কাছাকাছি নিয়ে আসে (<strong>+4.58 BDT</strong>, CI শূন্য অতিক্রম করে — কাছাকাছি, সেরা নয়)।</td>
+        <td><strong>পোস্ট-হক ফলো-আপ (P3 হারার পর ডিজাইনকৃত):</strong> নতুন N=54 টেস্টে মূল P3-কে −25.54 BDT (v1.1) ও −34.59 BDT (Dec 2026) হারায় এবং <code>P1b</code>-এর কাছাকাছি নিয়ে আসে (<strong>+4.58 BDT</strong>, CI শূন্য অতিক্রম করে — কাছাকাছি, সেরা নয়)।</td>
       </tr>
     </tbody>
   </table>
@@ -1255,10 +1263,10 @@ def _build_html(shots: dict[str, Path]) -> str:
     <tbody>{v13_tbl_rows}</tbody>
   </table>
 
-  <h3>৭.৭ এক্সটেন্ডেড রিসার্চের ৪-প্যানেল চার্ট (<code>Fig 12</code> — Hybrid &amp; Payback)</h3>
+  <h3>৭.৭ এক্সটেন্ডেড রিসার্চের ৪-প্যানেল চার্ট (<code>Fig 12</code> — Hybrid &amp; Payback Formula)</h3>
   <figure>
     <img src="{figs["f12"]}" alt="Extended Research 4-Panel Summary" />
-    <figcaption><strong>প্যানেল A (Terminal SOC):</strong> শেষ-সময়ের ব্যাটারি মূল্য 0 → 24 BDT/kWh বাড়ালে <code>P3 − P1b</code> ব্যবধান কমে +59.04 BDT-তে স্থির হয় (16.13 ও 24.00 হুবহু একই!)। <strong>প্যানেল B (5-Seed Stability):</strong> ৫টি আলাদা ভ্যালিডেশন সিডে (135 রান) <code>0.30</code> থ্রেশহোল্ডই একদম সর্বনিম্ন খরচ দেয়। <strong>প্যানেল C (Hybrid &amp; N=54):</strong> সবুজ বার মানে P3/Hybrid এগিয়ে, কমলা মানে P1b এগিয়ে। <strong>প্যানেল D (10-Yr NPV):</strong> দিনে ৩+ ঘণ্টা লোডশেডিং থাকলে ডিসেম্বর ২০২৬ দামে BESS+Diesel বিনিয়োগ লাভজনক হয়।</figcaption>
+    <figcaption><strong>প্যানেল A (Terminal SOC):</strong> শেষ-সময়ের ব্যাটারি মূল্য 0 → 24 BDT/kWh বাড়ালে <code>P3 − P1b</code> ব্যবধান কমে +59.04 BDT-তে স্থির হয় (16.13 ও 24.00 হুবহু একই!)। <strong>প্যানেল B (5-Seed Stability):</strong> ৫টি আলাদা ভ্যালিডেশন সিডে (135 রান) <code>0.30</code> থ্রেশহোল্ডই একদম সর্বনিম্ন খরচ দেয়। <strong>প্যানেল C (Post-Hoc Hybrid &amp; N=54):</strong> সবুজ বার মানে P3/Hybrid এগিয়ে, কমলা মানে P1b এগিয়ে। <strong>প্যানেল D (10-Yr NPV ফর্মুলা এস্টিমেট):</strong> এটি হাতে ধরা ব্যাটারি শেয়ার দিয়ে তৈরি বিশ্লেষণমূলক <em>ফর্মুলা এস্টিমেট (সিমুলেটর আউটপুট নয়)</em>।</figcaption>
   </figure>
 
   <div class="grid-2">
@@ -1284,18 +1292,20 @@ def _build_html(shots: dict[str, Path]) -> str:
     </div>
   </div>
 
-  <h4>স্টাডি ৫ — টেইল-গার্ডেড Hybrid কন্ট্রোলার (নতুন টেস্ট, N=54, গার্ড SOC ≤ 0.30)</h4>
+  <h4>স্টাডি ৫ — পোস্ট-হক টেইল-গার্ডেড Hybrid কন্ট্রোলার (নতুন টেস্ট, N=54, গার্ড SOC ≤ 0.30)</h4>
+  <p class="sub"><em>নোট: <code>run_b160db1a</code>-এ P3 হারতে দেখার পর <code>P3_hybrid</code> ডিজাইন করা হয়েছে; নতুন সিডে যাচাই হলেও এটি একটি ফলো-আপ ফলাফল।</em></p>
   <table><thead><tr><th>দামের রেজিম</th><th>তুলনা</th><th class="num">গড় পার্থক্য (BDT)</th><th class="num">95% CI</th><th class="num">A জয় (%)</th></tr></thead><tbody>{s5_rows}</tbody></table>
 
   <div class="grid-2">
     <div>
       <h4>স্টাডি ৭ — অন্য দোকান ও সময়কাল (N=27)</h4>
       <table><thead><tr><th>কেস</th><th class="num">সময়</th><th class="num">P3−P1b</th><th class="num">95% CI</th></tr></thead><tbody>{s7_rows}</tbody></table>
+      <p class="sub"><strong>কেন ৭ দিনে (+162.04 BDT) ব্যবধান বাড়ে?</strong> লোডশেডিংয়ের মাত্রা প্রায় সমান (<code>3.74</code> বনাম <code>3.58 h/day</code>), তবুও প্রতিদিনের ক্ষতি প্রায় দ্বিগুণ (<strong><code>+23.15 BDT/day</code></strong>; P3 জয় মাত্র 29.6%, Median +96.64 BDT)। ৭০% শুরুর ব্যাটারি বাফার শেষ হয়ে গেলে <code>P3</code> গড়ে <code>+0.93</code> বাড়তি স্টার্ট (<code>+46.30 BDT</code>), <code>+2.52 h</code> বেশি ডিজেল রানটাইম এবং <code>+12.54 BDT</code> বাড়তি পেনাল্টি দেয়।</p>
     </div>
     <div>
-      <h4>স্টাডি ৮ — ১০-বছরের পেব্যাক ও NPV (ডিসেম্বর ২০২৬ দাম)</h4>
-      <table><thead><tr><th>লোডশেডিং মাত্রা</th><th class="num">বার্ষিক সাশ্রয়</th><th class="num">পেব্যাক</th><th class="num">১০-বছরের NPV</th></tr></thead><tbody>{s8_rows}</tbody></table>
-      <p class="sub"><em>engineering_assumption: 405,000 BDT BESS+ইনভার্টার+জেন বনাম 95,000 BDT শুধু ডিজেল, ১০% ডিসকাউন্ট রেট।</em></p>
+      <h4>স্টাডি ৮ — ফর্মুলা এস্টিমেট (সিমুলেটর আউটপুট নয়): পেব্যাক ও NPV</h4>
+      <table><thead><tr><th>লোডশেডিং</th><th class="num">BESS শেয়ার</th><th class="num">পেব্যাক (Base→−20pp)</th><th class="num">১০-বছরের NPV</th></tr></thead><tbody>{s8_rows}</tbody></table>
+      <p class="sub"><em>ফর্মুলা এস্টিমেট (সিমুলেটর আউটপুট নয়): হাতে ধরা ব্যাটারি শেয়ার (৯৫%–৫০%) ও 2.6 kW লোডে ১ চার্জে (8.4 kWh) চলে <strong>3.23 h/day</strong>; তাই High/Severe কেসে মাঝখানে গ্রিড রিচার্জ ধরা হয়েছে। শেয়ার ২০% পয়েন্ট কমালে পেব্যাক ২.৪–৬.০ থেকে বেড়ে ৩.৭–৭.৮ বছর হয়।</em></p>
     </div>
   </div>
 
@@ -1339,10 +1349,17 @@ python src/build_dashboard.py
 python src/build_styleguide.py
 python src/build_bangla_guide.py</pre>
 
-  <h3>৯.২ হ্যাকাথন জাজদের সবচেয়ে কঠিন ৬টি প্রশ্নের প্রস্তুত উত্তর</h3>
+  <h3>৯.২ ডেমো শুরুর সেরা এক লাইন ও জাজদের কঠিন প্রশ্নোত্তর</h3>
+  <div class="callout callout-good" style="margin-bottom:10px">
+    <strong>৬০-সেকেন্ড ডেমোর ওপেনিং লাইন:</strong> <em>“একটি সাধারণ টিউনড রুল গড়ে আমাদের স্টোকাস্টিক প্ল্যানারকে হারিয়ে দিয়েছে — আর এই হলো সেই কেস যেখানে প্ল্যানার সবচেয়ে খারাপ হেরেছে।”</em> — এরপর সরাসরি এক্সপ্লোরারে <strong>Failure Case (P1b vs P3)</strong> ১ মিনিট দেখিয়ে থামুন।
+  </div>
   <div class="qa-card">
     <div class="q">প্রশ্ন ১: “সাধারণ রুল (P1b) যদি গড়ে জিতে যায়, তবে স্মার্ট অপ্টিমাইজেশন (Stochastic MPC) বানানোর মানে কী?”</div>
-    <div><strong>উত্তর:</strong> এটাই আমাদের সবচেয়ে বড় বৈজ্ঞানিক শক্তি! আমরা শুধু "AI জিতেছে" দেখানোর জন্য রেজাল্ট বদলাইনি। বরং দেখিয়েছি <strong>কেন</strong> P3 হেরেছে (১২h লুকঅ্যাহেড সীমা + +32.19 BDT রিল্যাক্সেশন গ্যাপ), এবং তারপর একটি সহজ কজাল <strong>P3_hybrid</strong> (স্ট্রেস/লো-SOC গার্ড) বানিয়ে সেই ঘাটতি +39.17 থেকে নামিয়ে মাত্র <strong>+4.58 BDT</strong>-তে নিয়ে এসেছি। অর্থাৎ বাস্তব দোকানে কখন সাধারণ রুল আর কখন হাইব্রিড ব্যবহার করতে হবে তা প্রমাণসহ জানিয়েছি।</div>
+    <div><strong>উত্তর:</strong> এটাই আমাদের সবচেয়ে বড় বৈজ্ঞানিক শক্তি! আমরা শুধু "AI জিতেছে" দেখানোর জন্য রেজাল্ট বদলাইনি। বরং দেখিয়েছি <strong>কেন</strong> P3 হেরেছে (১২h লুকঅ্যাহেড সীমা + +32.19 BDT রিল্যাক্সেশন গ্যাপ), এবং তারপর P3 হারতে দেখার পর পোস্ট-হক ফলো-আপ হিসেবে একটি সহজ কজাল <strong>P3_hybrid</strong> (স্ট্রেস/লো-SOC গার্ড) বানিয়ে নতুন সিডে সেই ঘাটতি +39.17 থেকে নামিয়ে মাত্র <strong>+4.58 BDT</strong>-তে নিয়ে এসেছি (কাছাকাছি, সেরা নয়)।</div>
+  </div>
+  <div class="qa-card">
+    <div class="q">প্রশ্ন ১খ: “৭ দিনের (168h) পরীক্ষায় ব্যবধান +33 থেকে বেড়ে +162 BDT হলো কেন?”</div>
+    <div><strong>উত্তর:</strong> লোডশেডিংয়ের হার প্রায় সমান (৩.৭৪ বনাম ৩.৫৮ ঘণ্টা/দিন), তবুও প্রতিদিনের ক্ষতি প্রায় দ্বিগুণ (+23.15 BDT/দিন)। কারণ ৭০% শুরুর ব্যাটারি বাফার ৭ দিনে ফিকে হয়ে গেলে <code>P3</code> গড়ে +0.93 বাড়তি জেনারেটর স্টার্ট (+46.30 BDT), +2.52 ঘণ্টা বেশি ডিজেল এবং +12.54 BDT বেশি পেনাল্টি দেয়।</div>
   </div>
   <div class="qa-card">
     <div class="q">প্রশ্ন ২: “আপনাদের আউটেজ ডেটা কি বাস্তব দোকানের?”</div>
@@ -1357,8 +1374,8 @@ python src/build_bangla_guide.py</pre>
     <div><strong>উত্তর:</strong> ঠিক এটাই টেইল-রিস্ক (tail risk)! ছোট বা মাঝারি লোডশেডিংয়ে P3 সামান্য সাশ্রয় করে বেশি বার জেতে (Median পার্থক্য নেগেটিভ/P3-এর পক্ষে)। কিন্তু কিছু কঠিন ব্যাক-টু-ব্যাক লোডশেডিংয়ে (যেমন Fig 10-এর +775.01 BDT ফেলিওর কেস) ৬ বার জেনারেটর স্টার্ট করায় বড় ক্ষতি হয়ে গড় খরচ বেড়ে যায়। তাই আমরা শুধু Mean না দেখিয়ে Median, P90, P95 ও CVaR 95% সবই দেখাই।</div>
   </div>
   <div class="qa-card">
-    <div class="q">প্রশ্ন ৫: “বাংলাদেশের বর্তমান দাম দিয়ে পরীক্ষা করেছেন কি?”</div>
-    <div><strong>উত্তর:</strong> হ্যাঁ! মূল ফ্রোজেন বেঞ্চমার্কে ছিল ১৩ টাকা/kWh ও ১০৫ টাকা/L। এরপর আলাদা ফলো-আপ টেস্টে (ফ্রোজেন রান না ছুঁয়ে) BERC ও BPC-এর ডিসেম্বর ২০২৬-এর বাস্তব দাম — <strong>১৬.১৩ টাকা/kWh (৫% ভ্যাটসহ)</strong> ও <strong>১৩৫ টাকা/লিটার ডিজেল</strong> — ব্যবহার করেছি, যেখানে P1b-এর সুবিধা আরও বেড়েছে এবং দিনে ৩+ ঘণ্টা লোডশেডিংয়ে BESS+Diesel-এর ১০-বছরের NPV পজিটিভ এসেছে (+192k টাকা, ৩.২৫ বছরে পেব্যাক)।</div>
+    <div class="q">প্রশ্ন ৫: “বাংলাদেশের বর্তমান দাম ও পেব্যাক কি সিমুলেটর থেকে এসেছে?”</div>
+    <div><strong>উত্তর:</strong> দামের ফলো-আপ টেস্ট (BERC/BPC ডিসেম্বর ২০২৬: <strong>১৬.১৩ টাকা/kWh</strong> ও <strong>১৩৫ টাকা/লিটার ডিজেল</strong>) সিমুলেটরে চালানো হয়েছে, যেখানে P1b-এর সুবিধা আরও বেড়েছে। তবে ১০-বছরের পেব্যাক ও NPV টেবিলটি একটি <strong>ফর্মুলা এস্টিমেট (সিমুলেটর আউটপুট নয়)</strong> — এতে হাতে ধরা ব্যাটারি শেয়ার ব্যবহার করা হয়েছে এবং −২০% পয়েন্ট কম শেয়ারের সেন্সিটিভিটিও দেখানো আছে।</div>
   </div>
   <div class="qa-card">
     <div class="q">প্রশ্ন ৬: “প্রোজেক্টটি কতটা প্রোডাকশন-রেডি এবং রিপ্রোডিউসিবল?”</div>

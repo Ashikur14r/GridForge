@@ -35,6 +35,7 @@ Because experiment outputs are computed first on a clean code snapshot and archi
   - `code_commit`: `f8ab08d` (code snapshot that executed the 135 held-out scenarios, recorded in `metadata.json`).
   - `artifact_commit`: `6a565d8` (commit that finalized/archived the frozen directory on `main`, including the additive `block_bootstrap_check.csv`).
   - Integrity manifest: `reports/experiment_results/run_b160db1a/SHA256SUMS` (verified automatically in `pytest`).
+  - Rationale erratum (`2027-01-01`): frozen `configs/base_case.yaml` stays byte-immutable; the `~120k BDT` battery-wear comment shorthand is corrected in `docs/PREREGISTRATION.md` (`~225,000 BDT / (3,000 × 19.2 kWh) = 3.91 ≈ 4.0 BDT/kWh`).
 - **`v1_3_exploratory` (Pre-Registered Fresh-Seed Addendum):**
   - `prereg_git_commit`: `c52e236` (`docs/PREREGISTRATION_V1_3_ADDENDUM.md` committed prior to running).
   - Integrity manifest: `reports/experiment_results/v1_3_exploratory/SHA256SUMS` (verified automatically in `pytest`).

@@ -100,7 +100,7 @@ $css_tag
         <div class="kpi-card">
           <div class="kpi-top"><span class="kpi-label">Hybrid Tracked Close to P1b</span><span class="badge badge-neutral">Close · Not Better</span></div>
           <div class="kpi-val val-good">$v15_hybrid_dec26_diff BDT</div>
-          <p class="kpi-sub"><strong>P3_hybrid − $p1b_code</strong> under real Dec 2026 prices (N=54, 95% CI <code>[$v15_hybrid_dec26_ci_low, $v15_hybrid_dec26_ci_high]</code>). Adding a causal guard trimmed P3_base's loss by <strong>$v15_hybrid_vs_p3_dec26 BDT</strong>.</p>
+          <p class="kpi-sub"><strong>P3_hybrid − $p1b_code</strong> (Dec 2026 prices, N=54, 95% CI <code>[$v15_hybrid_dec26_ci_low, $v15_hybrid_dec26_ci_high]</code>) — post-hoc follow-up designed after seeing P3 lose (fresh seeds). Trimmed P3_base's loss by <strong>$v15_hybrid_vs_p3_dec26 BDT</strong>.</p>
         </div>
         <div class="kpi-card">
           <div class="kpi-top"><span class="kpi-label">Mean Unmet Critical Load (P3)</span><span class="badge $ens_badge_cls">$ens_badge_txt affected</span></div>
@@ -110,7 +110,7 @@ $css_tag
       </div>
 
       <div class="banner">
-        <strong>Scope &amp; Metric Notice:</strong> All shop-level outages are <strong>synthetic scenarios</strong> (national PGCB data gives stress context only). <strong>Total Objective</strong> combines <strong>operating cost</strong> (grid, diesel, battery wear, generator starts) + <strong>terminal battery valuation</strong> + <strong>unserved-energy penalties</strong>. Primary dispatch tests use fixed equipment; the <a href="./research.html#v15">10-year CAPEX &amp; payback table</a> on Research Details is an <strong>illustrative assumption-based screening only</strong>, not verified real-world payback.
+        <strong>Scope &amp; Metric Notice:</strong> All shop-level outages are <strong>synthetic scenarios</strong> (national PGCB data gives stress context only). <strong>Total Objective</strong> combines <strong>operating cost</strong> (grid, diesel, battery wear, generator starts) + <strong>terminal battery valuation</strong> + <strong>unserved-energy penalties</strong>. Primary dispatch tests use fixed equipment; the <a href="./research.html#v15">10-year CAPEX &amp; payback table</a> on Research Details is an <strong>analytical formula estimate (not simulator output)</strong> using hand-set battery-coverage shares, not verified real-world payback.
       </div>
     </div>
   </section>
@@ -273,7 +273,7 @@ $css_tag
       </div>
       <div class="limit-box">
         <strong class="val-bad">What This Does NOT Claim</strong>
-        <p class="kpi-sub mt-2">GridForge does <strong>not</strong> predict real feeder outages, does <strong>not</strong> use measured shop blackout logs, and does <strong>not</strong> claim verified real-world savings. The 10-year CAPEX/payback table in Research Details is an <strong>illustrative assumption-based screening only</strong>, not a field payback guarantee.</p>
+        <p class="kpi-sub mt-2">GridForge does <strong>not</strong> predict real feeder outages, does <strong>not</strong> use measured shop blackout logs, and does <strong>not</strong> claim verified real-world savings. The 10-year CAPEX/payback table in Research Details is an <strong>analytical formula estimate (not simulator output)</strong> based on hand-set battery-coverage shares, not a field payback guarantee.</p>
       </div>
     </div>
 
@@ -281,7 +281,7 @@ $css_tag
     <details><summary>Is the outage data real?</summary><p>The national Bangladesh grid-stress context (PGCB, UCI ID 1175) is real observed data (92,650 hours from 2015–2025). The individual shop outage traces are synthetic scenarios conditioned on those stress levels and tested across low, medium, and high severity.</p></details>
     <details><summary>How did you catch and fix unrealistic generator idling?</summary><p>During our self-audit of the initial v1.0 model, we caught an unrealistic shortcut: zero idling fuel let smart planners leave the diesel generator running at 0 kW for 20+ hours to avoid restart fees. In v1.1 we added a real Willans-line idling burn ($gen_idle L/h), a binding $gen_min_on-hour minimum run time, and realistic LFP battery wear ($batt_deg BDT/kWh) — and published the honest new results even though the simple rule became harder to beat.</p></details>
     <details><summary>Is the comparison fair and original?</summary><p>GridForge does not claim to invent stochastic MPC. Its contribution is benchmarking rigor: identical physics simulator, identical causal <code>ForecastModel</code> for P2 and P3, identical $n_sc held-out scenarios, pre-registered thresholds, block-aware CIs, and mandatory failure-case reporting.</p></details>
-    <details><summary>Why are real-world savings still unverified?</summary><p>Because the frozen benchmark uses fixed illustrative prices ($grid_tariff_bdt BDT/kWh, $diesel_price_bdt BDT/L), site outages are synthetic, and resolution is hourly. Even our Dec 2026 price follow-up and 10-year payback table remain illustrative until validated with anonymized 15-minute meter and outage records from a volunteer shop in Bangladesh.</p></details>
+    <details><summary>Why are real-world savings still unverified?</summary><p>Because the frozen benchmark uses fixed illustrative prices ($grid_tariff_bdt BDT/kWh, $diesel_price_bdt BDT/L), site outages are synthetic, and resolution is hourly. Even our Dec 2026 price follow-up and 10-year payback table (an analytical formula estimate, not simulator output) remain illustrative until validated with anonymized 15-minute meter and outage records from a volunteer shop in Bangladesh.</p></details>
 
     <div class="details-cta-row">
       <a class="cta-secondary" href="./research.html#assumptions">View Full Parameter Table &amp; Provenance →</a>

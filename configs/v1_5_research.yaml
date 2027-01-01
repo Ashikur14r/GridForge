@@ -1,5 +1,7 @@
 # GridForge — v1.5 Research & Modeling Configuration
 # Strictly separate from frozen v1.1 base_case.yaml / experiment.yaml / run_b160db1a.
+# Erratum (2027-01-01): battery-wear rationale shorthand (~120k BDT in frozen base_case.yaml)
+# is corrected in docs/PREREGISTRATION.md (~225,000 BDT / (3,000 x 19.2 kWh) = 3.91 ~= 4.0 BDT/kWh).
 config_version: "1.5.0"
 status: "preregistered_v1_5_research"
 

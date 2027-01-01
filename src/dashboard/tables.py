@@ -10,6 +10,8 @@ from typing import Any
 
 import pandas as pd
 
+from gridforge.config import load_yaml_config
+
 PRACTICAL_THRESHOLD_BDT = 25.0
 SOLVER_TIME_LIMIT_MS = 2000
 
@@ -786,6 +788,50 @@ def build_v1_3_addendum_html(
 """
 
 
+def _compute_capex_conservative_row(
+    row: pd.Series, v15_cfg: dict[str, Any], base_cfg: dict[str, Any]
+) -> dict[str, float]:
+    """Compute conservative (−20 pp battery-coverage share) formula estimate for Study 8."""
+    cf = v15_cfg["capex_and_financing"]
+    incremental_capex = float(cf["battery_12kwh_capex_bdt"]["value"]) + float(
+        cf["inverter_5kw_capex_bdt"]["value"]
+    )
+    annual_om = float(cf["annual_om_bdt"]["value"])
+    r = float(cf["discount_rate"]["value"])
+    life = int(cf["project_life_years"]["value"])
+    rep_yr = int(cf["battery_replacement_year"]["value"])
+    rep_cost = float(cf["battery_replacement_bdt"]["value"])
+
+    grid_rate = float(v15_cfg["prices_dec_2026"]["grid_tariff_bdt_per_kwh"]["value"])
+    diesel_price = float(v15_cfg["prices_dec_2026"]["diesel_price_bdt_per_litre"]["value"])
+    idle = float(base_cfg["generator"]["fuel_idle_litres_per_hour"]["value"])
+    slope = float(base_cfg["generator"]["fuel_litres_per_kwh"]["value"])
+    start_cost = float(base_cfg["generator"]["start_cost_bdt"]["value"])
+    eta_ch = float(base_cfg["battery"]["charge_efficiency"]["value"])
+    eta_dis = float(base_cfg["battery"]["discharge_efficiency"]["value"])
+
+    avg_outage_load_kw = 2.6
+    gen_cost_per_h = (idle + avg_outage_load_kw * slope) * diesel_price
+    batt_recharge_per_h = (avg_outage_load_kw / (eta_ch * eta_dis)) * grid_rate
+    hourly_savings_bdt = gen_cost_per_h - batt_recharge_per_h
+
+    hrs_per_day = float(row["outage_hours_per_day"])
+    base_share = float(row["bess_displaced_share"])
+    low_share = max(0.25, base_share - 0.20)
+    displaced_hrs_yr = hrs_per_day * low_share * 365.0
+    starts_saved_yr = 365.0 * min(1.0, hrs_per_day * low_share / 2.0) * 0.5
+    net_cf_yr = displaced_hrs_yr * hourly_savings_bdt + starts_saved_yr * start_cost - annual_om
+    payback = incremental_capex / net_cf_yr if net_cf_yr > 0 else float("inf")
+    npv = -incremental_capex
+    for y in range(1, life + 1):
+        npv += (net_cf_yr - (rep_cost if y == rep_yr else 0.0)) / ((1.0 + r) ** y)
+    return {
+        "low_share": low_share,
+        "low_payback": payback,
+        "low_npv": npv,
+    }
+
+
 def build_v1_5_research_html(
     repo_root: Path,
     fig12_src: str,
@@ -799,6 +845,8 @@ def build_v1_5_research_html(
     if not meta_path.exists():
         return ""
     meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    v15_cfg = load_yaml_config(repo_root / "configs" / "v1_5_research.yaml")
+    base_cfg = load_yaml_config(repo_root / "configs" / "base_case.yaml")
     s2 = pd.read_csv(v15_dir / "study2_integrality_gap.csv")
     s5_ci = pd.read_csv(v15_dir / "study5_hybrid_paired_cis.csv")
     s6 = pd.read_csv(v15_dir / "study6_n54_sensitivities.csv")
@@ -886,23 +934,31 @@ def build_v1_5_research_html(
 
     capex_rows = []
     for _, r in s8.iterrows():
+        cons = _compute_capex_conservative_row(r, v15_cfg, base_cfg)
         npv = float(r["npv_10yr_bdt"])
-        tone = "val-good" if npv >= 0 else "val-bad"
+        low_npv = cons["low_npv"]
+        tone = "val-good" if low_npv >= 0 else ("val-warn" if npv >= 0 else "val-bad")
+        base_share_pct = int(round(float(r["bess_displaced_share"]) * 100))
+        low_share_pct = int(round(cons["low_share"] * 100))
         pb = float(r["simple_payback_years"])
-        pb_txt = f"{pb:.1f} yr" if pb < 50 else "N/A"
+        low_pb = cons["low_payback"]
+        pb_txt = f"{pb:.1f} → {low_pb:.1f} yr" if low_pb < 50 else "N/A"
         capex_rows.append(
             "<tr>"
             f"<td>{html.escape(str(r['regime']))}</td>"
+            f"<td class='num'>{base_share_pct}% → {low_share_pct}%</td>"
             f"<td class='num'>{float(r['annual_net_savings_bdt']):,.0f}</td>"
             f"<td class='num'>{pb_txt}</td>"
-            f"<td class='num {tone}'><strong>{npv:+,.0f}</strong></td>"
+            f"<td class='num {tone}'><strong>{npv:+,.0f} → {low_npv:+,.0f}</strong></td>"
             "</tr>"
         )
     capex_tbl = (
-        "<table><caption class='sr-only'>Illustrative 10-year CAPEX payback and NPV screening</caption>"
+        "<table><caption class='sr-only'>Analytical formula estimate for 10-year CAPEX payback and NPV with share sensitivity</caption>"
         "<thead><tr>"
-        "<th scope='col'>Outage Intensity</th><th scope='col'>Annual Net Savings (BDT)</th>"
-        "<th scope='col'>Simple Payback</th><th scope='col'>10-yr NPV (BDT)</th>"
+        "<th scope='col'>Outage Intensity</th><th scope='col'>Assumed BESS Share</th>"
+        "<th scope='col'>Annual Savings (Base)</th>"
+        "<th scope='col'>Simple Payback (Base → −20 pp share)</th>"
+        "<th scope='col'>10-yr NPV (Base → −20 pp share)</th>"
         "</tr></thead><tbody>" + "".join(capex_rows) + "</tbody></table>"
     )
 
@@ -911,7 +967,7 @@ def build_v1_5_research_html(
     <div class="sec-head">
       <div>
         <h2>Hybrid Controller, Other Shop Types &amp; Hardware Payback</h2>
-        <p class="sec-desc">Extended tests on fresh scenarios: tail-guarded hybrid dispatch, alternative shop profiles, 24h vs. 7-day horizons, solver gap diagnostics (<strong>{s2_gap:+.2f} BDT</strong>, {s2_ratio:.1f}× faster), and 10-year hardware payback. Core solver failures: <strong>{int(meta["core_solver_failures"])}</strong>.</p>
+        <p class="sec-desc">Extended follow-up tests on fresh scenarios: tail-guarded hybrid dispatch (<strong>post-hoc follow-up designed after seeing <code>P3_base</code> lose to <code>P1b</code></strong>), alternative shop profiles, 24h vs. 7-day horizons, solver gap diagnostics (<strong>{s2_gap:+.2f} BDT</strong>, {s2_ratio:.1f}× faster), and an analytical payback formula estimate. Core solver failures: <strong>{int(meta["core_solver_failures"])}</strong>.</p>
       </div>
       <span class="ev-tag">simulation_result · extended</span>
     </div>
@@ -919,14 +975,18 @@ def build_v1_5_research_html(
       <button type="button" class="fig-zoom" data-action="zoom" aria-label="Zoom chart: Extended Research Summary 4-Panel Figure">
         <img src="{fig12_src}" alt="Extended Research Summary 4-Panel Figure" width="{w}" height="{h}" loading="lazy" decoding="async" />
       </button>
-      <figcaption>Panel A: Terminal SOC value-to-go sweep. Panel B: 5-seed P1b threshold stability. Panel C: Hybrid controller &amp; 54-run sweeps with 95% CIs. Panel D: Illustrative 10-yr BESS+Diesel NPV (Dec 2026 prices). <span class="fig-ev">simulation_result</span></figcaption>
+      <figcaption>Panel A: Terminal SOC value-to-go sweep. Panel B: 5-seed P1b threshold stability. Panel C: Post-hoc hybrid controller &amp; 54-run sweeps with 95% CIs. Panel D: Analytical formula estimate for 10-yr BESS+Diesel NPV (hand-set BESS shares, not simulator output). <span class="fig-ev">simulation_result</span></figcaption>
     </figure>
     <h3 class="subhead-sm">Paired Comparisons: Hybrid Controller, 54-Run Sweeps, Shop Profiles &amp; Horizons</h3>
     {_wrap_table(main_tbl, "Extended research paired comparisons")}
+    <div class="caveat-box mt-3">
+      <strong>Why the 7-Day (<code>168h</code>) Gap Widens (<code>+162.04 BDT</code> vs. <code>+32.74 BDT</code> in 3-Day):</strong>
+      Outage intensity in the 7-day set is nearly identical to Study 7's 72h set (<code>3.74 h/day</code> vs. <code>3.58 h/day</code>), yet <code>P3 − P1b</code> nearly doubles per day (<strong><code>+23.15 BDT/day</code></strong> vs. <code>+10.91–13.76 BDT/day</code>), <code>P3</code>'s win rate falls from <code>55.6%</code> to <code>29.6%</code>, and median diff flips from <code>−4.88</code> to <code>+96.64 BDT</code>. Diagnostic breakdown shows <strong><code>+0.93</code> extra generator starts (<code>+46.30 BDT</code>)</strong>, <strong><code>+2.52 h</code> extra diesel runtime</strong>, and <strong><code>+12.54 BDT</code> extra unserved penalty</strong> — concentrated in severe and repeated outage families (<code>+212</code> to <code>+391 BDT</code>) once the initial <code>70%</code> starting SOC buffer wears off across multi-day cycling.
+    </div>
     <details class="repro-box mt-3">
-      <summary>Hardware CAPEX, Simple Payback &amp; 10-Year NPV Screening (<code>engineering_assumption</code>)</summary>
-      <p class="kpi-sub mt-2">Pre-registered v1.5 research suite · fresh seeds <code>202801–202815</code> · frozen <code>run_b160db1a</code> untouched.</p>
-      <div class="mt-2">{_wrap_table(capex_tbl, "Illustrative 10-year CAPEX payback and NPV screening")}</div>
+      <summary>Hardware CAPEX, Payback &amp; 10-Year NPV — Formula Estimate (not simulator output)</summary>
+      <p class="kpi-sub mt-2"><strong>Formula Estimate (not simulator output):</strong> Uses hand-set battery-coverage shares (<code>95%</code> down to <code>50%</code>) at <code>2.6 kW</code> average outage load and Dec 2026 prices. One full <code>20%–90%</code> charge (<code>8.4 kWh</code>) covers <strong><code>3.23 h/day</code></strong>, so <em>High</em> (<code>3.25 h/day</code>) and <em>Severe</em> (<code>3.50 h/day</code>) assume partial grid recharging between outages. Lowering coverage shares by 20 percentage points stretches payback from <code>2.4–6.0 yr</code> to <code>3.7–7.8 yr</code> (positive 10-yr NPV remains for ≥3 h/day). Pre-registered v1.5 research suite · fresh seeds <code>202801–202815</code> · frozen <code>run_b160db1a</code> untouched.</p>
+      <div class="mt-2">{_wrap_table(capex_tbl, "Formula estimate for 10-year CAPEX payback and NPV with share sensitivity")}</div>
     </details>
     <p class="kpi-sub mt-2">
       <strong>References:</strong>
@@ -950,15 +1010,15 @@ def build_v1_5_highlight_html(
     <div class="sec-head">
       <div>
         <h2>Hybrid Controller &amp; Real-Price Highlights</h2>
-        <p class="sec-desc">Adding a simple causal guard (switch to <code>P1b</code> during high grid stress or SOC ≤ 30%) keeps <code>P3_hybrid</code> <strong>close to P1b, not better</strong>: <strong>{html.escape(str(claims["v15_hybrid_dec26_diff"]))} BDT</strong> (95% CI <code>[{html.escape(str(claims["v15_hybrid_dec26_ci_low"]))}, {html.escape(str(claims["v15_hybrid_dec26_ci_high"]))}]</code>) under real Dec 2026 prices.</p>
+        <p class="sec-desc">A <strong>post-hoc follow-up designed after seeing <code>P3_base</code> lose to <code>P1b</code></strong>: adding a causal guard (switch to <code>P1b</code> during high grid stress or SOC ≤ 30%) keeps <code>P3_hybrid</code> <strong>close to P1b, not better</strong> — <strong>{html.escape(str(claims["v15_hybrid_dec26_diff"]))} BDT</strong> (95% CI <code>[{html.escape(str(claims["v15_hybrid_dec26_ci_low"]))}, {html.escape(str(claims["v15_hybrid_dec26_ci_high"]))}]</code>) on fresh Dec 2026 scenarios (N=54).</p>
       </div>
       <span class="ev-tag">simulation_result · extended</span>
     </div>
     <div class="guide-grid">
       <div class="guide-card pick-p3">
         <div class="guide-pick val-good">Close to P1b (Not Better)</div>
-        <h3>Tail-Guarded Hybrid (P3_hybrid)</h3>
-        <p>Under Dec 2026 prices (N=54), <code>P3_hybrid</code> trimmed <code>P3_base</code>'s loss by <strong>{html.escape(str(claims["v15_hybrid_vs_p3_dec26"]))} BDT</strong>, narrowing the gap vs. <code>P1b</code> to <strong>{html.escape(str(claims["v15_hybrid_dec26_diff"]))} BDT</strong> (CI includes zero).</p>
+        <h3>Post-Hoc Hybrid (P3_hybrid)</h3>
+        <p>Designed after diagnosing <code>P3_base</code>'s loss and tested on fresh seeds (N=54, Dec 2026 prices): <code>P3_hybrid</code> trimmed <code>P3_base</code>'s loss by <strong>{html.escape(str(claims["v15_hybrid_vs_p3_dec26"]))} BDT</strong>, narrowing the gap vs. <code>P1b</code> to <strong>{html.escape(str(claims["v15_hybrid_dec26_diff"]))} BDT</strong> (CI includes zero).</p>
       </div>
       <div class="guide-card pick-p1b">
         <div class="guide-pick val-warn">6 kWh Small Battery (N = {claims["v15_6kwh_n"]})</div>
@@ -970,10 +1030,10 @@ def build_v1_5_highlight_html(
       <button type="button" class="fig-zoom" data-action="zoom" aria-label="Zoom chart: Extended Research Summary 4-Panel Figure">
         <img src="{fig12_src}" alt="Extended Research Summary 4-Panel Figure" width="{w}" height="{h}" loading="lazy" decoding="async" />
       </button>
-      <figcaption>Summary of terminal SOC check, 5-seed P1b stability, hybrid &amp; 54-run sweeps, and illustrative 10-year hardware payback screening. <span class="fig-ev">simulation_result</span></figcaption>
+      <figcaption>Summary of terminal SOC check, 5-seed P1b stability, post-hoc hybrid &amp; 54-run sweeps, and an analytical payback formula estimate (hand-set BESS shares, not simulator output). <span class="fig-ev">simulation_result</span></figcaption>
     </figure>
     <div class="details-cta-row">
-      <a class="cta-secondary" href="{html.escape(details_href)}">View all 8 studies, diagnostics &amp; illustrative payback →</a>
+      <a class="cta-secondary" href="{html.escape(details_href)}">View all 8 studies, 7-day breakdown &amp; payback formula estimate →</a>
     </div>
   </section>
 """
