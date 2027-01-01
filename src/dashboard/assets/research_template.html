@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>GridForge — Research Details, Tables &amp; Provenance</title>
+<meta name="description" content="$og_desc" />
+<meta name="robots" content="index,follow" />
+<link rel="canonical" href="$site_url/research.html" />
+<meta name="theme-color" content="#f2f4f7" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#08090c" media="(prefers-color-scheme: dark)" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" type="image/svg+xml" href="$favicon_href" />
+$apple_icon_tag
+$font_preload_tag
+$theme_init_tag
+$css_tag
+</head>
+<body>
+
+<a class="skip-link" href="#main">Skip to main content</a>
+
+<nav class="topbar" aria-label="Research details navigation">
+  <a href="./index.html" class="brand">
+    <span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" focusable="false"><path d="M13.6 1.8 4.8 13.4h5.3L8.6 22.2 19.2 10.2h-5.7l.1-8.4Z" /></svg></span>
+    <span>GridForge</span>
+  </a>
+  <div class="nav-links">
+    <a href="./index.html">← Overview</a>
+    <a href="#strategies">Strategies</a>
+    <a href="#families">Families</a>
+    <a href="#benchmark">Full Results</a>
+    <a href="#sensitivity">Sensitivity</a>
+    <a href="#addendum">Follow-Up</a>
+    <a href="#v15">Extended</a>
+    <a href="#assumptions">Parameters</a>
+  </div>
+  <div class="top-actions">
+    <a class="btn-link" href="$github_url" target="_blank" rel="noopener">GitHub</a>
+    <button type="button" id="themeBtn" aria-pressed="false" title="Switch to dark theme">Dark</button>
+    <button type="button" id="downloadCsvBtn" class="primary"><span class="btn-ico ico-download" aria-hidden="true"></span>CSV</button>
+  </div>
+</nav>
+
+<main id="main">
+  <section class="hero" id="provenance" aria-labelledby="research-title">
+    <div class="hero-box">
+      <span class="eyebrow">Full Research Details · Tables, CIs &amp; Provenance</span>
+      <h1 id="research-title">Research Details &amp; Reproducibility</h1>
+      <p class="hero-lead">
+        Complete benchmark tables, paired and block-aware confidence intervals, solver timing, sensitivity sweeps, follow-up studies, illustrative hardware payback screening, and full parameter assumptions behind the <a href="./index.html">GridForge Overview</a>.
+      </p>
+      <div class="meta-pills">
+        <span class="meta-pill">Run: $run_id</span>
+        <span class="meta-pill">Commit: $git_commit</span>
+        <span class="meta-pill">Physics: v$physics_ver</span>
+        <span class="meta-pill">$n_sc Scenarios (9 families × $n_per_fam)</span>
+        <span class="meta-pill">$distinct_blocks / 338 Held-Out Days Sampled</span>
+      </div>
+      <p class="prov-note mt-3">
+        <strong>Config Hash &amp; Sampling:</strong> <code>$run_id</code> is the prefix of SHA-256 <code>$config_sha_prefix…</code>; commit <code>$git_commit</code> identifies the exact code snapshot. From <strong>338 eligible held-out 24h PGCB days</strong> (2024-07-01 to 2025-06-17: 199 normal, 127 moderate, 12 high-stress), 135 × 3 = 405 draws with replacement touched <strong>$distinct_blocks distinct days</strong>. Primary source: <a href="$uci_url" target="_blank" rel="noopener">PGCB Hourly Generation Dataset (UCI ID 1175, DOI 10.24432/C59P6V)</a>. BPDB daily data was reserved as a supporting cross-check reference only and was <strong>not</strong> used in <code>$run_id</code>.
+      </p>
+      <div class="hero-actions mt-3">
+        <a href="./index.html" class="cta-primary">← Back to Main Overview</a>
+        <a href="$report_url" target="_blank" rel="noopener" class="cta-secondary">FINAL_REPORT.md</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7 Strategies Guide -->
+  <section class="card card-lazy" id="strategies">
+    <div class="sec-head">
+      <div>
+        <h2>All 7 Backup Strategies Tested</h2>
+        <p class="sec-desc">Codes like <code>P1b</code> or <code>P3</code> are short labels for these 7 approaches. Every strategy faces identical outage traces and physics.</p>
+      </div>
+      <span class="ev-tag">Strategy Guide</span>
+    </div>
+    <div class="strat-grid">
+      $strategy_guide_html
+    </div>
+  </section>
+
+  <!-- 9 Outage Scenario Types -->
+  <section class="card card-lazy" id="families">
+    <div class="sec-head">
+      <div>
+        <h2>Average Total Objective Across All 9 Outage Types ($n_per_fam Runs Each)</h2>
+        <p class="sec-desc">Shorter bars are lower average total objective (BDT, incl. penalties). <em>Scale note:</em> bars use a zoomed baseline starting at 85% of each family's minimum value so small gaps are visible; exact BDT figures are printed on every bar.</p>
+      </div>
+      <span class="ev-tag">simulation_result</span>
+    </div>
+    <div id="familyGrid" class="fam-grid"></div>
+  </section>
+
+  <!-- Full Benchmark Table & Statistical Confidence -->
+  <section class="card card-lazy" id="benchmark">
+    <div class="sec-head">
+      <div>
+        <h2>Full Head-to-Head Results &amp; Statistical Checks</h2>
+        <p class="sec-desc">Averages across all $n_sc unseen 72-hour test scenarios. <strong>Hindsight Theoretical Best (P4)</strong> knows the future and is strictly a lower-bound reference.</p>
+      </div>
+      <span class="ev-tag">simulation_result · N=$n_sc</span>
+    </div>
+
+    <div class="formula-box">
+      <strong>Operating Cost vs. Total Objective — What Is Included?</strong>
+      <ul>
+        <li><strong>Raw Operating Cost:</strong> Grid electricity + Diesel fuel + Battery wear ($batt_deg BDT/kWh on charge + discharge throughput) + Generator start fees ($gen_start_fee BDT/start).</li>
+        <li><strong>Adjusted Operating Cost:</strong> Raw Operating Cost <em>plus</em> <strong>Terminal Battery Valuation</strong> (values ending battery energy relative to $init_soc_pct% starting SOC so policies cannot cheat by draining the battery at hour 72).</li>
+        <li><strong>Total Objective:</strong> Adjusted Operating Cost <em>plus</em> <strong>Unserved-Energy Penalties</strong> ($crit_pen BDT/kWh critical load, $nc_pen BDT/kWh non-critical load).</li>
+      </ul>
+    </div>
+
+    $summary_table_html
+
+    <details class="repro-box">
+      <summary>Reproduce This Result (Commands, Run ID &amp; Artifacts)</summary>
+      <p class="kpi-sub mt-2">Frozen primary run <code>$run_id</code> · Commit <code>$git_commit</code> · Config SHA-256 <code>$config_sha_prefix…</code></p>
+      <pre>pip install -e ".[dev]"
+python src/download_pgcb.py
+python src/audit_pgcb.py
+python src/run_heldout_experiment.py
+python src/block_bootstrap_check.py
+python src/build_dashboard.py</pre>
+      <p class="kpi-sub mt-2">Verify artifacts: <a href="$prereg_url" target="_blank" rel="noopener">PREREGISTRATION.md</a> · <a href="$report_url" target="_blank" rel="noopener">FINAL_REPORT.md</a> · <a href="$addendum_report_url" target="_blank" rel="noopener">V1_3_ADDENDUM_REPORT.md</a> · <a href="$v15_report_url" target="_blank" rel="noopener">V1_5_RESEARCH_REPORT.md</a> · <a href="$github_url/blob/main/reports/experiment_results/$run_id/metadata.json" target="_blank" rel="noopener">metadata.json</a></p>
+    </details>
+
+    <h3 class="subhead">Paired Comparisons: Statistical vs. Practical Significance (2,000 Bootstrap Resamples)</h3>
+    <p class="kpi-sub mb-2">Negative <strong>Avg Diff (A − B)</strong> means Strategy A had lower objective/cost/ENS than Strategy B. Pre-registered practical threshold: <strong>≥ 25 BDT</strong> per 3-day episode.</p>
+    $paired_table_html
+
+    $block_boot_html
+    $solver_timing_html
+  </section>
+
+  <!-- Score & Regret Distributions -->
+  <section class="card card-lazy" id="distributions">
+    <div class="sec-head">
+      <div>
+        <h2>Score &amp; Regret Distributions</h2>
+        <p class="sec-desc">Spread of total objective, adjusted operating cost, and gap above the hindsight theoretical lower bound across all $n_sc unseen scenarios.</p>
+      </div>
+      <span class="ev-tag">simulation_result</span>
+    </div>
+    <div class="img-grid">
+      <figure>
+        <button type="button" class="fig-zoom" data-action="zoom" aria-label="Zoom chart: Regret vs Hindsight Theoretical Best">
+          <img src="$fig_regret_src" alt="Regret vs Hindsight Theoretical Best" width="$fig_regret_w" height="$fig_regret_h" loading="lazy" decoding="async" />
+        </button>
+        <figcaption>Extra total objective above the hindsight theoretical lower bound (0 = perfect). <span class="fig-ev">simulation_result</span></figcaption>
+      </figure>
+      <figure>
+        <button type="button" class="fig-zoom" data-action="zoom" aria-label="Zoom chart: Full Objective and Operating Cost Distributions">
+          <img src="$fig_dist_src" alt="Full Objective and Operating Cost Distributions" width="$fig_dist_w" height="$fig_dist_h" loading="lazy" decoding="async" />
+        </button>
+        <figcaption>Spread of total objective and adjusted operating cost across all $n_sc unseen scenarios. <span class="fig-ev">simulation_result</span></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- What-If Sensitivity Tests -->
+  <section class="card card-lazy" id="sensitivity">
+    <div class="sec-head">
+      <div>
+        <h2>What-If Sensitivity Tests (Initial 18-Run Sweeps)</h2>
+        <p class="sec-desc">Varying outage frequency, diesel price (85–140 BDT/L), battery size (6–24 kWh), and critical penalty (3×) on a smaller paired subset (<code>N = $sens_24_n</code> scenarios per sweep). See the 54-run fresh checks below for updated CIs.</p>
+      </div>
+      <span class="ev-tag">simulation_result · sensitivity</span>
+    </div>
+    <div class="img-grid sens-grid">
+      <figure>
+        <button type="button" class="fig-zoom" data-action="zoom" aria-label="Zoom chart: What-If Sensitivity Tornado Chart">
+          <img src="$fig_tornado_src" alt="What-If Sensitivity Chart" width="$fig_tornado_w" height="$fig_tornado_h" loading="lazy" decoding="async" />
+        </button>
+        <figcaption>Positive values show P3 below P1b on average total objective; negative values show P1b ahead (click to zoom). <span class="fig-ev">simulation_result</span></figcaption>
+      </figure>
+      <div>$sensitivity_table_html</div>
+    </div>
+    <div class="caveat-box">
+      <strong>Small-Sample Qualifications (6 kWh &amp; 24 kWh):</strong> At <code>6 kWh</code> (N=$sens_24_n), the preliminary <strong>$sens_6kwh_ens_cut_pct%</strong> cut in unmet critical load was confirmed at <strong>N=$v15_6kwh_n</strong> (<strong>$v15_6kwh_ens_cut_pct%</strong> cut, <code>$v15_6kwh_p1b_ens → $v15_6kwh_p3_ens kWh</code>), while the objective CI crossed zero (<strong>$v15_6kwh_diff BDT</strong>, 95% CI <code>[$v15_6kwh_ci_low, $v15_6kwh_ci_high]</code>). At <code>24 kWh</code>, the N=$sens_24_n hint (<strong>$sens_24_val BDT</strong>) reversed at <strong>N=$v13_exp_c_n</strong>: P1b led by <strong>$v13_exp_c_diff BDT</strong> (95% CI <code>[$v13_exp_c_ci_low, $v13_exp_c_ci_high]</code>).
+    </div>
+  </section>
+
+  $v13_addendum_html
+  $v15_research_html
+
+  <!-- Full Model Parameters -->
+  <section class="card card-lazy" id="assumptions">
+    <div class="sec-head">
+      <div>
+        <h2>Full Model Parameters &amp; Evidence Labels</h2>
+        <p class="sec-desc">Every modeling input is explicitly labeled to separate observed national data from engineering assumptions and synthetic scenario parameters.</p>
+      </div>
+      <span class="ev-tag">Parameters &amp; Sources</span>
+    </div>
+    <div class="controls mt-4">
+      <span class="ctrl-label">Filter Model Parameters:</span>
+      <div class="toggle-group" id="catFilters">
+        <button type="button" class="pill-btn active" data-cat="all">All</button>
+        <button type="button" class="pill-btn" data-cat="engineering_assumption">Engineering Assumptions</button>
+        <button type="button" class="pill-btn" data-cat="scenario_parameter">Scenario Parameters</button>
+        <button type="button" class="pill-btn" data-cat="derived_feature">Derived from Data</button>
+      </div>
+    </div>
+    <div class="scroll-hint" aria-hidden="true">← Scroll / swipe table horizontally to view all columns →</div>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Model assumptions and parameters">
+      <table id="assumptionsTable">
+        <caption class="sr-only">Model assumptions, scenario parameters, units, and evidence categories</caption>
+        <thead><tr><th scope="col">Setting</th><th scope="col">Value &amp; Unit</th><th scope="col">Evidence Type</th><th scope="col">Why This Value Was Chosen</th></tr></thead>
+        <tbody>$assumptions_rows_html</tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <strong>GridForge</strong> · MIT Open-Source Benchmark · <a href="./index.html">← Main Overview</a> · Run <code>$run_id</code> · Commit <code>$git_commit</code> · Held-Out Window: <code>2024-07-01</code> to <code>2025-06-17</code> (PGCB UCI ID 1175)<br />
+  <a href="$github_url" target="_blank" rel="noopener">GitHub Repo</a> ·
+  <a href="$report_url" target="_blank" rel="noopener">FINAL_REPORT.md</a> ·
+  <a href="$addendum_report_url" target="_blank" rel="noopener">V1_3_ADDENDUM_REPORT.md</a> ·
+  <a href="$v15_report_url" target="_blank" rel="noopener">V1_5_RESEARCH_REPORT.md</a> ·
+  <a href="$prereg_url" target="_blank" rel="noopener">PREREGISTRATION.md</a> ·
+  <a href="$sources_url" target="_blank" rel="noopener">Price Sources</a> ·
+  <a href="$uci_url" target="_blank" rel="noopener">PGCB Dataset</a>
+</footer>
+
+<button type="button" id="backToTopBtn" class="back-to-top" aria-label="Back to top"><span class="btn-ico ico-arrow-up" aria-hidden="true"></span>Top</button>
+
+<div id="chartTooltip" class="tooltip" role="tooltip"></div>
+<div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Zoomed chart preview">
+  <button type="button" id="lightboxCloseBtn" class="lightbox-close" aria-label="Close zoomed chart"><span class="btn-ico ico-close" aria-hidden="true"></span>Close</button>
+  <img id="lightboxImg" src="" alt="Zoomed chart" />
+</div>
+
+<script type="application/json" id="gf-bootstrap">$bootstrap_json</script>
+$app_js_tag
+</body>
+</html>

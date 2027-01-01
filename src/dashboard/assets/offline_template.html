@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>GridForge — Offline Complete Benchmark Backup</title>
+<meta name="description" content="$og_desc" />
+<meta name="theme-color" content="#f2f4f7" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#08090c" media="(prefers-color-scheme: dark)" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" type="image/svg+xml" href="$favicon_href" />
+$theme_init_tag
+$css_tag
+</head>
+<body>
+
+<a class="skip-link" href="#main">Skip to main content</a>
+
+<nav class="topbar" aria-label="Primary navigation">
+  <a href="#overview" class="brand">
+    <span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" focusable="false"><path d="M13.6 1.8 4.8 13.4h5.3L8.6 22.2 19.2 10.2h-5.7l.1-8.4Z" /></svg></span>
+    <span>GridForge</span>
+  </a>
+  <div class="nav-links">
+    <a href="#overview">Overview</a>
+    <a href="#explorer">Explorer</a>
+    <a href="#guide">Guide</a>
+    <a href="#benchmark">Results</a>
+    <a href="#failure">Failure</a>
+    <a href="#v15">Hybrid</a>
+    <a href="#assumptions">Parameters</a>
+  </div>
+  <div class="top-actions">
+    <button type="button" id="themeBtn" aria-pressed="false" title="Switch to dark theme">Dark</button>
+    <button type="button" id="downloadCsvBtn" class="primary"><span class="btn-ico ico-download" aria-hidden="true"></span>CSV</button>
+  </div>
+</nav>
+
+<main id="main">
+  <section class="hero" id="overview" aria-labelledby="hero-title">
+    <div class="hero-box">
+      <span class="eyebrow">Open-Source Backup-Power Benchmark · Offline Single-File Edition</span>
+      <h1 id="hero-title">A well-tuned simple rule matched or beat forecast-based optimization for this simulated shop.</h1>
+      <p class="hero-lead">
+        GridForge compares 7 dispatch strategies across <strong>$n_sc unseen 3-day synthetic outage scenarios</strong> built on 92,650 hours of PGCB national grid records (UCI ID 1175).
+      </p>
+      <div class="shop-box" role="note" aria-label="Plain-English takeaway for a shop owner">
+        <div class="shop-box-main">
+          <strong>For a Shop Owner (Simulated Setup)</strong>
+          <p>Start the diesel generator at <strong>30% battery</strong> (tuned rule <code>P1b</code>) and recharge to 90% when grid power returns — no forecasting hardware needed.</p>
+        </div>
+        <div class="shop-box-warn">
+          <strong>Synthetic-data warning:</strong> Outages are simulated from national PGCB stress data, not measured shop outage logs. Validate locally before real deployment.
+        </div>
+      </div>
+      <div class="kpi-grid" id="findings" aria-label="Top three main findings">
+        <div class="kpi-card">
+          <div class="kpi-top"><span class="kpi-label">$h1_title</span><span class="badge $h1_badge_cls">$h1_badge_txt</span></div>
+          <div class="kpi-val $h1_val_cls">$p3_vs_p1b_diff BDT</div>
+          <p class="kpi-sub"><strong>P3 − $p1b_code</strong> avg total objective. Also trailed <strong>P1c ($p3_vs_p1c_diff BDT)</strong> and untuned <strong>P1 ($p3_vs_p1_diff BDT)</strong>, while cutting P1's unmet critical load ($p3_ens_mean vs $p1_ens_mean kWh/run).</p>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top"><span class="kpi-label">Hybrid Tracked Close to P1b</span><span class="badge badge-neutral">Close · Not Better</span></div>
+          <div class="kpi-val val-good">$v15_hybrid_dec26_diff BDT</div>
+          <p class="kpi-sub"><strong>P3_hybrid − $p1b_code</strong> (Dec 2026 prices, N=54, 95% CI <code>[$v15_hybrid_dec26_ci_low, $v15_hybrid_dec26_ci_high]</code>).</p>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top"><span class="kpi-label">Mean Unmet Critical Load (P3)</span><span class="badge $ens_badge_cls">$ens_badge_txt affected</span></div>
+          <div class="kpi-val">$p3_ens_mean <span class="kpi-unit">kWh / run</span></div>
+          <p class="kpi-sub">Tuned rule $p1b_code: <strong>$p1b_ens_mean kWh / run</strong> ($p1b_ens_pos / $n_sc). P3 beat single-forecast <strong>P2 ($p3_vs_p2_diff BDT)</strong>.</p>
+        </div>
+      </div>
+      <div class="banner">
+        <strong>Scope &amp; Metric Notice:</strong> All shop-level outages are <strong>synthetic scenarios</strong>. Primary dispatch tests use fixed equipment; the 10-year CAPEX/payback table below is an <strong>illustrative assumption-based screening only</strong>, not verified real-world payback.
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="explorer">
+    <div class="sec-head">
+      <div><h2>Interactive 3-Day Outage Explorer</h2><p class="sec-desc">Hover, touch, or press Left/Right arrow keys on any chart to inspect hourly dispatch.</p></div>
+      <span class="ev-tag">simulation_result · offline</span>
+    </div>
+    <div class="controls">
+      <label class="ctrl-label" for="scenarioSelect">Scenario:</label>
+      <select id="scenarioSelect">$scenario_options_html</select>
+      <button type="button" id="compareToggleBtn" aria-pressed="false">Compare: Tuned Rule (P1b) vs. Uncertainty-Aware Planner (P3)</button>
+      <button type="button" id="resetExplorerBtn"><span class="btn-ico ico-undo" aria-hidden="true"></span>Reset</button>
+    </div>
+    <div id="compareWinnerBanner" class="winner-banner" role="status" aria-live="polite"></div>
+    <div id="outageMetricsStrip" class="metrics-strip"></div>
+    <div id="singleChartWrap" class="chart-shell">
+      <svg id="timelineSvg" class="timeline-svg" viewBox="0 0 1000 390" preserveAspectRatio="xMidYMid meet" role="img" tabindex="0" aria-label="Hourly dispatch and battery state of charge timeline"></svg>
+    </div>
+    <div id="compareChartWrap" class="compare-grid hidden">
+      <div class="compare-pane">
+        <div class="compare-head" id="compareHeadLeft"></div>
+        <div class="chart-shell"><svg id="compareSvgLeft" class="timeline-svg" viewBox="0 0 1000 390" preserveAspectRatio="xMidYMid meet" role="img" tabindex="0" aria-label="Tuned Threshold Rule P1b timeline"></svg></div>
+      </div>
+      <div class="compare-pane">
+        <div class="compare-head" id="compareHeadRight"></div>
+        <div class="chart-shell"><svg id="compareSvgRight" class="timeline-svg" viewBox="0 0 1000 390" preserveAspectRatio="xMidYMid meet" role="img" tabindex="0" aria-label="Uncertainty-Aware Planner P3 timeline"></svg></div>
+      </div>
+    </div>
+    <p id="chartLiveReadout" class="chart-live" aria-live="polite"></p>
+    <div class="legend-bar" id="legendBar" role="group" aria-label="Toggle chart series">
+      <button type="button" class="legend-item" aria-pressed="true" data-series="outage"><span class="swatch swatch-outage" aria-hidden="true"></span>Hatched Band = Grid Outage</button>
+      <button type="button" class="legend-item" aria-pressed="true" data-series="total"><span class="swatch swatch-total" aria-hidden="true"></span>Dotted = Shop Demand (kW)</button>
+      <button type="button" class="legend-item" aria-pressed="true" data-series="grid"><span class="swatch swatch-grid" aria-hidden="true"></span>Solid = Utility Grid (kW)</button>
+      <button type="button" class="legend-item" aria-pressed="true" data-series="gen"><span class="swatch swatch-gen" aria-hidden="true"></span>Dashed = Diesel Output (kW)</button>
+      <button type="button" class="legend-item" aria-pressed="true" data-series="unmet"><span class="swatch swatch-unmet" aria-hidden="true"></span>Bar = Unmet Load (kWh)</button>
+      <button type="button" class="legend-item" aria-pressed="true" data-series="soc"><span class="swatch swatch-soc" aria-hidden="true"></span>Line + Dots = Battery SOC %</button>
+    </div>
+    <div class="ctrl-label mt-4">Select a strategy card to inspect it on this scenario:</div>
+    <div id="policyCompareCards" class="pol-cards"></div>
+  </section>
+
+  <section class="card card-lazy" id="guide">
+    <div class="sec-head"><div><h2>Which Strategy Should a Shop Actually Pick?</h2><p class="sec-desc">Synthetic scenarios — validate locally before real deployment.</p></div><span class="ev-tag">Decision Guide</span></div>
+    <div class="guide-grid">
+      <div class="guide-card pick-p1b"><div class="guide-pick val-warn">Pick Tuned Rule (P1b)</div><h3>Severe, Long, or Back-to-Back Outages</h3><p>P1b beats P3 by <strong>$fam_severe_p1b_min to $fam_severe_p1b_max BDT</strong> with 0.0000 kWh critical ENS.</p></div>
+      <div class="guide-card pick-p3"><div class="guide-pick val-good">Small Battery (6 kWh, N=$v15_6kwh_n)</div><h3>Reliability Gain, Uncertain Cost</h3><p>P3 cut critical ENS by <strong>$v15_6kwh_ens_cut_pct%</strong> (<code>$v15_6kwh_p1b_ens → $v15_6kwh_p3_ens kWh</code>); objective diff <strong>$v15_6kwh_diff BDT</strong> (CI crosses zero; N=$sens_24_n 97% was preliminary).</p></div>
+    </div>
+  </section>
+
+  <section class="card card-lazy" id="strategies">
+    <div class="sec-head"><div><h2>All 7 Backup Strategies Tested</h2></div><span class="ev-tag">Strategy Guide</span></div>
+    <div class="strat-grid">$strategy_guide_html</div>
+  </section>
+
+  <section class="card card-lazy" id="families">
+    <div class="sec-head"><div><h2>Average Total Objective Across All 9 Outage Types</h2></div><span class="ev-tag">simulation_result</span></div>
+    <div id="familyGrid" class="fam-grid"></div>
+  </section>
+
+  <section class="card card-lazy" id="benchmark">
+    <div class="sec-head"><div><h2>Full Head-to-Head Results &amp; Statistical Checks</h2></div><span class="ev-tag">simulation_result · N=$n_sc</span></div>
+    $summary_table_html
+    <h3 class="subhead">Paired Comparisons (2,000 Bootstrap Resamples)</h3>
+    $paired_table_html
+    $block_boot_html
+    $solver_timing_html
+    <div class="img-grid mt-4">
+      <figure><button type="button" class="fig-zoom" data-action="zoom" aria-label="Zoom Pareto chart"><img src="$fig_pareto_src" alt="Operating Cost vs Unmet Critical Energy Pareto" width="$fig_pareto_w" height="$fig_pareto_h" loading="lazy" decoding="async" /></button><figcaption>Pareto trade-off (bottom-left is best).</figcaption></figure>
+      <figure><button type="button" class="fig-zoom" data-action="zoom" aria-label="Zoom Regret chart"><img src="$fig_regret_src" alt="Regret vs Hindsight Theoretical Best" width="$fig_regret_w" height="$fig_regret_h" loading="lazy" decoding="async" /></button><figcaption>Regret vs. P4 lower bound.</figcaption></figure>
+    </div>
+    <figure class="mt-4"><button type="button" class="fig-zoom" data-action="zoom" aria-label="Zoom Distribution chart"><img src="$fig_dist_src" alt="Full Objective and Operating Cost Distributions" width="$fig_dist_w" height="$fig_dist_h" loading="lazy" decoding="async" /></button><figcaption>Objective and operating cost distributions.</figcaption></figure>
+  </section>
+
+  <section class="card card-lazy" id="sensitivity">
+    <div class="sec-head"><div><h2>What-If Sensitivity Tests (Initial 18-Run Sweeps)</h2></div><span class="ev-tag">sensitivity</span></div>
+    <div class="img-grid sens-grid">
+      <figure><button type="button" class="fig-zoom" data-action="zoom" aria-label="Zoom Sensitivity chart"><img src="$fig_tornado_src" alt="What-If Sensitivity Chart" width="$fig_tornado_w" height="$fig_tornado_h" loading="lazy" decoding="async" /></button><figcaption>Initial 18-run sensitivity sweeps.</figcaption></figure>
+      <div>$sensitivity_table_html</div>
+    </div>
+  </section>
+
+  <section class="card card-lazy" id="failure">
+    <div class="sec-head"><div><h2>Where the Uncertainty-Aware Planner Lost</h2></div><span class="ev-tag">failure case</span></div>
+    <figure><button type="button" class="fig-zoom" data-action="zoom" aria-label="Zoom Failure timeline"><img src="$fig_failure_src" alt="Uncertainty-Aware Planner Failure Case Timeline" width="$fig_failure_w" height="$fig_failure_h" loading="lazy" decoding="async" /></button><figcaption>Worst single scenario (<code>$fail_scenario_id</code>, $fail_diff BDT).</figcaption></figure>
+    $fail_breakdown_html
+  </section>
+
+  $v13_addendum_html
+  $v15_research_html
+
+  <section class="card card-lazy" id="assumptions">
+    <div class="sec-head"><div><h2>Model Parameters &amp; Evidence Labels</h2></div><span class="ev-tag">Parameters</span></div>
+    <div class="controls mt-4">
+      <span class="ctrl-label">Filter Model Parameters:</span>
+      <div class="toggle-group" id="catFilters">
+        <button type="button" class="pill-btn active" data-cat="all">All</button>
+        <button type="button" class="pill-btn" data-cat="engineering_assumption">Engineering Assumptions</button>
+        <button type="button" class="pill-btn" data-cat="scenario_parameter">Scenario Parameters</button>
+        <button type="button" class="pill-btn" data-cat="derived_feature">Derived from Data</button>
+      </div>
+    </div>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Model assumptions and parameters">
+      <table id="assumptionsTable">
+        <caption class="sr-only">Model assumptions, scenario parameters, units, and evidence categories</caption>
+        <thead><tr><th scope="col">Setting</th><th scope="col">Value &amp; Unit</th><th scope="col">Evidence Type</th><th scope="col">Why This Value Was Chosen</th></tr></thead>
+        <tbody>$assumptions_rows_html</tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <strong>GridForge</strong> · Offline Complete Backup · Run <code>$run_id</code> · Commit <code>$git_commit</code> · PGCB UCI ID 1175
+</footer>
+
+<button type="button" id="backToTopBtn" class="back-to-top" aria-label="Back to top"><span class="btn-ico ico-arrow-up" aria-hidden="true"></span>Top</button>
+<div id="chartTooltip" class="tooltip" role="tooltip"></div>
+<div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Zoomed chart preview">
+  <button type="button" id="lightboxCloseBtn" class="lightbox-close" aria-label="Close zoomed chart"><span class="btn-ico ico-close" aria-hidden="true"></span>Close</button>
+  <img id="lightboxImg" src="" alt="Zoomed chart" />
+</div>
+
+<script type="application/json" id="gf-bootstrap">$bootstrap_json</script>
+$app_js_tag
+</body>
+</html>

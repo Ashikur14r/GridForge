@@ -460,7 +460,7 @@
   }
 
   function renderTimeline() {
-    if (!TIMELINES) return;
+    if (!TIMELINES || !document.getElementById("timelineSvg")) return;
     const sel = document.getElementById("scenarioSelect");
     const scKey = sel ? sel.value : "example_high_stress";
     const sc = TIMELINES[scKey];
@@ -778,10 +778,12 @@
   }
 
   function loadTimelines() {
+    if (!document.getElementById("timelineSvg")) return;
     if (TIMELINES) {
       renderTimeline();
       return;
     }
+    if (!BOOT.timelinesUrl) return;
     const readout = document.getElementById("chartLiveReadout");
     if (readout) readout.textContent = "Loading scenario timelines…";
     fetch(BOOT.timelinesUrl)

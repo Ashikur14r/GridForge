@@ -76,6 +76,7 @@ jobs:
         run: |
           git diff --exit-code -- \
             site/index.html \
+            site/research.html \
             site/gridforge_offline.html \
             site/apple-touch-icon.png \
             site/favicon.svg \

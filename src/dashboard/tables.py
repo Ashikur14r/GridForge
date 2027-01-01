@@ -181,6 +181,52 @@ def _wrap_table(table_html: str, region_label: str, *, show_hint: bool = True) -
     )
 
 
+DISPLAY_RATIONALE_OVERRIDES: dict[tuple[str, str], str] = {
+    (
+        "simulation",
+        "time_step_hours",
+    ): "Hourly simulation time step used across all policies in the benchmark.",
+    (
+        "battery",
+        "degradation_cost_bdt_per_kwh",
+    ): (
+        "LiFePO4 throughput wear proxy anchored to Bangladesh retail pricing "
+        "(~225,000 BDT for a 12 kWh pack over 3,000 cycles at 80% DoD = 19.2 kWh "
+        "charge+discharge per cycle -> 3.91 BDT/kWh, rounded to 4.0 BDT/kWh; "
+        "see PRICE_AND_EQUIPMENT_SOURCES.md)."
+    ),
+    (
+        "battery",
+        "throughput_definition",
+    ): "Counts charge plus discharge kWh consistently across all policies.",
+    (
+        "generator",
+        "allow_gen_battery_charging",
+    ): (
+        "Surplus generator capacity may charge the battery within inverter limits; "
+        "any remaining surplus is explicitly recorded as curtailed_kw."
+    ),
+    (
+        "terminal_soc",
+        "rule",
+    ): (
+        "Shortfall below starting SOC is valued at grid_tariff / eta_ch and surplus "
+        "is credited at grid_tariff * eta_dis, reported separately."
+    ),
+    (
+        "policies_provisional",
+        "p1_gen_start_soc_fraction",
+    ): "Untuned baseline generator-start SOC threshold (25%) for policy P1.",
+    (
+        "policies_provisional",
+        "p1b_gen_start_soc_fraction",
+    ): (
+        "Validation-tuned threshold (30%) selected strictly on the chronological "
+        "validation split; never tuned on held-out test scenarios."
+    ),
+}
+
+
 def build_assumptions_rows(base_cfg: dict[str, Any]) -> str:
     rows = []
     for section, content in base_cfg.items():
@@ -193,6 +239,9 @@ def build_assumptions_rows(base_cfg: dict[str, Any]) -> str:
             cat = str(meta.get("category", ""))
             cat_label = CATEGORY_LABELS.get(cat, humanize_key(cat))
             friendly_param = f"{sec_label} — {humanize_key(pname)}"
+            rationale = DISPLAY_RATIONALE_OVERRIDES.get(
+                (section, pname), str(meta.get("source_or_rationale", ""))
+            )
             rows.append(
                 f"<tr data-cat='{html.escape(cat)}'>"
                 f"<td><strong>{html.escape(friendly_param)}</strong>"
@@ -200,7 +249,7 @@ def build_assumptions_rows(base_cfg: dict[str, Any]) -> str:
                 f"<td class='num'><strong>{html.escape(str(meta['value']))}</strong> "
                 f"<span class='unit'>{html.escape(str(meta.get('unit', '')))}</span></td>"
                 f"<td><span class='badge badge-{html.escape(cat)}'>{html.escape(cat_label)}</span></td>"
-                f"<td class='wrap'>{html.escape(str(meta.get('source_or_rationale', '')))}</td>"
+                f"<td class='wrap'>{html.escape(rationale)}</td>"
                 "</tr>"
             )
     return "\n".join(rows)
@@ -755,6 +804,7 @@ def build_v1_5_research_html(
     s6 = pd.read_csv(v15_dir / "study6_n54_sensitivities.csv")
     s7 = pd.read_csv(v15_dir / "study7_archetypes_horizons.csv")
     s8 = pd.read_csv(v15_dir / "study8_capex_payback.csv")
+    s5_sum = pd.read_csv(v15_dir / "study5_hybrid_test_summary.csv")
     w, h = fig12_dims
 
     s2_gap = float(s2["gap_relaxed_minus_exact_bdt"].mean())
@@ -767,13 +817,23 @@ def build_v1_5_research_html(
         md = float(r["mean_diff"])
         tone = "val-good" if md < 0 else "val-warn"
         ci_txt = f"[{float(r['ci_low_95']):+.2f}, {float(r['ci_high_95']):+.2f}]"
+        p_reg = str(r["price_regime"])
+        pol_a = str(r["policy_a"])
+        e1b = s5_sum[(s5_sum["price_regime"] == p_reg) & (s5_sum["policy_name"] == "P1b_tuned_30")]
+        ea = s5_sum[(s5_sum["price_regime"] == p_reg) & (s5_sum["policy_name"] == pol_a)]
+        ens_txt = (
+            f"{float(e1b.iloc[0]['mean_crit_ens_kwh']):.4f} → {float(ea.iloc[0]['mean_crit_ens_kwh']):.4f}"
+            if (not e1b.empty and not ea.empty)
+            else "—"
+        )
         comb_rows.append(
             "<tr>"
-            f"<td><strong>Hybrid Controller · {html.escape(str(r['price_regime']))} Prices</strong></td>"
-            f"<td>{html.escape(str(r['policy_a']))} − P1b</td>"
+            f"<td><strong>Hybrid Controller · {html.escape(p_reg)} Prices</strong></td>"
+            f"<td>{html.escape(pol_a)} − P1b</td>"
             f"<td class='num'>{int(r['n_scenarios'])}</td>"
             f"<td class='num {tone}'><strong>{md:+.2f}</strong></td>"
             f"<td class='num'>{html.escape(ci_txt)}</td>"
+            f"<td class='num'>{html.escape(ens_txt)}</td>"
             f"<td class='num'>{html.escape(str(r['practical_label']))}</td>"
             "</tr>"
         )
@@ -781,6 +841,9 @@ def build_v1_5_research_html(
         md = float(r["mean_diff"])
         tone = "val-good" if md < 0 else "val-warn"
         ci_txt = f"[{float(r['ci_low_95']):+.2f}, {float(r['ci_high_95']):+.2f}]"
+        ens_txt = (
+            f"{float(r['p1b_mean_crit_ens_kwh']):.4f} → {float(r['p3_mean_crit_ens_kwh']):.4f}"
+        )
         comb_rows.append(
             "<tr>"
             f"<td><strong>54-Run Sweep · {html.escape(str(r['case_label']))}</strong></td>"
@@ -788,6 +851,7 @@ def build_v1_5_research_html(
             f"<td class='num'>{int(r['n_scenarios'])}</td>"
             f"<td class='num {tone}'><strong>{md:+.2f}</strong></td>"
             f"<td class='num'>{html.escape(ci_txt)}</td>"
+            f"<td class='num'>{html.escape(ens_txt)}</td>"
             f"<td class='num'>{html.escape(str(r['practical_label']))}</td>"
             "</tr>"
         )
@@ -795,6 +859,9 @@ def build_v1_5_research_html(
         md = float(r["mean_diff"])
         tone = "val-good" if md < 0 else "val-warn"
         ci_txt = f"[{float(r['ci_low_95']):+.2f}, {float(r['ci_high_95']):+.2f}]"
+        ens_txt = (
+            f"{float(r['p1b_mean_crit_ens_kwh']):.4f} → {float(r['p3_mean_crit_ens_kwh']):.4f}"
+        )
         comb_rows.append(
             "<tr>"
             f"<td><strong>Generalization · {html.escape(str(r['case_label']))}</strong></td>"
@@ -802,16 +869,18 @@ def build_v1_5_research_html(
             f"<td class='num'>{int(r['n_scenarios'])}</td>"
             f"<td class='num {tone}'><strong>{md:+.2f}</strong></td>"
             f"<td class='num'>{html.escape(ci_txt)}</td>"
+            f"<td class='num'>{html.escape(ens_txt)}</td>"
             f"<td class='num'>{int(r['hours'])}h</td>"
             "</tr>"
         )
 
     main_tbl = (
-        "<table><caption class='sr-only'>v1.5 research studies paired comparisons</caption>"
+        "<table><caption class='sr-only'>Extended research paired comparisons with critical ENS</caption>"
         "<thead><tr>"
         "<th scope='col'>Study / Case</th><th scope='col'>Comparison</th>"
         "<th scope='col'>N</th><th scope='col'>Mean Diff (BDT)</th>"
-        "<th scope='col'>95% CI</th><th scope='col'>Note</th>"
+        "<th scope='col'>95% CI</th><th scope='col'>Crit. ENS (P1b → Alt)</th>"
+        "<th scope='col'>Note</th>"
         "</tr></thead><tbody>" + "".join(comb_rows) + "</tbody></table>"
     )
 
@@ -864,5 +933,47 @@ def build_v1_5_research_html(
       <a href="{research_report_url}" target="_blank" rel="noopener">V1_5_RESEARCH_REPORT.md</a> ·
       <a href="{prereg_v15_url}" target="_blank" rel="noopener">PREREGISTRATION_V1_5_RESEARCH.md</a>
     </p>
+  </section>
+"""
+
+
+def build_v1_5_highlight_html(
+    claims: dict[str, Any],
+    fig12_src: str,
+    fig12_dims: tuple[int, int],
+    details_href: str = "./research.html#v15",
+) -> str:
+    """Compact highlight card for the streamlined main page linking to full research details."""
+    w, h = fig12_dims
+    return f"""
+  <section class="card card-lazy" id="v15">
+    <div class="sec-head">
+      <div>
+        <h2>Hybrid Controller &amp; Real-Price Highlights</h2>
+        <p class="sec-desc">Adding a simple causal guard (switch to <code>P1b</code> during high grid stress or SOC ≤ 30%) keeps <code>P3_hybrid</code> <strong>close to P1b, not better</strong>: <strong>{html.escape(str(claims["v15_hybrid_dec26_diff"]))} BDT</strong> (95% CI <code>[{html.escape(str(claims["v15_hybrid_dec26_ci_low"]))}, {html.escape(str(claims["v15_hybrid_dec26_ci_high"]))}]</code>) under real Dec 2026 prices.</p>
+      </div>
+      <span class="ev-tag">simulation_result · extended</span>
+    </div>
+    <div class="guide-grid">
+      <div class="guide-card pick-p3">
+        <div class="guide-pick val-good">Close to P1b (Not Better)</div>
+        <h3>Tail-Guarded Hybrid (P3_hybrid)</h3>
+        <p>Under Dec 2026 prices (N=54), <code>P3_hybrid</code> trimmed <code>P3_base</code>'s loss by <strong>{html.escape(str(claims["v15_hybrid_vs_p3_dec26"]))} BDT</strong>, narrowing the gap vs. <code>P1b</code> to <strong>{html.escape(str(claims["v15_hybrid_dec26_diff"]))} BDT</strong> (CI includes zero).</p>
+      </div>
+      <div class="guide-card pick-p1b">
+        <div class="guide-pick val-warn">6 kWh Small Battery (N = {claims["v15_6kwh_n"]})</div>
+        <h3>Reliability Gain, Uncertain Cost</h3>
+        <p>At 6 kWh, <code>P3_base</code> cut unmet critical load by <strong>{html.escape(str(claims["v15_6kwh_ens_cut_pct"]))}%</strong> (<code>{html.escape(str(claims["v15_6kwh_p1b_ens"]))} → {html.escape(str(claims["v15_6kwh_p3_ens"]))} kWh</code>), while objective diff was <strong>{html.escape(str(claims["v15_6kwh_diff"]))} BDT</strong> (95% CI <code>[{html.escape(str(claims["v15_6kwh_ci_low"]))}, {html.escape(str(claims["v15_6kwh_ci_high"]))}]</code> crosses zero).</p>
+      </div>
+    </div>
+    <figure class="mt-4">
+      <button type="button" class="fig-zoom" data-action="zoom" aria-label="Zoom chart: Extended Research Summary 4-Panel Figure">
+        <img src="{fig12_src}" alt="Extended Research Summary 4-Panel Figure" width="{w}" height="{h}" loading="lazy" decoding="async" />
+      </button>
+      <figcaption>Summary of terminal SOC check, 5-seed P1b stability, hybrid &amp; 54-run sweeps, and illustrative 10-year hardware payback screening. <span class="fig-ev">simulation_result</span></figcaption>
+    </figure>
+    <div class="details-cta-row">
+      <a class="cta-secondary" href="{html.escape(details_href)}">View all 8 studies, diagnostics &amp; illustrative payback →</a>
+    </div>
   </section>
 """

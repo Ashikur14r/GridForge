@@ -123,7 +123,7 @@ def test_production_dashboard_dom_a11y_seo_and_csp(tmp_path: Path) -> None:
     # Figures must NOT carry role="button"; images must have alt/dims/lazy/async
     assert not any(t == "figure" and a.get("role") == "button" for t, a in p.tags)
     imgs = [a for t, a in p.tags if t == "img" and a.get("id") != "lightboxImg"]
-    assert len(imgs) >= 6
+    assert len(imgs) >= 3
     for img in imgs:
         assert img.get("alt"), f"Image missing alt: {img}"
         assert img.get("width") and img.get("height"), f"Image missing dimensions: {img}"
@@ -131,7 +131,7 @@ def test_production_dashboard_dom_a11y_seo_and_csp(tmp_path: Path) -> None:
         assert img.get("decoding") == "async", f"Image missing decoding=async: {img}"
 
     # Accessible tables: captions, scope="col", focusable scroll regions
-    assert p.table_count >= 7
+    assert p.table_count >= 2
     assert p.tables_with_caption == p.table_count, "Every table must have a <caption>"
     ths = [a for t, a in p.tags if t == "th"]
     assert ths and all(a.get("scope") == "col" for a in ths), "Every <th> must set scope='col'"
@@ -141,6 +141,32 @@ def test_production_dashboard_dom_a11y_seo_and_csp(tmp_path: Path) -> None:
     assert len(table_wraps) >= p.table_count
     for tw in table_wraps:
         assert tw.get("tabindex") == "0" and tw.get("role") == "region"
+
+    # Dedicated Research Details page must satisfy strict CSP & accessibility gates too
+    research_html = tmp_path / "research.html"
+    assert research_html.exists(), "research.html must be emitted alongside index.html"
+    r_content = research_html.read_text(encoding="utf-8")
+    rp = _parse_html(r_content)
+    assert rp.inline_handlers == [], f"Inline handlers in research.html: {rp.inline_handlers}"
+    assert rp.inline_styles == [], f"Inline styles in research.html: {rp.inline_styles}"
+    assert rp.scripts_inline_js == 0, "Inline executable <script> in research.html"
+    assert rp.main_has_h1, "<h1> must be inside <main> on research.html"
+    assert rp.table_count >= 7 and rp.tables_with_caption == rp.table_count
+    assert len(rp.ids) == len(set(rp.ids)), "Duplicate IDs in research.html"
+    r_id_set = set(rp.ids)
+    for href in rp.hrefs:
+        if href.startswith("#") and len(href) > 1:
+            assert href[1:] in r_id_set, f"Broken internal anchor in research.html: {href}"
+    assert "./research.html" in content, "Main page must link to ./research.html"
+
+    # Guard against stale contradictions & internal drafting notes on all public pages
+    for label, txt in (("index.html", content), ("research.html", r_content)):
+        assert "Appendix" not in txt, f"Internal 'Appendix' note leaked into {label}"
+        assert "Handover Note" not in txt, f"Internal 'Handover Note' leaked into {label}"
+        assert "Open decision" not in txt, f"Internal 'Open decision' leaked into {label}"
+        assert "does not evaluate equipment payback" not in txt, (
+            f"Payback contradiction found in {label}"
+        )
 
     # Real buttons for chart legend toggles
     legend_btns = [a for t, a in p.tags if t == "button" and "data-series" in a]
@@ -168,11 +194,13 @@ def test_production_dashboard_dom_a11y_seo_and_csp(tmp_path: Path) -> None:
     ):
         assert (tmp_path / fname).exists(), f"Missing generated SEO artifact: {fname}"
 
-    # Performance budgets (web HTML + gzipped + WebP figures + offline single-file backup)
+    # Performance budgets (web HTML + research HTML + gzipped + WebP figures + offline single-file backup)
     raw_size = out_html.stat().st_size
+    r_size = research_html.stat().st_size
     gz_size = len(gzip.compress(content.encode("utf-8"), compresslevel=6))
-    assert raw_size < 120_000, f"Web index.html too large: {raw_size:,} bytes"
-    assert gz_size < 35_000, f"Web index.html gzipped too large: {gz_size:,} bytes"
+    assert raw_size < 85_000, f"Streamlined index.html too large: {raw_size:,} bytes"
+    assert r_size < 110_000, f"research.html too large: {r_size:,} bytes"
+    assert gz_size < 30_000, f"Web index.html gzipped too large: {gz_size:,} bytes"
 
     webp_total = sum(f.stat().st_size for f in (tmp_path / "assets" / "figures").glob("*.webp"))
     assert webp_total < 450_000, f"Total WebP figures too large: {webp_total:,} bytes"
@@ -184,7 +212,9 @@ def test_production_dashboard_dom_a11y_seo_and_csp(tmp_path: Path) -> None:
     )
     offline_text = offline_html.read_text(encoding="utf-8")
     assert "data:image/webp;base64," in offline_text
+    assert "Appendix" not in offline_text and "Handover Note" not in offline_text
     assert "gridtwin" not in content.lower()
+    assert "gridtwin" not in r_content.lower()
     assert "gridtwin" not in offline_text.lower()
 
     # Self-hosted Geist variable font: preloaded hashed woff2 for web, base64-inlined offline
@@ -265,6 +295,7 @@ def test_dashboard_build_is_byte_reproducible(tmp_path: Path) -> None:
 
     for rel in (
         "index.html",
+        "research.html",
         "gridforge_offline.html",
         "robots.txt",
         "sitemap.xml",

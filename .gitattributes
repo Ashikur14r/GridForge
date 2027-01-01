@@ -3,6 +3,7 @@ src/dashboard/assets/** text eol=lf
 *.woff2 binary
 *.png binary
 *.webp binary
+*.pdf binary
 docs/styleguide.html -text linguist-generated=true
 tests/audit/package-lock.json linguist-generated=true
 

@@ -27,6 +27,7 @@ from dashboard.tables import (
     build_solver_timing_html,
     build_strategy_guide_cards,
     build_v1_3_addendum_html,
+    build_v1_5_highlight_html,
     build_v1_5_research_html,
     df_to_html_table,
     strategy_meta,
@@ -334,6 +335,22 @@ def _build_claims_dict(
     def _sum_row(pid: str) -> pd.Series:
         return summary_df[summary_df["policy_name"] == pid].iloc[0]
 
+    p3_vs_p1 = paired_df[
+        (paired_df["policy_a"] == "P3_stoch_mpc")
+        & (paired_df["policy_b"] == "P1_fixed_25")
+        & (paired_df["metric"] == "total_objective_bdt")
+    ].iloc[0]
+    p3_vs_p1c = paired_df[
+        (paired_df["policy_a"] == "P3_stoch_mpc")
+        & (paired_df["policy_b"] == "P1c_time_aware")
+        & (paired_df["metric"] == "total_objective_bdt")
+    ].iloc[0]
+    p3_vs_p1_ens = paired_df[
+        (paired_df["policy_a"] == "P3_stoch_mpc")
+        & (paired_df["policy_b"] == "P1_fixed_25")
+        & (paired_df["metric"] == "critical_ens_kwh")
+    ].iloc[0]
+
     p1_sum = _sum_row("P1_fixed_25")
     p1b_sum = _sum_row(p1b_name)
     p2_sum = _sum_row("P2_det_mpc")
@@ -390,6 +407,9 @@ def _build_claims_dict(
         / "study5_hybrid_paired_cis.csv"
     )
     v15_hyb_dec26 = 0.0
+    v15_hyb_dec26_lo = 0.0
+    v15_hyb_dec26_hi = 0.0
+    v15_hyb_vs_p3_dec26 = 0.0
     if v15_hyb_path.exists():
         v15_hyb_df = pd.read_csv(v15_hyb_path)
         v15_hyb_row = v15_hyb_df[
@@ -400,6 +420,38 @@ def _build_claims_dict(
         ]
         if not v15_hyb_row.empty:
             v15_hyb_dec26 = float(v15_hyb_row.iloc[0]["mean_diff"])
+            v15_hyb_dec26_lo = float(v15_hyb_row.iloc[0]["ci_low_95"])
+            v15_hyb_dec26_hi = float(v15_hyb_row.iloc[0]["ci_high_95"])
+        v15_p3_row = v15_hyb_df[
+            (v15_hyb_df["policy_a"] == "P3_hybrid")
+            & (v15_hyb_df["policy_b"] == "P3_base")
+            & (v15_hyb_df["metric"] == "total_objective_bdt")
+            & (v15_hyb_df["price_regime"] == "Dec 2026")
+        ]
+        if not v15_p3_row.empty:
+            v15_hyb_vs_p3_dec26 = float(v15_p3_row.iloc[0]["mean_diff"])
+
+    v15_s6_path = (
+        REPO_ROOT
+        / "reports"
+        / "experiment_results"
+        / "v1_5_research"
+        / "study6_n54_sensitivities.csv"
+    )
+    v15_6_n, v15_6_diff, v15_6_lo, v15_6_hi = 54, -11.65, -46.47, 20.16
+    v15_6_e1b, v15_6_ep3, v15_6_cut = 0.0936, 0.0004, 99.6
+    if v15_s6_path.exists():
+        s6_df = pd.read_csv(v15_s6_path)
+        s6_row = s6_df[s6_df["case_label"].str.contains("6 kWh", na=False)]
+        if not s6_row.empty:
+            r6 = s6_row.iloc[0]
+            v15_6_n = int(r6["n_scenarios"])
+            v15_6_diff = float(r6["mean_diff"])
+            v15_6_lo = float(r6["ci_low_95"])
+            v15_6_hi = float(r6["ci_high_95"])
+            v15_6_e1b = float(r6["p1b_mean_crit_ens_kwh"])
+            v15_6_ep3 = float(r6["p3_mean_crit_ens_kwh"])
+            v15_6_cut = 100.0 * (1.0 - v15_6_ep3 / v15_6_e1b) if v15_6_e1b > 0 else 0.0
 
     fail_diff = float(fail_meta["p3_minus_ref_bdt"])
 
@@ -440,9 +492,23 @@ def _build_claims_dict(
         "v13_exp_c_diff": f"{float(v13_c_row['mean_diff']):+.2f}",
         "v13_exp_c_ci_low": f"{float(v13_c_row['ci_low_95']):+.2f}",
         "v13_exp_c_ci_high": f"{float(v13_c_row['ci_high_95']):+.2f}",
+        "p3_vs_p1_diff": f"{float(p3_vs_p1['mean_diff']):+.2f}",
+        "p3_vs_p1c_diff": f"{float(p3_vs_p1c['mean_diff']):+.2f}",
+        "p1_ens_mean": f"{float(p1_sum['mean_crit_ens_kwh']):.4f}",
+        "p3_vs_p1_ens_diff": f"{float(p3_vs_p1_ens['mean_diff']):+.4f}",
         "v13_exp_c_n": int(v13_c_row["n_scenarios"]),
         "v15_hybrid_dec26_diff": f"{v15_hyb_dec26:+.2f}",
+        "v15_hybrid_dec26_ci_low": f"{v15_hyb_dec26_lo:+.2f}",
+        "v15_hybrid_dec26_ci_high": f"{v15_hyb_dec26_hi:+.2f}",
+        "v15_hybrid_vs_p3_dec26": f"{v15_hyb_vs_p3_dec26:+.2f}",
         "v15_hybrid_tldr": _fmt_tldr_bdt(v15_hyb_dec26),
+        "v15_6kwh_n": v15_6_n,
+        "v15_6kwh_diff": f"{v15_6_diff:+.2f}",
+        "v15_6kwh_ci_low": f"{v15_6_lo:+.2f}",
+        "v15_6kwh_ci_high": f"{v15_6_hi:+.2f}",
+        "v15_6kwh_p1b_ens": f"{v15_6_e1b:.4f}",
+        "v15_6kwh_p3_ens": f"{v15_6_ep3:.4f}",
+        "v15_6kwh_ens_cut_pct": f"{v15_6_cut:.1f}",
         "fail_scenario_id": str(fail_meta["scenario_id"]),
         "fail_diff": f"{fail_diff:+.2f}",
         "fail_banner_delta": f"{fail_diff:+.1f} BDT",
@@ -517,6 +583,11 @@ def _write_seo_artifacts(out_dir: Path) -> None:
         f"    <loc>{SITE_URL}/</loc>\n"
         "    <changefreq>monthly</changefreq>\n"
         "    <priority>1.0</priority>\n"
+        "  </url>\n"
+        "  <url>\n"
+        f"    <loc>{SITE_URL}/research.html</loc>\n"
+        "    <changefreq>monthly</changefreq>\n"
+        "    <priority>0.8</priority>\n"
         "  </url>\n"
         "</urlset>\n",
         encoding="utf-8",
@@ -785,9 +856,36 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
 
     strategies_map = {pid: strategy_meta(pid) for pid in summary_df["policy_name"].astype(str)}
     family_breakdown = _compute_family_breakdown(results_df)
-    template = string.Template((PKG_ASSETS / "template.html").read_text(encoding="utf-8"))
+    main_template = string.Template((PKG_ASSETS / "template.html").read_text(encoding="utf-8"))
+    research_template = string.Template(
+        (PKG_ASSETS / "research_template.html").read_text(encoding="utf-8")
+    )
+    offline_template = string.Template(
+        (PKG_ASSETS / "offline_template.html").read_text(encoding="utf-8")
+    )
+    compact_cols = [
+        c
+        for c in (
+            "policy_name",
+            "mean_total_obj_bdt",
+            "median_total_obj_bdt",
+            "mean_adj_op_cost_bdt",
+            "mean_crit_ens_kwh",
+            "crit_ens_pos_scenarios",
+            "mean_gen_starts",
+        )
+        if c in summary_df.columns
+    ]
+    compact_summary_html = df_to_html_table(
+        summary_df,
+        compact_cols,
+        summary_labels,
+        map_strategy_cols={"policy_name"},
+        caption="Compact headline benchmark summary across held-out scenarios",
+    )
 
-    def _render_variant(offline: bool) -> str:
+    def _render_variant(mode: str) -> str:
+        offline = mode == "offline"
         fig_src = offline_fig_src if offline else web_fig_src
         v13_html = (
             build_v1_3_addendum_html(
@@ -812,6 +910,11 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
             if "v15" in fig_src
             else ""
         )
+        v15_highlight_html = (
+            build_v1_5_highlight_html(claims, fig_src["v15"], fig_dims["v15"])
+            if "v15" in fig_src
+            else ""
+        )
         bootstrap_payload: dict[str, Any] = {
             "families": family_breakdown,
             "strategies": strategies_map,
@@ -829,7 +932,8 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
             favicon_href = f"data:image/svg+xml;base64,{fav_b64}"
             apple_icon_tag = ""
         else:
-            bootstrap_payload["timelinesUrl"] = f"./assets/{timelines_name}"
+            if mode == "main":
+                bootstrap_payload["timelinesUrl"] = f"./assets/{timelines_name}"
             theme_init_tag = f'<script src="./assets/{theme_js_name}"></script>'
             css_tag = f'<link rel="stylesheet" href="./assets/{css_name}" />'
             font_preload_tag = (
@@ -881,7 +985,21 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
             "p3_vs_p2_win": f"{float(p3_vs_p2['pct_a_better']):.1f}",
             "p3_vs_p1b_diff": f"{float(p3_vs_p1b['mean_diff']):+.2f}",
             "p3_vs_p1b_tldr": _fmt_tldr_bdt(float(p3_vs_p1b["mean_diff"])),
+            "p3_vs_p1_diff": html.escape(str(claims["p3_vs_p1_diff"])),
+            "p3_vs_p1c_diff": html.escape(str(claims["p3_vs_p1c_diff"])),
+            "p1_ens_mean": html.escape(str(claims["p1_ens_mean"])),
+            "v15_hybrid_dec26_diff": html.escape(str(claims["v15_hybrid_dec26_diff"])),
+            "v15_hybrid_dec26_ci_low": html.escape(str(claims["v15_hybrid_dec26_ci_low"])),
+            "v15_hybrid_dec26_ci_high": html.escape(str(claims["v15_hybrid_dec26_ci_high"])),
+            "v15_hybrid_vs_p3_dec26": html.escape(str(claims["v15_hybrid_vs_p3_dec26"])),
             "v15_hybrid_tldr": html.escape(str(claims["v15_hybrid_tldr"])),
+            "v15_6kwh_n": str(claims["v15_6kwh_n"]),
+            "v15_6kwh_diff": html.escape(str(claims["v15_6kwh_diff"])),
+            "v15_6kwh_ci_low": html.escape(str(claims["v15_6kwh_ci_low"])),
+            "v15_6kwh_ci_high": html.escape(str(claims["v15_6kwh_ci_high"])),
+            "v15_6kwh_p1b_ens": html.escape(str(claims["v15_6kwh_p1b_ens"])),
+            "v15_6kwh_p3_ens": html.escape(str(claims["v15_6kwh_p3_ens"])),
+            "v15_6kwh_ens_cut_pct": html.escape(str(claims["v15_6kwh_ens_cut_pct"])),
             "p3_vs_p1b_op_diff": f"{float(p3_vs_p1b_op['mean_diff']):+.2f}",
             "p3_vs_p1b_win": f"{float(p3_vs_p1b['pct_a_better']):.1f}",
             "ens_badge_cls": ens_badge_cls,
@@ -940,6 +1058,7 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
             "fail_ref_friendly": html.escape(fail_ref_friendly),
             "scenario_options_html": build_scenario_options(timelines),
             "strategy_guide_html": build_strategy_guide_cards(summary_df, n_sc),
+            "compact_summary_table_html": compact_summary_html,
             "summary_table_html": df_to_html_table(
                 summary_df,
                 summary_cols,
@@ -961,6 +1080,7 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
             ),
             "v13_addendum_html": v13_html,
             "v15_research_html": v15_html,
+            "v15_highlight_html": v15_highlight_html,
             "assumptions_rows_html": build_assumptions_rows(base_cfg),
             "fig_pareto_src": fig_src["pareto"],
             "fig_pareto_w": str(fig_dims["pareto"][0]),
@@ -978,9 +1098,16 @@ def build_dashboard(run_dir: Path, out_html: Path) -> Path:
             "fig_failure_w": str(fig_dims["failure"][0]),
             "fig_failure_h": str(fig_dims["failure"][1]),
         }
-        return template.substitute(mapping)
+        tpl = (
+            main_template
+            if mode == "main"
+            else (research_template if mode == "research" else offline_template)
+        )
+        return tpl.substitute(mapping)
 
-    out_html.write_text(_render_variant(offline=False), encoding="utf-8", newline="\n")
+    out_html.write_text(_render_variant("main"), encoding="utf-8", newline="\n")
+    research_html = out_html.with_name("research.html")
+    research_html.write_text(_render_variant("research"), encoding="utf-8", newline="\n")
     offline_html = out_html.with_name("gridforge_offline.html")
-    offline_html.write_text(_render_variant(offline=True), encoding="utf-8", newline="\n")
+    offline_html.write_text(_render_variant("offline"), encoding="utf-8", newline="\n")
     return out_html

@@ -772,6 +772,58 @@ a.tldr-link:hover {
   text-underline-offset: 3px;
 }
 
+/* Plain-English shop-owner recommendation paired with synthetic-data warning */
+.shop-box {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 16px;
+  background: var(--card);
+  border-radius: var(--radius-lg);
+  padding: 20px 24px;
+  margin: 0 0 28px 0;
+  box-shadow: var(--shadow-sm);
+  border-left: 4px solid var(--good);
+}
+.shop-box-main strong {
+  display: block;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--good);
+  margin-bottom: 6px;
+}
+.shop-box-main p {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: 500;
+  color: var(--text);
+  line-height: 1.5;
+}
+.shop-box-warn {
+  background: var(--warn-soft);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  font-size: var(--text-sm);
+  color: var(--text);
+  line-height: 1.5;
+}
+.shop-box-warn strong {
+  color: var(--warn);
+}
+.details-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+}
+@media (max-width: 760px) {
+  .shop-box {
+    grid-template-columns: 1fr;
+    padding: 16px 18px;
+  }
+}
+
 .hero-actions {
   display: flex;
   flex-wrap: wrap;

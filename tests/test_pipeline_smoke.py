@@ -116,6 +116,8 @@ def test_frozen_headline_claims_match_site_and_report() -> None:
     assert int(scen_df["fallback_steps"].sum()) == 0
 
     site_html = (REPO_ROOT / "site" / "index.html").read_text(encoding="utf-8")
+    research_html = (REPO_ROOT / "site" / "research.html").read_text(encoding="utf-8")
+    combined_site = site_html + "\n" + research_html
     final_md = (REPO_ROOT / "reports" / "FINAL_REPORT.md").read_text(encoding="utf-8")
 
     # P3 vs P2 & P3 vs P1b deltas
@@ -136,7 +138,7 @@ def test_frozen_headline_claims_match_site_and_report() -> None:
     ].iloc[0]
     p3_sum = summary_df[summary_df["policy_name"] == "P3_stoch_mpc"].iloc[0]
 
-    for doc_name, txt in (("site/index.html", site_html), ("FINAL_REPORT.md", final_md)):
+    for doc_name, txt in (("site (index+research)", combined_site), ("FINAL_REPORT.md", final_md)):
         assert f"{float(p3_p2['mean_diff']):.2f}" in txt, f"P3-P2 missing in {doc_name}"
         assert f"{float(p3_p1b['mean_diff']):.2f}" in txt, f"P3-P1b missing in {doc_name}"
         assert f"{float(p3_sum['mean_crit_ens_kwh']):.4f}" in txt, f"P3 ENS missing in {doc_name}"
@@ -152,7 +154,7 @@ def test_frozen_headline_claims_match_site_and_report() -> None:
     worst_gap = float((piv["P3_stoch_mpc"] - piv["P1b_tuned_30"]).max())
     assert f"{worst_gap:+.2f}" in site_html
 
-    # Confirm claims.json exists and matches frozen CSV values + template has no hardcoded *.XX BDT
+    # Confirm claims.json exists and matches frozen CSV values + templates have no hardcoded *.XX BDT
     import json
     import re
 
@@ -161,5 +163,6 @@ def test_frozen_headline_claims_match_site_and_report() -> None:
     assert claims["p3_vs_p2_diff"] == round(float(p3_p2["mean_diff"]), 2)
     assert claims["p3_vs_p1b_diff"] == round(float(p3_p1b["mean_diff"]), 2)
     assert claims["fail_diff"] == f"{worst_gap:+.2f}"
-    tpl = (REPO_ROOT / "src" / "dashboard" / "assets" / "template.html").read_text(encoding="utf-8")
-    assert re.findall(r"\d+\.\d{2}\s*BDT", tpl) == [], "Hardcoded *.XX BDT claim in template.html"
+    for tpl_name in ("template.html", "research_template.html", "offline_template.html"):
+        tpl = (REPO_ROOT / "src" / "dashboard" / "assets" / tpl_name).read_text(encoding="utf-8")
+        assert re.findall(r"\d+\.\d{2}\s*BDT", tpl) == [], f"Hardcoded *.XX BDT claim in {tpl_name}"

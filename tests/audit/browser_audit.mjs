@@ -204,6 +204,37 @@ async function main() {
     assert.deepEqual(pageErrors, [], `Page errors: ${pageErrors.join(" | ")}`);
     assert.deepEqual(failedReqs, [], `Failed HTTP requests: ${failedReqs.join(" | ")}`);
 
+    // 4c. Research Details page (/research.html): light/dark axe=0, 1440/390 overflow=0, familyGrid & filter
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(baseUrl + "/research.html", { waitUntil: "networkidle" });
+    await renderLazySections(page);
+    const rDeskOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    assert.ok(rDeskOverflow <= 1, `Research desktop overflow: ${rDeskOverflow}px`);
+    const famCount = await page.locator("#familyGrid .fam-card").count();
+    assert.equal(famCount, 9, `Expected 9 family cards on research.html, got ${famCount}`);
+    const rLightAxe = await new AxeBuilder({ page }).analyze();
+    assert.equal(
+      rLightAxe.violations.length,
+      0,
+      `Research light axe violations: ${JSON.stringify(rLightAxe.violations.map((v) => ({ id: v.id, nodes: v.nodes.length })))}`
+    );
+    await page.click("#themeBtn");
+    await renderLazySections(page);
+    const rDarkAxe = await new AxeBuilder({ page }).analyze();
+    assert.equal(
+      rDarkAxe.violations.length,
+      0,
+      `Research dark axe violations: ${JSON.stringify(rDarkAxe.violations.map((v) => ({ id: v.id, nodes: v.nodes.length })))}`
+    );
+    await page.click("#themeBtn");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await settleFrames(page);
+    const rMobOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    assert.ok(rMobOverflow <= 1, `Research mobile overflow: ${rMobOverflow}px`);
+    assert.deepEqual(consoleErrors, [], `Console errors after research.html: ${consoleErrors.join(" | ")}`);
+    assert.deepEqual(pageErrors, [], `Page errors after research.html: ${pageErrors.join(" | ")}`);
+    assert.deepEqual(failedReqs, [], `Failed HTTP requests after research.html: ${failedReqs.join(" | ")}`);
+
     // 5. Offline single-file file:// load with zero external requests
     const offPage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     const offErrors = [];
